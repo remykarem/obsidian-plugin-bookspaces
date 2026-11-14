@@ -4,10 +4,10 @@ import { convertSummary } from "../src/convertSummary";
 import { parseSyllabus, walkEntries, type Entry } from "../src/parser";
 
 const dir = new URL("./fixtures/summaries/", import.meta.url);
-const HEADER = (t: string) => `---\nsyllabusVersion: 1\nsyllabusTitle: "${t}"\n---\n\n`;
+const HEADER = (_t?: string) => `---\nsyllabusVersion: 1\n---\n\n`;
 const yes = () => true;
 const conv = (summary: string, exists: (p: string) => boolean = yes, pages?: string[]) =>
-  convertSummary({ summary, title: "Book", exists, pages });
+  convertSummary({ summary, exists, pages });
 const body = (summary: string) => conv(summary).text.slice(HEADER("Book").length);
 const entries = (text: string): Entry[] => {
   const out: Entry[] = [];
@@ -21,7 +21,7 @@ describe("convertSummary rules", () => {
     expect(r.text).toBe(HEADER("Book") + "- [A](./a.md)\n");
   });
   it("sanitises the title", () => {
-    expect(convertSummary({ summary: "", title: 'My "Book"\\', exists: yes }).text).toBe(HEADER("My Book"));
+    expect(convertSummary({ summary: "", exists: yes }).text).toBe(HEADER());
   });
   it("turns [Stub]() into a plain stub, keeping bullet and indent", () => {
     expect(body("- [Stub]()\n  * [Child]()\n")).toBe("- Stub\n  * Child\n");
@@ -120,7 +120,6 @@ describe("real mdBook SUMMARY.md files", () => {
       const book = parseSyllabus(r.text);
       expect(entries(r.text)).toHaveLength(expected);
       expect(r.entries).toBe(expected);
-      expect(book.options.title).toBe("Book");
       // Only `## Sub heading` lines (kept as in the Python script) may be unparsed.
       for (const w of book.warnings) expect(w).toMatch(/not understood, ignored: ##? /);
       expect(r.text).not.toMatch(/\[[^\]]*\]\(\)/);

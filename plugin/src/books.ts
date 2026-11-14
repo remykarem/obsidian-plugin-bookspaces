@@ -1,4 +1,4 @@
-import type { App, TFile } from "obsidian";
+import { Notice, type App, type TFile } from "obsidian";
 import { parseSyllabus, type Book } from "./parser";
 import { findManifests, rootOf } from "./vaultIndex";
 
@@ -21,6 +21,16 @@ export async function loadBooks(app: App): Promise<LoadedBook[]> {
       return { manifest, root: rootOf(manifest), book: parseSyllabus(text), text };
     }),
   );
+}
+
+/** The book if this plugin may write it; otherwise a Notice explains and null is returned. */
+export function writableBook(loaded: LoadedBook | undefined): LoadedBook | null {
+  if (!loaded) return null;
+  if (loaded.book.options.version > SUPPORTED_VERSION) {
+    new Notice("This book uses a newer format version than this plugin supports, so it is read-only.");
+    return null;
+  }
+  return loaded;
 }
 
 export function bookLabel(app: App, b: LoadedBook): string {

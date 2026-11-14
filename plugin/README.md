@@ -6,6 +6,8 @@ An Obsidian plugin that shows each book as a side nav panel, driven by a `SYLLAB
 
 **Editing:** right-click (desktop) or long-press (phone) a row, a part, a separator, an Unsorted page, or empty space. The menu lets you move, indent, add, create a page from a stub, link, make a stub, insert or remove separators and parts, and place Unsorted pages. The gear in the header sets per-book options.
 
+**Mobile:** in a book, swipe left or right anywhere on the panel to go back to the Library (the swipe does not block scrolling or Obsidian's drawer gestures).
+
 **Drag and drop (desktop):** drag an entry or an Unsorted page onto the top, middle or bottom of an entry, onto a part heading, or onto empty space below the list. On a phone use "Move to…" in the entry menu.
 
 **Not built yet:** nothing from the plan. "Create page" now also works on missing links (the link stays as written; the file is created to match it).

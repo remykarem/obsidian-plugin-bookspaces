@@ -108,7 +108,7 @@ function partLines(dir: Dir, ctx: Ctx): string[] {
 }
 
 /** `paths`: vault-relative paths of every file that may be in the book (non-notes are ignored). */
-export function seedFromFolder(paths: string[], root: string, name: string): string {
+export function seedFromFolder(paths: string[], root: string): string {
   const tree = buildTree(paths, root);
   const prefix = root ? root + "/" : "";
   const inBook = paths.filter((p) => p.startsWith(prefix) && isSeedable(p.slice(prefix.length)));
@@ -119,5 +119,5 @@ export function seedFromFolder(paths: string[], root: string, name: string): str
   for (const d of [...tree.dirs].filter(hasNotes).sort((a, b) => naturalCompare(a.name, b.name))) {
     blocks.push(partLines(d, ctx));
   }
-  return syllabusHeader(name) + blocks.map((b) => b.join("\n")).join("\n\n") + (blocks.length ? "\n" : "");
+  return syllabusHeader() + blocks.map((b) => b.join("\n")).join("\n\n") + (blocks.length ? "\n" : "");
 }

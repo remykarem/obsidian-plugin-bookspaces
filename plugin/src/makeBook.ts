@@ -33,10 +33,9 @@ function filesUnder(folder: TFolder): string[] {
 
 async function buildText(app: App, folder: TFolder, choice: StartChoice): Promise<{ text: string; note: string }> {
   const dir = dirOf(folder);
-  const name = nameOf(app, folder);
-  if (choice === "empty") return { text: syllabusHeader(name), note: "Open the Syllabus panel and use the pencil to add entries." };
+  if (choice === "empty") return { text: syllabusHeader(), note: "Open the Syllabus panel and use the pencil to add entries." };
   if (choice === "folder") {
-    const text = seedFromFolder(filesUnder(folder), dir, name);
+    const text = seedFromFolder(filesUnder(folder), dir);
     return { text, note: "Entries were seeded from the folder." };
   }
   const summary = app.vault.getAbstractFileByPath(join(dir, SUMMARY_NAME));
@@ -44,7 +43,7 @@ async function buildText(app: App, folder: TFolder, choice: StartChoice): Promis
   const prefix = dir ? dir + "/" : "";
   const pages = filesUnder(folder).filter((p) => p.endsWith(".md")).map((p) => p.slice(prefix.length));
   const exists = (rel: string) => app.vault.getAbstractFileByPath(normalizePath(join(dir, rel))) instanceof TFile;
-  const r = convertSummary({ summary: await app.vault.read(summary), title: name, exists, pages });
+  const r = convertSummary({ summary: await app.vault.read(summary), exists, pages });
   const problems = r.warnings.length ? ` Check: ${r.warnings.join(" | ")}.` : "";
   return { text: r.text, note: `Converted ${r.entries} entries from ${SUMMARY_NAME}.${problems}` };
 }

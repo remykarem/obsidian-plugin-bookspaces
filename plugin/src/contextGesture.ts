@@ -27,6 +27,17 @@ const ANDROID_DUP_WINDOW_MS = 800;
 /** Touches already claimed by a row, so the panel background ignores them. */
 const handledTouches = new WeakSet<object>();
 
+// Shared with other touch gestures (the back swipe): how many long-presses are armed
+// right now, and when one last opened a menu.
+let armedCount = 0;
+let lastFired = 0;
+const FIRED_WINDOW_MS = 1000;
+
+/** True while any long-press is armed, or one opened a menu within the last second. */
+export function longPressBusy(now: number): boolean {
+  return armedCount > 0 || now - lastFired < FIRED_WINDOW_MS;
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Gesture {
   contextMenu(ev: any): void;
@@ -55,11 +66,12 @@ function createGesture(
   const cancel = () => {
     if (timer !== undefined) clearTimer(timer);
     timer = undefined;
+    if (armed) armedCount--;
     armed = false;
     el.removeClass("is-pressing");
   };
   const fire = (pos: Pos) => {
-    lastOpen = now();
+    lastOpen = lastFired = now();
     open(pos);
   };
   const arm = (pressedAt: number) => {
@@ -67,6 +79,7 @@ function createGesture(
     // Skip if the row was re-rendered away, or the list is still scrolling.
     if (!el.isConnected || deps.lastScroll() > pressedAt - SCROLL_GRACE_MS) return;
     armed = true;
+    armedCount++;
     el.addClass("is-pressing");
   };
 

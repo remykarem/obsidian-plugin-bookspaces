@@ -1,10 +1,10 @@
 import { ItemView, Notice, Platform, TFile, WorkspaceLeaf, debounce } from "obsidian";
 import { applyEdit, promptText } from "./actions";
-import { SUPPORTED_VERSION, bookLabel, loadBooks, type LoadedBook } from "./books";
+import { bookLabel, loadBooks, writableBook, type LoadedBook } from "./books";
 import { libraryGroups } from "./library";
 import { renderLibrary } from "./libraryView";
 import { DragWiring } from "./dragWiring";
-import { attachContext } from "./contextGesture";
+import { attachPanelGestures } from "./panelGestures";
 import {
   loadLastRoot,
   loadLevel,
@@ -134,9 +134,12 @@ export class SyllabusView extends ItemView {
     this.clearBtn = els.clearBtn;
     this.filterInput = els.filterInput;
     this.bodyEl = root.createDiv({ cls: "syllabus-body" });
-    // Right-click or long-press on empty space: add to the end of the book.
-    attachContext(this.bodyEl, (pos) => openBookMenu(this.menuHost, pos), { lastScroll: () => this.lastScroll });
-    this.bodyEl.addEventListener("scroll", () => (this.lastScroll = Date.now()), { passive: true });
+    attachPanelGestures(root, this.bodyEl, {
+      lastScroll: () => this.lastScroll,
+      onScroll: () => (this.lastScroll = Date.now()),
+      openBookMenu: (pos) => openBookMenu(this.menuHost, pos), // empty space: add to the end of the book
+      onBackSwipe: () => this.level === "book" && this.showLibrary(),
+    });
     this.drag.attachEnd(this.bodyEl);
 
     const saved = loadLastRoot(this.app);
@@ -363,13 +366,7 @@ export class SyllabusView extends ItemView {
   }
 
   private writable(): LoadedBook | null {
-    const loaded = this.books.find((b) => b.root === this.currentRoot);
-    if (!loaded) return null;
-    if (loaded.book.options.version > SUPPORTED_VERSION) {
-      new Notice("This book uses a newer format version than this plugin supports, so it is read-only.");
-      return null;
-    }
-    return loaded;
+    return writableBook(this.books.find((b) => b.root === this.currentRoot));
   }
 
   private async addAtEnd(loaded: LoadedBook, what: "entry" | "part"): Promise<void> {

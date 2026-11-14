@@ -3,8 +3,8 @@ import { isSeedable, naturalCompare, sanitiseTitle, syllabusHeader } from "../sr
 import { parseSyllabus, walkEntries, type Entry } from "../src/parser";
 import { seedFromFolder } from "../src/seedFromFolder";
 
-const H = (t: string) => `---\nsyllabusVersion: 1\nsyllabusTitle: "${t}"\n---\n\n`;
-const seed = (paths: string[], root = "", name = "Book") => seedFromFolder(paths, root, name);
+const H = (_t?: string) => `---\nsyllabusVersion: 1\n---\n\n`;
+const seed = (paths: string[], root = "") => seedFromFolder(paths, root);
 const entries = (text: string): Entry[] => {
   const out: Entry[] = [];
   walkEntries(parseSyllabus(text).nodes, (e) => out.push(e));
@@ -20,7 +20,8 @@ function check(text: string, n: number): void {
 
 describe("newBook helpers", () => {
   it("header and sanitising", () => {
-    expect(syllabusHeader('A "b" \\c')).toBe(H("A b c"));
+    expect(syllabusHeader()).toBe(H());
+    expect(sanitiseTitle('A "b" \\c')).toBe("A b c");
     expect(sanitiseTitle("x\ny")).toBe("x y");
   });
   it("natural order", () => {
@@ -129,9 +130,6 @@ describe("seedFromFolder", () => {
   it("is deterministic regardless of input order", () => {
     const paths = ["z/a.md", "a.md", "m/b.md", "m/n/c.md", "m/d.md"];
     expect(seed([...paths].reverse())).toBe(seed(paths));
-  });
-  it("sanitises the book title", () => {
-    expect(seed([], "", 'Q"uote').startsWith(H("Quote"))).toBe(true);
   });
   it("a large generated tree round-trips with the expected entry count", () => {
     const paths: string[] = [];

@@ -13,8 +13,6 @@ export interface ConvertResult {
 export interface ConvertInput {
   /** The SUMMARY.md text. */
   summary: string;
-  /** Book title for the frontmatter (the folder name). */
-  title: string;
   /** Does a page exist? Receives a path relative to the SUMMARY.md folder, decoded, no `./` or `#anchor`. */
   exists: (relPath: string) => boolean;
   /** Optional: every Markdown file under the folder (relative paths), to report pages nothing links to. */
@@ -162,6 +160,6 @@ export function convertSummary(input: ConvertInput): ConvertResult {
   for (const raw of input.summary.replace(/^﻿/, "").split(/\r?\n/)) handleLine(raw, st);
   while (st.out.length && !st.out[0].trim()) st.out.shift();
   const body = st.out.join("\n").replace(/\n+$/, "");
-  const text = syllabusHeader(input.title) + (body ? body + "\n" : "");
+  const text = syllabusHeader() + (body ? body + "\n" : "");
   return { text, warnings: problems(st, input), entries: st.entries, stubs: st.stubs };
 }

@@ -8,9 +8,12 @@ export function sanitiseTitle(name: string): string {
   return name.replace(/["\\]/g, "").replace(/[\r\n]+/g, " ").trim();
 }
 
-/** The frontmatter every new book starts with, followed by a blank line. */
-export function syllabusHeader(name: string): string {
-  return `---\nsyllabusVersion: 1\nsyllabusTitle: "${sanitiseTitle(name)}"\n---\n\n`;
+/**
+ * The frontmatter every new book starts with, followed by a blank line. No `syllabusTitle`:
+ * without one the panel shows the folder name, so renaming the folder renames the book.
+ */
+export function syllabusHeader(): string {
+  return `---\nsyllabusVersion: 1\n---\n\n`;
 }
 
 /** Natural, numeric-aware, case-insensitive compare (`2 < 10`), with a stable tie-break. */

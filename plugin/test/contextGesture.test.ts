@@ -84,6 +84,16 @@ describe("attachContext", () => {
     expect(opened).toEqual([]);
   });
 
+  it("a horizontal move (the back swipe) cancels the press and never opens", () => {
+    el.emit("touchstart", touch(200, 100));
+    el.emit("touchmove", touch(130, 100));
+    advance(600);
+    expect(el.classes.has("is-pressing")).toBe(false);
+    const ev = el.emit("touchend", end());
+    expect(ev.prevented).toBe(false);
+    expect(opened).toEqual([]);
+  });
+
   it("small movement keeps the press", () => {
     el.emit("touchstart", touch(0, 0));
     el.emit("touchmove", touch(3, 4));
