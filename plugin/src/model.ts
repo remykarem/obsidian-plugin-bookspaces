@@ -1,7 +1,7 @@
 // Turns a parsed Book into the flat list of rows the panel draws.
 // Pure: no Obsidian imports, so it can be tested on its own.
 
-import type { Book, Entry, Node, StubKind, Target } from "./parser";
+import type { Book, Entry, Node, Separator, StubKind, Target } from "./parser";
 
 export interface Resolved {
   path: string;
@@ -213,6 +213,12 @@ export function buildRows(book: Book, resolver: Resolver, state: ViewState): Row
             else if (g.node.type === "separator" && !filter)
               rows.push({ kind: "separator", key: `sep:${g.node.line}`, line: g.node.line });
           }
+        } else {
+          // Collapsing a part hides its entries, but the separator that follows it stays,
+          // so collapsed parts keep the grouping they have when open.
+          for (const sep of trailingSeparators(group)) {
+            rows.push({ kind: "separator", key: `sep:${sep.line}`, line: sep.line });
+          }
         }
       }
       partCount += 1;
@@ -225,6 +231,15 @@ export function buildRows(book: Book, resolver: Resolver, state: ViewState): Row
     }
   }
   return rows;
+}
+
+/** The separators at the very end of a part's group, i.e. the ones sitting just before the next part. */
+function trailingSeparators(group: { node: Node }[]): Separator[] {
+  const out: Separator[] = [];
+  for (let k = group.length - 1; k >= 0 && group[k].node.type === "separator"; k--) {
+    out.unshift(group[k].node as Separator);
+  }
+  return out;
 }
 
 /** Vault paths of every file some entry in the book links to. */
