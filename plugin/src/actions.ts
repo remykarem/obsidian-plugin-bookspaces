@@ -6,3 +6,4 @@ export type { Expect } from "./guardedWrite";
 export { promptText, pickFile, pickTarget, placeTargets } from "./dialogs";
 export type { PlaceTarget } from "./dialogs";
 export { linkTo, createPageForStub } from "./pageCreation";
+export { createPageForMissing } from "./missingPage";

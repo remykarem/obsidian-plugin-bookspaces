@@ -33,7 +33,7 @@ Behaviour was checked by two independent reviewers against the original at git H
 
 - [x] Move separators. A `---` is a single line, so it moves alone, by drag or by "Move up" / "Move down" in its menu. Reuse the insert boundary rules and the leading-`---` guard (never make it line 0 in a file with no frontmatter). A separator right before a part belongs to the previous part, so keep it there. Reuse the insert padding rules for blank lines.
 - [x] Drag whole parts (the heading plus its entries, up to the next part). Desktop: drag the heading onto another part heading (before it) or empty space (end of book). Touch: "Move up" / "Move down" in the part menu.
-- [ ] Create a page for a missing link, not just a stub.
+- [x] Create a page for a missing link, not just a stub (`missingTarget.ts` plans, `missingPage.ts` creates; the link text is never changed).
 
 ### Still over the guidelines
 

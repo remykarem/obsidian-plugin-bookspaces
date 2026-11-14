@@ -8,7 +8,7 @@ import { planNewPage, type NewPagePlan } from "./newPage";
 import { parseSyllabus, type Book } from "./parser";
 import { makeResolver } from "./vaultIndex";
 
-type StubEntry = { line: number; title: string };
+export type StubEntry = { line: number; title: string };
 
 // ------------------------------------------------------------------ pure helpers
 
@@ -31,14 +31,14 @@ export function isInsideRoot(path: string, root: string): boolean {
 // ------------------------------------------------------------------ vault helpers
 
 /** Lower-cased path -> file, so existence checks match case-insensitive volumes (macOS, iOS). */
-function pathIndex(app: App): Map<string, TAbstractFile> {
+export function pathIndex(app: App): Map<string, TAbstractFile> {
   const m = new Map<string, TAbstractFile>();
   for (const f of app.vault.getAllLoadedFiles()) m.set(f.path.toLowerCase(), f);
   return m;
 }
 
 /** Create the folder path if needed, reusing existing folders regardless of case. Returns the real path. */
-async function ensureFolder(app: App, folder: string): Promise<string> {
+export async function ensureFolder(app: App, folder: string): Promise<string> {
   if (!folder) return "";
   const index = pathIndex(app);
   let actual = "";
@@ -96,13 +96,14 @@ async function askFolder(app: App, root: string): Promise<string | undefined> {
   return picked.isRoot() ? "" : picked.path;
 }
 
-function planPath(
+export function planPath(
   app: App,
   manifest: TFile,
   book: Book,
   root: string,
   line: number,
   folderOverride: string | undefined,
+  fixedFileName?: string,
 ): NewPagePlan | null {
   const resolver = makeResolver(app, manifest);
   const taken = pathIndex(app);
@@ -115,6 +116,7 @@ function planPath(
     folderOverride,
     resolvedPath: (e) => (e.target && e.target.kind !== "external" ? resolver.resolve(e.target)?.path ?? null : null),
     exists: (p) => taken.has(p.toLowerCase()),
+    fixedFileName,
   });
 }
 
@@ -130,7 +132,7 @@ async function createFile(app: App, plan: NewPagePlan, title: string): Promise<T
 }
 
 /** The page was only just made and holds nothing but its title, so remove it rather than leave an orphan. */
-async function rollbackPage(app: App, file: TFile): Promise<void> {
+export async function rollbackPage(app: App, file: TFile): Promise<void> {
   try {
     await app.vault.delete(file);
   } catch {

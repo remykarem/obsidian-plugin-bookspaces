@@ -1,5 +1,5 @@
 import type { TFile } from "obsidian";
-import { createPageForStub, linkTo, pickFile, pickTarget, type PlaceTarget } from "./actions";
+import { createPageForMissing, createPageForStub, linkTo, pickFile, pickTarget, type PlaceTarget } from "./actions";
 import {
   addEntry,
   indent,
@@ -90,8 +90,13 @@ function addSection(c: EntryMenuCtx): MenuEntry[] {
 }
 
 function createPage(c: EntryMenuCtx): void {
-  const { host, row, manifest, root, line } = c;
-  void createPageForStub(host.app, manifest, root, { line, title: row.title }).then((f) => {
+  const { host, row, manifest, root, line, text } = c;
+  const entry = { line, title: row.title };
+  const made =
+    row.stub === "missing"
+      ? createPageForMissing(host.app, manifest, root, { ...entry, raw: text.split(/\r?\n/)[line] })
+      : createPageForStub(host.app, manifest, root, entry);
+  void made.then((f) => {
     host.refreshSoon();
     if (f) void host.openFile(f);
   });
@@ -109,7 +114,7 @@ function stubSection(c: EntryMenuCtx): MenuEntry[] {
   const { row, text, line, run } = c;
   const isStub = row.stub === "draft";
   const out: MenuEntry[] = [];
-  if (isStub) out.push(item("Create page", "file-plus", true, () => createPage(c)));
+  if (isStub || row.stub === "missing") out.push(item("Create page", "file-plus", true, () => createPage(c)));
   if (isStub || row.stub === "missing") out.push(item("Link to existing page…", "link", true, () => linkExisting(c)));
   if (!isStub) out.push(item("Make stub", "eraser", !!makeStub(text, line), () => run((t) => makeStub(t, line))));
   return out;

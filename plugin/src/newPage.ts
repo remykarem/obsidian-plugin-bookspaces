@@ -38,6 +38,8 @@ export interface NewPageInput {
   folderOverride?: string;
   resolvedPath(entry: Entry): string | null;
   exists(path: string): boolean;
+  /** For a missing link: plan for an entry that has a target, and use this exact file name (no slug, no `-2`). */
+  fixedFileName?: string;
 }
 export interface NewPagePlan {
   path: string;
@@ -82,7 +84,7 @@ function locate(
 
 export function planNewPage(input: NewPageInput): NewPagePlan | null {
   const hit = locate(input.nodes, input.line);
-  if (!hit || hit.entry.target !== null) return null;
+  if (!hit || (hit.entry.target !== null && input.fixedFileName === undefined)) return null;
   const root = trimSlashes(input.bookRoot);
 
   let folder: string;
@@ -99,6 +101,10 @@ export function planNewPage(input: NewPageInput): NewPagePlan | null {
     folder = found ?? (hit.part !== null ? join(root, slugify(hit.part)) : root);
   }
 
+  if (input.fixedFileName !== undefined) {
+    const fileName = input.fixedFileName;
+    return { path: join(folder, fileName), folder, fileName };
+  }
   const slug = slugify(hit.entry.title);
   let fileName = `${slug}.md`;
   for (let n = 2; input.exists(join(folder, fileName)); n++) fileName = `${slug}-${n}.md`;

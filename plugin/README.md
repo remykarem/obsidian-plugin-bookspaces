@@ -8,7 +8,7 @@ An Obsidian plugin that shows each book as a side nav panel, driven by a `SYLLAB
 
 **Drag and drop (desktop):** drag an entry or an Unsorted page onto the top, middle or bottom of an entry, onto a part heading, or onto empty space below the list. On a phone use "Move to…" in the entry menu.
 
-**Not built yet:** creating a page for a link that points at a missing file, and moving whole parts.
+**Not built yet:** nothing from the plan. "Create page" now also works on missing links (the link stays as written; the file is created to match it).
 
 Requires Obsidian 1.8.7 or newer (for the per-device local storage API).
 
