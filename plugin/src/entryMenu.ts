@@ -1,0 +1,112 @@
+import type { TFile } from "obsidian";
+import { createPageForStub, linkTo, pickFile } from "./actions";
+import {
+  addEntry,
+  indent,
+  insertPart,
+  insertSeparator,
+  linkEntry,
+  makeStub,
+  moveDown,
+  moveUp,
+  outdent,
+  removeEntry,
+  type EditResult,
+} from "./edits";
+import { item, type MenuEntry } from "./menuSpec";
+import { promptThenRun, type MenuHost } from "./menuHost";
+import type { EntryRow } from "./rowRenderer";
+import { MANIFEST_NAME } from "./vaultIndex";
+
+export interface EntryMenuCtx {
+  host: MenuHost;
+  row: EntryRow;
+  manifest: TFile;
+  root: string;
+  text: string;
+  line: number;
+  run: (fn: (t: string) => EditResult | null) => void;
+}
+
+function openSection(c: EntryMenuCtx): MenuEntry[] {
+  if (!c.row.path) return [];
+  return [item("Open", "file-text", true, () => c.host.activateEntry(c.row, c.manifest)), "separator"];
+}
+
+function moveSection(c: EntryMenuCtx): MenuEntry[] {
+  const { text, line, run } = c;
+  return [
+    item("Move up", "arrow-up", !!moveUp(text, line), () => run((t) => moveUp(t, line))),
+    item("Move down", "arrow-down", !!moveDown(text, line), () => run((t) => moveDown(t, line))),
+    item("Indent", "indent", !!indent(text, line), () => run((t) => indent(t, line))),
+    item("Outdent", "outdent", !!outdent(text, line), () => run((t) => outdent(t, line))),
+  ];
+}
+
+function addSection(c: EntryMenuCtx): MenuEntry[] {
+  const { host, row, line, run } = c;
+  return [
+    item("Add child entry…", "corner-down-right", true, () =>
+      promptThenRun(host.app, run, `New entry under "${row.title}"`, (v) => (t) => addEntry(t, v, line, "child")),
+    ),
+    item("Add entry below…", "plus", true, () =>
+      promptThenRun(host.app, run, `New entry after "${row.title}"`, (v) => (t) =>
+        addEntry(t, v, line, "sibling-after"),
+      ),
+    ),
+  ];
+}
+
+function createPage(c: EntryMenuCtx): void {
+  const { host, row, manifest, root, line } = c;
+  void createPageForStub(host.app, manifest, root, { line, title: row.title }).then((f) => {
+    host.refreshSoon();
+    if (f) void host.openFile(f);
+  });
+}
+
+function linkExisting(c: EntryMenuCtx): void {
+  const { host, row, manifest, line, run } = c;
+  const files = host.app.vault.getMarkdownFiles().filter((f) => f.name !== MANIFEST_NAME);
+  void pickFile(host.app, files, "Link this entry to…").then((f) => {
+    if (f) run((t) => linkEntry(t, line, linkTo(host.app, f, manifest, row.title)));
+  });
+}
+
+function stubSection(c: EntryMenuCtx): MenuEntry[] {
+  const { row, text, line, run } = c;
+  const isStub = row.stub === "draft";
+  const out: MenuEntry[] = [];
+  if (isStub) out.push(item("Create page", "file-plus", true, () => createPage(c)));
+  if (isStub || row.stub === "missing") out.push(item("Link to existing page…", "link", true, () => linkExisting(c)));
+  if (!isStub) out.push(item("Make stub", "eraser", !!makeStub(text, line), () => run((t) => makeStub(t, line))));
+  return out;
+}
+
+function insertSection(c: EntryMenuCtx): MenuEntry[] {
+  const { host, text, line, run } = c;
+  return [
+    item("Insert separator above", "minus", !!insertSeparator(text, line), () =>
+      run((t) => insertSeparator(t, line)),
+    ),
+    item("Insert part above…", "heading", !!insertPart(text, "x", line), () =>
+      promptThenRun(host.app, run, "New part", (v) => (t) => insertPart(t, v, line)),
+    ),
+  ];
+}
+
+/** The right-click menu for an entry row, as a list of item descriptions. */
+export function entryMenuEntries(c: EntryMenuCtx): MenuEntry[] {
+  return [
+    ...openSection(c),
+    ...moveSection(c),
+    "separator",
+    ...addSection(c),
+    "separator",
+    ...stubSection(c),
+    "separator",
+    ...insertSection(c),
+    "separator",
+    item("Remove from syllabus", "trash", true, () => c.run((t) => removeEntry(t, c.line)), true),
+  ];
+}

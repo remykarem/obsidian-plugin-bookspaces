@@ -12,32 +12,26 @@ Goal: every module does one job, pure logic is kept apart from Obsidian glue, an
 - Prefer data over branching: tables (option schema, menu item lists) instead of long if/else or repeated blocks.
 - Extract helpers instead of nesting callbacks more than two levels deep.
 
-### Where the code is big today
+### Result (done 2026-11-14)
 
-Sizes measured on 2026-11-14.
+Behaviour was checked by two independent reviewers against the original at git HEAD: the `view.ts` split by a method-by-method comparison (27 of 27 preserved), and model, edits, actions and parser by running old and new code on 600 fuzzed documents plus the real fixtures. The only difference found is cosmetic: when both `syllabusNumbered` and `syllabusCollapsible` are invalid, their two warnings appear in the opposite order.
 
-| File | Lines | Problem |
+| File | Before | After |
 |---|---|---|
-| `src/view.ts` | 774 | One class handles state, loading books, rendering rows, every menu, and touch gestures |
-| `src/edits.ts` | 526 | All text-edit operations and their helpers in one file |
-| `src/actions.ts` | 357 | Dialogs, guarded writes and page creation together |
-| `src/parser.ts` | 306 | Frontmatter parsing, options validation and body parsing together |
+| `view.ts` | 774 lines | 405, plus `contextGesture`, `deviceState`, `books`, `rowRenderer`, `menus`, `entryMenu`, `menuHost`, `menuSpec`, `viewHeader`, `optionsMenu` |
+| `model.ts` | 242 | 32, plus `modelTypes`, `modelBuild`, `modelEmit` |
+| `edits.ts` | 526 | 15, plus nine files in `editOps/` |
+| `actions.ts` | 357 | 8, plus `dialogs`, `guardedWrite`, `pageCreation` |
+| `parser.ts` | 306 | 175, plus `frontmatter` and `options` (a table-driven option schema that also generates the gear menu) |
 
-Longest functions: `buildRows` (117 lines, `model.ts`), `render` (71), `onOpen` (69), `parseSyllabus` (69, `parser.ts`), `openEntryMenu` (66), `attachContext` (60), `openOptionsMenu` (57), `toOptions` (54, `parser.ts`), `renderRow` (47).
+- [x] Split `view.ts`, `model.ts`, `edits.ts`, `actions.ts` and `parser.ts`.
+- [x] Break up `buildRows`, `render`, `onOpen`, `openEntryMenu`, `openOptionsMenu`, `parseSyllabus`, `createPageForStub`.
+- [x] Make the options table-driven (`OPTION_SCHEMA` in `options.ts`), used by validation and by the gear menu.
+- [x] All tests pass (150), `tsc` is clean, and a fresh reviewer confirmed behaviour.
 
-### Tasks
+### Still over the guidelines
 
-- [ ] **Split `view.ts`.**
-  - `view.ts`: lifecycle and state only.
-  - `rowRenderer.ts`: building the DOM for parts, entries, separators and Unsorted rows.
-  - `menus.ts`: the options, entry, structural, unsorted and book menus.
-  - `contextGesture.ts`: `attachContext` (right-click and long-press), which has no dependency on this plugin and can be tested with fake events.
-  - `deviceState.ts`: reading and writing per-device local storage (collapsed branches, last book).
-- [ ] **Break up `buildRows`** into a numbering pass, a filter pass, and the row emitter (entries, parts, separators).
-- [ ] **Break up `render`, `onOpen`, `openEntryMenu`, `openOptionsMenu`** into small steps. Build menus from a list of item descriptions instead of repeated `menu.addItem` blocks.
-- [ ] **Make the options table-driven.** Define each `syllabus*` option once (key, type, default, allowed values, menu label) and use that one table in the parser's validation, the gear menu, and the spec's options table. This replaces `toOptions` (54 lines of repeated `if` blocks).
-- [ ] **Split `parser.ts`** into frontmatter (`frontmatter.ts`: the YAML subset and option validation) and body parsing.
-- [ ] **Split `edits.ts`** by concern: shared line and indent helpers, move and indent operations, insert and remove operations.
-- [ ] **Split `actions.ts`**: dialogs (`dialogs.ts`), the guarded write (`applyEdit`), and page creation.
-- [ ] **Check the result:** all tests still pass, `npx tsc --noEmit` is clean, no function over about 40 lines without a reason, and a separate review agent confirms behaviour is unchanged.
-- [ ] Re-measure sizes and update the table above.
+- [ ] `view.ts` is 405 lines (target about 300). It is the stateful orchestrator; split further only if it grows.
+- [ ] `createGesture` in `contextGesture.ts` is 77 lines: one closure holding the gesture state, each handler under 15 lines. Could become a small class.
+- [ ] `render` (35) and `buildHeader` (32) are a few lines over 30; `parseItemContent` (32) is one linear classification.
+- [ ] Add a DOM-level test for the panel (fake `obsidian` module plus a DOM) so view changes aren't checked only by review.

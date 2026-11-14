@@ -1,0 +1,44 @@
+import type { StubKind, Target } from "./parser";
+
+export interface Resolved {
+  path: string;
+  /** true when the file has nothing beyond its title */
+  empty: boolean;
+}
+
+export interface Resolver {
+  /** Returns null when the target doesn't exist. */
+  resolve(target: Target): Resolved | null;
+}
+
+export interface ViewState {
+  /** Keys whose collapsed state is flipped from the default. */
+  toggled: Set<string>;
+  filter: string;
+  activePath: string | null;
+  /**
+   * When true, ancestors of the active page (and its part) are opened, and
+   * `toggled` is updated so they stay open. The user can still collapse them later.
+   */
+  reveal?: boolean;
+}
+
+export type Row =
+  | { kind: "part"; key: string; title: string; number: string | null; collapsed: boolean; line: number }
+  | { kind: "separator"; key: string; line: number }
+  | {
+      kind: "entry";
+      key: string;
+      /** 0-based source line in SYLLABUS.md, used by edit mode */
+      line: number;
+      title: string;
+      depth: number;
+      number: string | null;
+      /** vault path to open, when the entry points at a real file */
+      path: string | null;
+      href: string | null;
+      stub: StubKind | null;
+      hasChildren: boolean;
+      collapsed: boolean;
+      active: boolean;
+    };

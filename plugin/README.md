@@ -29,6 +29,10 @@ node install.mjs /path/to/your/vault
 
 This copies `main.js`, `manifest.json` and `styles.css` to `<vault>/.obsidian/plugins/syllabus/`. Then enable the plugin as above. The vault syncs it to your phone the same way it syncs everything else.
 
+## Node version
+
+Node 22 (tested on 22.20.0; vitest and vite need 22.12 or newer). With nvm, run `nvm use` in this folder: it reads `.nvmrc`.
+
 ## Develop
 
 ```sh

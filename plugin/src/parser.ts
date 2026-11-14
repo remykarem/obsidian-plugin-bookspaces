@@ -1,30 +1,10 @@
 // Pure parser for SYLLABUS.md (see SPEC.md section 3). No Obsidian imports.
 
-export type StubKind = "draft" | "missing" | "empty";
+import { readFrontmatter } from "./frontmatter";
+import { DEFAULT_OPTIONS, toOptions, type Options, type StubKind } from "./options";
 
-export interface Options {
-  version: number;
-  title?: string;
-  numbered: boolean;
-  /** false (default): a static list. No chevrons, everything always expanded. */
-  collapsible: boolean;
-  expand: "all" | number;
-  stubs: StubKind[];
-  unsorted: "show" | "hide";
-  exclude: string[];
-  newPages: "parent" | "root" | "ask";
-}
-
-export const DEFAULT_OPTIONS: Options = {
-  version: 1,
-  numbered: false,
-  collapsible: false,
-  expand: "all",
-  stubs: ["draft", "missing"],
-  unsorted: "show",
-  exclude: [],
-  newPages: "parent",
-};
+export { DEFAULT_OPTIONS };
+export type { Options, StubKind };
 
 /** What an entry points at. `null` target on an Entry means a plain-text stub. */
 export type Target =
@@ -54,113 +34,6 @@ export interface Book {
   options: Options;
   nodes: Node[];
   warnings: string[];
-}
-
-// ---------------------------------------------------------------- frontmatter
-
-function stripQuotes(v: string): string {
-  const m = v.match(/^(["'])(.*)\1$/);
-  if (!m) return v;
-  // YAML escapes: '' inside single quotes; \" and \\ inside double quotes.
-  return m[1] === "'" ? m[2].replace(/''/g, "'") : m[2].replace(/\\(["\\])/g, "$1");
-}
-
-function parseScalar(v: string): string | number | boolean {
-  let t = v.trim();
-  // A trailing " # comment" on an unquoted value is not part of the value.
-  if (!/^["']/.test(t)) t = t.replace(/\s+#.*$/, "");
-  if (t === "true") return true;
-  if (t === "false") return false;
-  if (/^-?\d+$/.test(t)) return parseInt(t, 10);
-  return stripQuotes(t);
-}
-
-/** A tiny YAML subset: `key: value`, `key: [a, b]`, and block lists (`- a`). */
-function parseSimpleYaml(lines: string[]): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  let listKey: string | null = null;
-  for (const raw of lines) {
-    const line = raw.replace(/\s+$/, "");
-    if (!line.trim() || line.trim().startsWith("#")) continue;
-    const item = line.match(/^\s+-\s+(.*)$/) || line.match(/^-\s+(.*)$/);
-    if (item && listKey) {
-      (out[listKey] as unknown[]).push(parseScalar(item[1]));
-      continue;
-    }
-    const kv = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
-    if (!kv) {
-      listKey = null;
-      continue;
-    }
-    const [, key, value] = kv;
-    if (value === "") {
-      out[key] = [];
-      listKey = key;
-    } else if (value.startsWith("[") && value.endsWith("]")) {
-      const inner = value.slice(1, -1).trim();
-      out[key] = inner ? inner.split(",").map((s) => parseScalar(s)) : [];
-      listKey = null;
-    } else {
-      out[key] = parseScalar(value);
-      listKey = null;
-    }
-  }
-  return out;
-}
-
-function toOptions(raw: Record<string, unknown>, warnings: string[]): Options {
-  const o: Options = { ...DEFAULT_OPTIONS, stubs: [...DEFAULT_OPTIONS.stubs], exclude: [] };
-  const bad = (key: string, why: string) =>
-    warnings.push(`${key}: ${why}; using the default`);
-
-  if ("syllabusVersion" in raw) {
-    const v = raw.syllabusVersion;
-    if (typeof v === "number" && v >= 1) o.version = v;
-    else bad("syllabusVersion", "expected a positive integer");
-  }
-  if ("syllabusTitle" in raw) {
-    const t = raw.syllabusTitle;
-    if ((typeof t === "string" || typeof t === "number" || typeof t === "boolean") && String(t)) {
-      o.title = String(t);
-    } else bad("syllabusTitle", "expected text");
-  }
-  if ("syllabusNumbered" in raw) {
-    if (typeof raw.syllabusNumbered === "boolean") o.numbered = raw.syllabusNumbered;
-    else bad("syllabusNumbered", "expected true or false");
-  }
-  if ("syllabusCollapsible" in raw) {
-    if (typeof raw.syllabusCollapsible === "boolean") o.collapsible = raw.syllabusCollapsible;
-    else bad("syllabusCollapsible", "expected true or false");
-  }
-  if ("syllabusExpand" in raw) {
-    const v = raw.syllabusExpand;
-    if (v === "all") o.expand = "all";
-    else if (typeof v === "number" && v >= 1) o.expand = v;
-    else bad("syllabusExpand", "expected 'all' or a number of levels");
-  }
-  if ("syllabusStubs" in raw) {
-    const v = raw.syllabusStubs;
-    const ok = ["draft", "missing", "empty"];
-    if (Array.isArray(v) && v.every((x) => typeof x === "string" && ok.includes(x))) {
-      o.stubs = v as StubKind[];
-    } else bad("syllabusStubs", "expected a list of draft, missing, empty");
-  }
-  if ("syllabusUnsorted" in raw) {
-    const v = raw.syllabusUnsorted;
-    if (v === "show" || v === "hide") o.unsorted = v;
-    else bad("syllabusUnsorted", "expected show or hide");
-  }
-  if ("syllabusExclude" in raw) {
-    const v = raw.syllabusExclude;
-    if (Array.isArray(v) && v.every((x) => typeof x === "string")) o.exclude = v as string[];
-    else bad("syllabusExclude", "expected a list of folder names");
-  }
-  if ("syllabusNewPages" in raw) {
-    const v = raw.syllabusNewPages;
-    if (v === "parent" || v === "root" || v === "ask") o.newPages = v;
-    else bad("syllabusNewPages", "expected parent, root or ask");
-  }
-  return o;
 }
 
 // ----------------------------------------------------------------- body rules
@@ -223,72 +96,68 @@ function parseItemContent(content: string, line: number, warnings: string[]): En
   return { type: "entry", title: content, target: null, children: [], line };
 }
 
-export function parseSyllabus(text: string): Book {
-  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
-  const warnings: string[] = [];
-  let start = 0;
-  let rawOptions: Record<string, unknown> = {};
+type Stack = { indent: number; entry: Entry }[];
 
-  // Frontmatter only counts at the very start of the file.
-  if (lines[0]?.trim() === "---") {
-    let end = -1;
-    for (let i = 1; i < lines.length; i++) {
-      if (lines[i].trim() === "---") {
-        end = i;
-        break;
-      }
-    }
-    if (end > 0) {
-      rawOptions = parseSimpleYaml(lines.slice(1, end));
-      start = end + 1;
-    }
+interface Scan {
+  inFence: boolean;
+  inComment: boolean;
+}
+
+/** Updates fence/comment state; true when the line is skipped. */
+function skipLine(line: string, st: Scan): boolean {
+  if (st.inComment) {
+    if (line.includes("-->")) st.inComment = false;
+    return true;
   }
-  const options = toOptions(rawOptions, warnings);
+  if (FENCE.test(line)) {
+    st.inFence = !st.inFence;
+    return true;
+  }
+  if (st.inFence || !line.trim()) return true;
+  if (line.trim().startsWith("<!--")) {
+    if (!line.includes("-->")) st.inComment = true;
+    return true;
+  }
+  return false;
+}
 
+function addEntry(entry: Entry, indent: number, stack: Stack, nodes: Node[]): void {
+  while (stack.length && stack[stack.length - 1].indent >= indent) stack.pop();
+  if (stack.length) stack[stack.length - 1].entry.children.push(entry);
+  else nodes.push(entry);
+  stack.push({ indent, entry });
+}
+
+/** Parses one non-skipped line into `nodes`, or warns when it is not understood. */
+function parseLine(line: string, i: number, nodes: Node[], stack: Stack, warnings: string[]): void {
+  if (SEPARATOR.test(line)) {
+    nodes.push({ type: "separator", line: i });
+    stack.length = 0;
+    return;
+  }
+  const part = line.match(PART);
+  if (part) {
+    nodes.push({ type: "part", title: part[1], line: i });
+    stack.length = 0;
+    return;
+  }
+  const item = line.match(ITEM);
+  if (item) {
+    addEntry(parseItemContent(item[2], i, warnings), indentWidth(item[1]), stack, nodes);
+    return;
+  }
+  warnings.push(`line ${i + 1}: not understood, ignored: ${line.trim().slice(0, 60)}`);
+}
+
+export function parseSyllabus(text: string): Book {
+  const { lines, fm } = readFrontmatter(text);
+  const warnings: string[] = [];
+  const options = toOptions(fm.raw, warnings);
   const nodes: Node[] = [];
-  const stack: { indent: number; entry: Entry }[] = [];
-  let inFence = false;
-  let inComment = false;
-
-  for (let i = start; i < lines.length; i++) {
-    const line = lines[i];
-
-    if (inComment) {
-      if (line.includes("-->")) inComment = false;
-      continue;
-    }
-    if (FENCE.test(line)) {
-      inFence = !inFence;
-      continue;
-    }
-    if (inFence || !line.trim()) continue;
-    if (line.trim().startsWith("<!--")) {
-      if (!line.includes("-->")) inComment = true;
-      continue;
-    }
-
-    if (SEPARATOR.test(line)) {
-      nodes.push({ type: "separator", line: i });
-      stack.length = 0;
-      continue;
-    }
-    const part = line.match(PART);
-    if (part) {
-      nodes.push({ type: "part", title: part[1], line: i });
-      stack.length = 0;
-      continue;
-    }
-    const item = line.match(ITEM);
-    if (item) {
-      const indent = indentWidth(item[1]);
-      const entry = parseItemContent(item[2], i, warnings);
-      while (stack.length && stack[stack.length - 1].indent >= indent) stack.pop();
-      if (stack.length) stack[stack.length - 1].entry.children.push(entry);
-      else nodes.push(entry);
-      stack.push({ indent, entry });
-      continue;
-    }
-    warnings.push(`line ${i + 1}: not understood, ignored: ${line.trim().slice(0, 60)}`);
+  const stack: Stack = [];
+  const scan: Scan = { inFence: false, inComment: false };
+  for (let i = fm.start; i < lines.length; i++) {
+    if (!skipLine(lines[i], scan)) parseLine(lines[i], i, nodes, stack, warnings);
   }
   return { options, nodes, warnings };
 }
