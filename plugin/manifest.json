@@ -1,0 +1,9 @@
+{
+  "id": "syllabus",
+  "name": "Syllabus",
+  "version": "0.0.1",
+  "minAppVersion": "1.8.7",
+  "description": "An mdBook-style side nav for each book, driven by a SYLLABUS.md file: parts, separators, fixed order, nesting and greyed-out stubs.",
+  "author": "remykarem",
+  "isDesktopOnly": false
+}

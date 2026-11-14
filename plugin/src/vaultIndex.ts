@@ -1,0 +1,93 @@
+// The Obsidian-facing half of the book index: finds books, resolves entries to
+// files, and works out which pages are "Unsorted".
+
+import { App, TFile, normalizePath } from "obsidian";
+import type { Resolver, Resolved } from "./model";
+import type { Target } from "./parser";
+
+export const MANIFEST_NAME = "SYLLABUS.md";
+
+/** Folder path of a file's parent, with the vault root as "". */
+export function rootOf(file: TFile): string {
+  const p = file.parent;
+  return !p || p.isRoot() ? "" : p.path;
+}
+
+export function isInside(root: string, path: string): boolean {
+  return root === "" ? true : path.startsWith(root + "/");
+}
+
+export function findManifests(app: App): TFile[] {
+  return app.vault
+    .getMarkdownFiles()
+    .filter((f) => f.name === MANIFEST_NAME)
+    .sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** The book (by root folder) that owns a path: the deepest root containing it. */
+export function owningRoot(roots: string[], path: string): string | null {
+  let best: string | null = null;
+  for (const r of roots) {
+    if (isInside(r, path) && (best === null || r.length > best.length)) best = r;
+  }
+  return best;
+}
+
+function joinRelative(root: string, rel: string): string {
+  const parts = (root ? root.split("/") : []).concat(rel.split("/"));
+  const out: string[] = [];
+  for (const seg of parts) {
+    if (seg === "" || seg === ".") continue;
+    if (seg === "..") out.pop();
+    else out.push(seg);
+  }
+  return out.join("/");
+}
+
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+/** True when a page has no content beyond its title. */
+function isEmptyPage(app: App, file: TFile): boolean {
+  if (file.extension !== "md") return false;
+  const cache = app.metadataCache.getFileCache(file);
+  if (!cache) return false; // not indexed yet: don't guess
+  const sections = (cache.sections ?? []).filter((s) => s.type !== "yaml");
+  return sections.length === 0 || (sections.length === 1 && sections[0].type === "heading");
+}
+
+export function makeResolver(app: App, manifest: TFile): Resolver {
+  const root = rootOf(manifest);
+  const toResolved = (f: TFile): Resolved => ({ path: f.path, empty: isEmptyPage(app, f) });
+  return {
+    resolve(t: Target): Resolved | null {
+      if (t.kind === "external") return null;
+      if (t.kind === "wikilink") {
+        const f = app.metadataCache.getFirstLinkpathDest(t.link, manifest.path);
+        return f ? toResolved(f) : null;
+      }
+      const rel = safeDecode(t.path.split("#")[0].split("?")[0]);
+      const direct = app.vault.getAbstractFileByPath(normalizePath(joinRelative(root, rel)));
+      if (direct instanceof TFile) return toResolved(direct);
+      const viaLinkpath = app.metadataCache.getFirstLinkpathDest(rel, manifest.path);
+      return viaLinkpath ? toResolved(viaLinkpath) : null;
+    },
+  };
+}
+
+/** Pages that belong to the book at `root` (deepest-root ownership, minus excluded folders). */
+export function bookPages(app: App, root: string, allRoots: string[], exclude: string[]): TFile[] {
+  return app.vault.getMarkdownFiles().filter((f) => {
+    if (f.name === MANIFEST_NAME) return false;
+    if (!isInside(root, f.path)) return false;
+    if (owningRoot(allRoots, f.path) !== root) return false;
+    const rel = root ? f.path.slice(root.length + 1) : f.path;
+    const folders = rel.split("/").slice(0, -1);
+    return !folders.some((seg) => exclude.includes(seg));
+  });
+}

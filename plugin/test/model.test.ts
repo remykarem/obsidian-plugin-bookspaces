@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import { buildRows, referencedPaths, type Resolver, type ViewState } from "../src/model";
+import { parseSyllabus, type Target } from "../src/parser";
+
+// A fake vault: these targets exist. "empty.md" exists but has no content.
+const files: Record<string, { empty: boolean }> = {
+  "a.md": { empty: false },
+  "b.md": { empty: false },
+  "empty.md": { empty: true },
+  "deep/c.md": { empty: false },
+};
+const resolver: Resolver = {
+  resolve(t: Target) {
+    const key = t.kind === "wikilink" ? `${t.link}.md` : t.kind === "md" ? t.path.replace(/^\.\//, "") : null;
+    return key && files[key] ? { path: key, empty: files[key].empty } : null;
+  },
+};
+const state = (over: Partial<ViewState> = {}): ViewState => ({
+  toggled: new Set(),
+  filter: "",
+  activePath: null,
+  ...over,
+});
+const titles = (rows: ReturnType<typeof buildRows>) =>
+  rows.map((r) => (r.kind === "separator" ? "---" : r.kind === "part" ? `# ${r.title}` : `${"  ".repeat(r.depth)}${r.title}`));
+
+const SRC = `
+- [[a]]
+---
+# Part One
+- [[b]]
+  - Draft child
+    - [[deep/c]]
+- [Gone](./gone.md)
+- [[empty]]
+# Part Two
+- Later
+`;
+
+describe("buildRows", () => {
+  it("flattens in order, with parts, separators and nesting", () => {
+    const rows = buildRows(parseSyllabus(SRC), resolver, state());
+    expect(titles(rows)).toEqual([
+      "a", "---", "# Part One", "b", "  Draft child", "    c", "Gone", "empty", "# Part Two", "Later",
+    ]);
+  });
+
+  it("marks stub kinds according to syllabusStubs", () => {
+    const rows = buildRows(parseSyllabus(SRC), resolver, state()).filter((r) => r.kind === "entry") as any[];
+    const by = Object.fromEntries(rows.map((r) => [r.title, r.stub]));
+    expect(by).toMatchObject({ a: null, b: null, "Draft child": "draft", Gone: "missing", empty: null, Later: "draft" });
+    const withEmpty = buildRows(parseSyllabus("---\nsyllabusStubs: [draft, missing, empty]\n---\n" + SRC), resolver, state());
+    expect((withEmpty.find((r) => r.kind === "entry" && r.title === "empty") as any).stub).toBe("empty");
+    const draftOnly = buildRows(parseSyllabus("---\nsyllabusStubs: [draft]\n---\n" + SRC), resolver, state());
+    expect((draftOnly.find((r) => r.kind === "entry" && r.title === "Gone") as any).stub).toBeNull();
+  });
+
+  it("highlights the active page, including duplicates", () => {
+    const rows = buildRows(parseSyllabus("- [[a]]\n- [[b]]\n- [[a]]\n"), resolver, state({ activePath: "a.md" })) as any[];
+    expect(rows.map((r) => r.active)).toEqual([true, false, true]);
+  });
+
+  it("collapse: toggling flips the default; a stub parent can still have children", () => {
+    const book = parseSyllabus(SRC);
+    const key = (buildRows(book, resolver, state()).find((r) => r.kind === "entry" && r.title === "b") as any).key;
+    const collapsed = buildRows(book, resolver, state({ toggled: new Set([key]) }));
+    expect(titles(collapsed)).not.toContain("  Draft child");
+    const partKey = (collapsed.find((r) => r.kind === "part") as any).key;
+    const partClosed = buildRows(book, resolver, state({ toggled: new Set([partKey]) }));
+    expect(titles(partClosed)).toEqual(["a", "---", "# Part One", "# Part Two", "Later"]);
+  });
+
+  it("syllabusExpand limits the initial depth", () => {
+    const rows = buildRows(parseSyllabus("---\nsyllabusExpand: 1\n---\n" + SRC), resolver, state());
+    expect(titles(rows)).not.toContain("  Draft child");
+    const two = buildRows(parseSyllabus("---\nsyllabusExpand: 2\n---\n" + SRC), resolver, state());
+    expect(titles(two)).toContain("  Draft child");
+    expect(titles(two)).not.toContain("    c");
+  });
+
+  it("numbers chapters across parts when syllabusNumbered is on", () => {
+    const rows = buildRows(parseSyllabus("---\nsyllabusNumbered: true\n---\n- [[a]]\n# P\n- [[b]]\n  - Kid\n"), resolver, state()) as any[];
+    expect(rows.filter((r) => r.kind === "entry").map((r) => r.number)).toEqual(["1", "2", "2.1"]);
+  });
+
+  it("filter keeps ancestors of matches, drops separators and empty parts", () => {
+    const rows = buildRows(parseSyllabus(SRC), resolver, state({ filter: "draft" }));
+    expect(titles(rows)).toEqual(["# Part One", "b", "  Draft child"]);
+  });
+
+  it("filter expands collapsed branches to reach a match", () => {
+    const book = parseSyllabus("---\nsyllabusExpand: 1\n---\n" + SRC);
+    expect(titles(buildRows(book, resolver, state({ filter: "c" })))).toContain("    c");
+  });
+
+  it("duplicate titles get distinct keys", () => {
+    const rows = buildRows(parseSyllabus("- [[a]]\n- [[a]]\n"), resolver, state());
+    const keys = rows.map((r) => r.key);
+    expect(new Set(keys).size).toBe(2);
+  });
+
+  it("referencedPaths lists linked files only", () => {
+    const set = referencedPaths(parseSyllabus(SRC), resolver);
+    expect([...set].sort()).toEqual(["a.md", "b.md", "deep/c.md", "empty.md"]);
+  });
+});
+
+describe("reveal", () => {
+  const book = () => parseSyllabus("---\nsyllabusExpand: 1\n---\n" + SRC);
+  it("opens collapsed ancestors of the active page, then leaves them user-controlled", () => {
+    const toggled = new Set<string>();
+    const rows = buildRows(book(), resolver, { toggled, filter: "", activePath: "deep/c.md", reveal: true });
+    expect(titles(rows)).toContain("    c"); // depth-2 page visible although expand=1
+    expect((rows.find((r) => r.kind === "entry" && r.title === "c") as any).active).toBe(true);
+    // a later render without reveal keeps it open...
+    const again = buildRows(book(), resolver, { toggled, filter: "", activePath: "deep/c.md" });
+    expect(titles(again)).toContain("    c");
+    // ...and the user can collapse the ancestor again
+    const bKey = (again.find((r) => r.kind === "entry" && r.title === "b") as any).key;
+    toggled.has(bKey) ? toggled.delete(bKey) : toggled.add(bKey);
+    expect(titles(buildRows(book(), resolver, { toggled, filter: "", activePath: "deep/c.md" }))).not.toContain("  Draft child");
+  });
+
+  it("also opens the part that contains the active page", () => {
+    const b = parseSyllabus(SRC);
+    const partKey = (buildRows(b, resolver, state()).find((r) => r.kind === "part") as any).key;
+    const rows = buildRows(b, resolver, { toggled: new Set([partKey]), filter: "", activePath: "b.md", reveal: true });
+    expect(titles(rows)).toContain("b");
+  });
+});
+
+describe("syllabusCollapsible: false (static list)", () => {
+  it("ignores expand depth and saved toggles: everything is always shown", () => {
+    const b = parseSyllabus("---\nsyllabusCollapsible: false\nsyllabusExpand: 1\n---\n" + SRC);
+    const partKey = (buildRows(b, resolver, state()).find((r) => r.kind === "part") as any).key;
+    const rows = buildRows(b, resolver, state({ toggled: new Set([partKey, "/b"]) }));
+    expect(titles(rows)).toEqual([
+      "a", "---", "# Part One", "b", "  Draft child", "    c", "Gone", "empty", "# Part Two", "Later",
+    ]);
+    expect(rows.every((r) => r.kind === "separator" || !(r as any).collapsed)).toBe(true);
+  });
+});

@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# Local test vault: a symlink into iCloud holding copies of personal books
+/test-vault
+
+# Python
+__pycache__/
+*.pyc
+
+# Stray empty build dir
+/release/

@@ -1,0 +1,231 @@
+# Syllabus: spec
+
+Syllabus is an Obsidian plugin that shows each book as a side nav panel, in the style of mdBook. The nav comes from a `SYLLABUS.md` file in the book's folder. The plugin keeps that file in sync with your pages, and you arrange the nav through a UI. It works on mobile. See [PLAN.md](./PLAN.md) for why it exists.
+
+Status: draft. Nothing is built yet.
+
+## 1. Goals and non-goals
+
+**Goals**
+
+1. A scoped, fully expanded nav per book: parts, separators, fixed order, nesting, greyed-out stubs.
+2. Works on desktop and mobile, offline.
+3. **No manual bookkeeping.** New, renamed and deleted pages show up without me editing a manifest. This is mdBook's biggest pain.
+4. **Uninstall-safe.** Everything that matters lives in plain files, so removing the plugin loses nothing (section 7).
+5. Reuse my existing mdBook content: `SYLLABUS.md` is deliberately close to `SUMMARY.md`, so converting a book is a small one-off job (section 7).
+
+**Non-goals:** building or publishing books, mdBook import, export or sync, replacing Obsidian's editor or search, rendering mdBook-only syntax in pages (section 9), multi-user features, using `SUMMARY.md` as the source of truth.
+
+## 2. What the real books look like
+
+I checked all 20 books in `books-src` (grep counts, approximate).
+
+| Fact | Consequence |
+|---|---|
+| 20 books, up to 201 entries each, about 1,390 in total | Must handle 200 items on a phone |
+| About 27% of entries are stubs (`[Title]()`); cybersecurity-book: 51 of 99 | Stubs are core; the one-off conversion must handle them |
+| Parts and `---` separators in 18 of 20 books | Must render and survive conversion |
+| Nesting at least 4 levels deep | Nested pages are required |
+| Indent is 2 spaces, 4 spaces, or both in one file | Parser accepts any consistent nesting |
+| About 1,200 relative Markdown links between pages | Obsidian already resolves these |
+| Cross-book links are absolute GitHub Pages URLs | Not handled in v1 |
+
+**Edge cases (parser and conversion fixtures)**
+
+1. A bare `[Preface](./index.md)` line before the first part (number-theory-book).
+2. A part with no items (`# Access control`).
+3. A stub parent with children (`[Group-like]()`), so greyed does not mean childless.
+4. Duplicate entries (`[Obscurity]` twice).
+5. Pages in `src/` that no entry links to (`phishing.md` and two others).
+6. A path that doesn't match its section (OAuth 2.0 listed under Authentication, file in `authorisation/`). The nav follows the manifest, not the folders.
+7. No blank line between a part title and its list; `---` straight after a part title.
+8. A leading `# Summary` title line, which is not a part.
+
+## 3. The `SYLLABUS.md` format
+
+Plain Markdown in the book's folder. That folder is the book root. The file name is a setting.
+
+```markdown
+---
+syllabusVersion: 1
+syllabusTitle: Cybersecurity Book
+syllabusExpand: all
+---
+
+- [[Preface]]
+
+---
+
+# Principles
+
+- Principle of Least Privilege
+- [[Reduce blast radius]]
+
+# Trust models
+
+- [[Chain of Trust]]
+- Trust On First Use
+  - Direct trust
+- [Zero Trust](./trust-models/zero-trust.md)
+```
+
+| Thing | Syntax | Shown as |
+|---|---|---|
+| Book options | YAML frontmatter at the very top (section 5) | Not shown |
+| Part | `# Title` | Non-clickable heading |
+| Separator | `---` on its own line | Horizontal rule |
+| Page | `- [[Note]]`, `- [[Note\|Title]]`, or `- [Title](./path.md)` | Clickable entry |
+| **Stub** | `- Title` (plain text, no link) | Greyed entry |
+| Nesting | Indent under the parent | Child entry |
+
+Items before the first part are ordinary top-level entries.
+
+**Parsing rules.** The parser is a pure function from text to tree, with no Obsidian dependency.
+- Frontmatter counts only at the very start; any later `---` is a separator.
+- Nesting comes from relative indent depth (any width; a tab is one level).
+- A link whose target doesn't exist is a "missing" stub.
+- Every node keeps its source line number. Unrecognised lines (comments, stray text) are kept and never rewritten.
+- Markdown link targets: strip `./`, resolve against the book root, decode `%20`, ignore `#anchors`. Wikilinks resolve the way Obsidian resolves them.
+
+## 4. Automatic upkeep
+
+The plugin maintains `SYLLABUS.md`. Hand edits are allowed and re-read live, but shouldn't be needed. A book's pages are the Markdown files under its folder, except `SYLLABUS.md` and any folders in `syllabusExclude`.
+
+| Event | What happens |
+|---|---|
+| New page in the book folder | Appears in a virtual **Unsorted** group at the bottom of the panel. The file is not touched until I place it. |
+| I place an Unsorted page | An entry is written at that position. |
+| Page renamed or moved | Obsidian updates links to it (to be verified for `SYLLABUS.md`), so the entry follows. |
+| Page deleted | The entry becomes a greyed "missing" stub with a warning icon. I can remove it or keep it as a stub. |
+| Stub clicked | Offer to create the page; the entry becomes a link. |
+
+Unsorted is virtual so new notes don't cause file writes, sync conflicts or noisy diffs.
+
+**Write safety.** Each edit is one atomic read-modify-write through Obsidian's file API. It changes only the lines it needs, and keeps indent width, bullets, blank lines and unknown lines.
+
+## 5. Configuration
+
+There is no separate layout config file. **The tree's structure is `SYLLABUS.md` itself.** Display options come in three layers:
+
+| Layer | Stored in | Holds |
+|---|---|---|
+| Per book | Frontmatter of `SYLLABUS.md` | The options below |
+| Defaults | The plugin's `data.json` | Defaults for the options, file name, link style for new entries |
+| Per device | Obsidian's local storage (not synced) | Collapsed branches, last book, filter text |
+
+Frontmatter overrides defaults. Every option is prefixed `syllabus` so it can't collide with properties from other plugins, and it stays a flat key so Obsidian's Properties panel can edit it. Device state stays local because a phone and a laptop want different collapsed branches.
+
+| Option | Values | Default |
+|---|---|---|
+| `syllabusVersion` | integer | `1` |
+| `syllabusTitle` | text | Folder name |
+| `syllabusNumbered` | `true` / `false` | `false` |
+| `syllabusCollapsible` | `true` / `false` | `true` |
+| `syllabusExpand` | `all` or a number of levels | `all` |
+| `syllabusStubs` | any of `draft`, `missing`, `empty` | `[draft, missing]` |
+| `syllabusUnsorted` | `show` / `hide` | `show` |
+| `syllabusExclude` | folder names | none |
+| `syllabusNewPages` | `parent` / `root` / `ask` | `parent` |
+
+Stub kinds: `draft` is a plain `- Title`; `missing` is a link to a nonexistent file; `empty` is a file with nothing beyond its title.
+
+**`syllabusNewPages`** decides where a page created from a stub is saved. It never moves existing files, and moving entries in the nav never moves files.
+- `parent`: in the folder of the nearest ancestor entry that has a page. If none does, in a folder named after the nearest part (`# Principles` gives `principles/`). If the entry is before the first part, in the book root.
+- `root`: always in the book root (flat).
+- `ask`: show a folder picker each time.
+
+**`syllabusVersion`** is the version of the file format (currently `1`). A missing value means `1`. The plugin writes it the first time it edits the file. If the number is higher than the plugin supports, the plugin shows the book read-only with a warning and doesn't write. If it is lower, the plugin migrates the file on the next edit. Without the plugin it is just an ignored property.
+
+New folders are created as needed. File names are the slugified title (lowercase, spaces to `-`, punctuation dropped).
+
+## 6. The panel
+
+A left-sidebar view showing one book: book switcher and title, a filter box, the tree, then Unsorted.
+
+| Behaviour | Rule |
+|---|---|
+| Which book | The one containing the active file; otherwise the last book. A switcher lists all books. |
+| Expansion | `syllabusExpand` sets the start state; each parent has a toggle. |
+| You are here | The active page is highlighted and scrolled into view; collapsed ancestors expand. Duplicate entries all highlight. |
+| Click a page / a stub | Open it / offer to create it. |
+| Parts | Not clickable; can collapse their chapters. |
+| Filter box | Filters the nav by title, keeping ancestors of matches. Not full-text search. |
+| Scoped search | A command opens Obsidian search with the book's path prefilled. |
+
+**Options button.** A gear in the panel header opens a menu for the current book: collapsible branches, numbered chapters, show Unsorted, and how many levels start expanded, plus "Open SYLLABUS.md". Each choice is written to that book's frontmatter (and adds `syllabusVersion: 1` if missing), so it follows the book to every device. With `syllabusCollapsible: false` the nav is a static list: no chevrons, parts are plain headings, and everything is always expanded (`syllabusExpand` is ignored).
+
+**Filter box.** It has a clear button. Enter closes the keyboard on a phone, and Escape clears it.
+
+**Edit mode** (pencil in the header) is the normal way to arrange the nav:
+
+| Action | How |
+|---|---|
+| Add entry | Child or sibling, with an inline text field; it starts as a stub |
+| Create page from a stub | Creates the note where `syllabusNewPages` says (section 5) and turns the entry into a link; wikilink or Markdown link follows Obsidian's setting |
+| Link to an existing page / make a stub | Page picker / turn the entry back into plain text |
+| Move, reorder, indent | Drag on desktop; on touch, a "Move to…" picker plus up/down and indent buttons |
+| Insert part or separator | Row menu |
+| Remove entry | Removes it from the manifest; never deletes the page |
+| Place an Unsorted page | Drag, or "Place under…" |
+
+**Mobile.** The panel lives in the mobile sidebar drawer, with rows at least 44 px tall. The plugin is not desktop-only and uses no Node or Electron APIs. Edit mode must work entirely by touch.
+
+## 7. Backward compatibility (uninstall-safe)
+
+Rule: **the plugin is only a view and an editor. Everything that matters is in plain files.**
+
+- **Pages.** The plugin never edits an existing page and never adds plugin-specific syntax or metadata to one. It only creates new pages when I click a stub.
+- **`SYLLABUS.md`** uses only standard Markdown and standard Obsidian properties (frontmatter). Without the plugin it still opens as a readable outline, wikilinks and links are clickable, and stubs show as plain text that is visibly not a link.
+- **Config** is in the frontmatter, so it travels with the book and is ignored without the plugin.
+- **Plugin-only state** (Unsorted, collapsed branches, filter text) is disposable. Unsorted pages are still ordinary files.
+- **Migrating my existing books** is a one-off job outside the plugin, since the formats are close: rename `SUMMARY.md` to `SYLLABUS.md`, turn `[Title]()` into `- Title`, drop the `# Summary` line, and add `syllabusVersion: 1` and a `syllabusTitle` to the frontmatter. A small script can do this for all 20 books. Duplicates and orphan pages are only reported.
+- **mdBook.** The plugin doesn't read or write `SUMMARY.md`, so building with mdBook is not supported by it. Keeping an old `SUMMARY.md` next to `SYLLABUS.md` is fine, but it won't be kept up to date.
+
+**Lost when the plugin is removed:** the panel, greying for missing or empty pages, the Unsorted group, and edit mode. Nothing else.
+
+## 8. Architecture
+
+- **Parser** (pure TypeScript, unit-tested): `parseSyllabus`.
+- **Model:** `Book { root, options, nodes[] }`; `Node` is `Part | Separator | Entry { title, target | null, children[], line }`.
+- **Index:** finds books by scanning for `SYLLABUS.md`; maps files to entries; finds unreferenced pages (Unsorted); rebuilt on file and manifest changes.
+- **View:** an Obsidian `ItemView` for the tree and edit mode.
+- **Edits:** tree operations that produce minimal line patches.
+- **Target:** parse and render 200 entries in under 100 ms on a mid-range phone.
+
+## 9. Out of scope, but you'll notice
+
+- **Cross-book links** today are absolute GitHub Pages URLs, so they open in a browser. Rewriting them as vault links is a later option. Within the vault, Obsidian already resolves wikilinks and relative links.
+- **`admonish` blocks** (about 65 files) appear as plain code blocks in Obsidian, which uses `> [!note]` callouts. A converter could fix this.
+- **Math** (about 136 files) should render natively, since Obsidian uses MathJax. Unverified for `\(...\)`. **Mermaid** (about 10 files) renders natively.
+
+## 10. Open questions and risks
+
+1. **Does a plugin sidebar view work well in Obsidian mobile's drawer?** The largest risk. Prototype first.
+2. **Does renaming a page update links in `SYLLABUS.md`** (wikilinks and Markdown links) with default settings? The "no bookkeeping" goal depends on it.
+3. **Is a "Move to…" picker enough on a phone,** or do I need touch drag and drop?
+4. **Should a plain `- Title` auto-link** when a note with that name appears? Proposal: no, v1 is explicit.
+5. **Should Unsorted be virtual** (proposal) or written into the file?
+6. **Duplicate entries:** is highlighting all of them enough?
+7. **Git:** if the vault is also a repo, `.obsidian` should be ignored.
+8. **Name:** "Syllabus" had no clash in the community list. Re-check at submission.
+
+## 11. Milestones
+
+| Milestone | Deliverable | Done when |
+|---|---|---|
+| M0 | Parser, with fixtures from cybersecurity-book and number-theory-book (converted by the one-off script) | All section 2 edge cases pass |
+| M1 | Read-only panel on desktop (stubs, highlight, switcher, Unsorted) | Converted cybersecurity-book looks like its mdBook sidebar |
+| M2 | Mobile drawer | Usable on my phone, offline |
+| M3 | Edit mode | I can restructure a book from my phone |
+| M4 | Drag and drop | Optional |
+
+## 12. Acceptance test (M0 to M3)
+
+1. Convert cybersecurity-book with the one-off script: the new `SYLLABUS.md` has 51 plain-text stubs among 99 entries, plus its parts and separators.
+2. Open `books-src` as a vault on desktop and phone. The panel shows the book fully expanded, matching the original, with the active page highlighted.
+3. Create a note in the book folder. It appears under Unsorted with no file edit.
+4. On my phone, move it under a part. `SYLLABUS.md` changes by one line only.
+5. Click a stub and create its page. The entry is no longer greyed.
+6. Rename a page. Its entry still points to it.
+7. Works in airplane mode.
+8. **Uninstall test:** disable the plugin. All pages still open, `SYLLABUS.md` is a readable outline, and no page file has changed.

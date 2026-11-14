@@ -1,0 +1,77 @@
+.syllabus-view { padding: 0; }
+.syllabus-header {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 8px 10px; background: var(--background-secondary);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.syllabus-title { font-weight: var(--font-semibold); }
+.syllabus-switcher { width: 100%; }
+.syllabus-filter { width: 100%; }
+.syllabus-body { padding: 6px 0 24px; overflow-y: auto; }
+
+.syllabus-banner {
+  margin: 6px 10px; padding: 6px 8px; font-size: var(--font-smallest);
+  color: var(--text-muted); background: var(--background-modifier-hover); border-radius: 4px;
+}
+.syllabus-empty, .syllabus-hint { padding: 8px 12px; color: var(--text-muted); font-size: var(--font-ui-small); }
+
+.syllabus-part {
+  display: flex; align-items: center; gap: 4px; cursor: pointer;
+  padding: 10px 10px 4px; margin-top: 4px;
+  font-weight: var(--font-semibold); font-size: var(--font-ui-small);
+  text-transform: none; color: var(--text-normal);
+}
+.syllabus-sep { height: 1px; margin: 8px 10px; background: var(--background-modifier-border); }
+
+.syllabus-entry {
+  display: flex; align-items: center; gap: 4px; cursor: pointer;
+  padding: 3px 10px 3px calc(10px + var(--syllabus-depth, 0) * 16px);
+  min-height: 26px; font-size: var(--font-ui-small); border-radius: 4px; margin: 0 4px;
+}
+.syllabus-entry:hover { background: var(--background-modifier-hover); }
+.syllabus-entry.is-active { background: var(--background-modifier-active-hover); color: var(--text-accent); font-weight: var(--font-semibold); }
+.syllabus-entry-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.syllabus-number { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* Stubs: the point of the whole thing is that they look unfamiliar-territory grey. */
+.syllabus-entry.is-stub { color: var(--text-faint); }
+.syllabus-entry.is-stub .syllabus-entry-title { opacity: 0.75; }
+.syllabus-entry.is-stub-missing .syllabus-entry-title { text-decoration: line-through; text-decoration-color: var(--text-faint); }
+.syllabus-warn { display: inline-flex; color: var(--text-warning); }
+.syllabus-warn .svg-icon { width: 14px; height: 14px; }
+
+.syllabus-chevron { display: inline-flex; width: 16px; flex: 0 0 16px; color: var(--text-muted); }
+.syllabus-chevron .svg-icon { width: 14px; height: 14px; }
+.syllabus-unsorted .syllabus-part { cursor: default; color: var(--text-muted); }
+.syllabus-entry.is-unsorted { color: var(--text-muted); font-style: italic; }
+
+/* Touch devices: comfortable tap targets. */
+body.is-mobile .syllabus-entry { min-height: 44px; }
+body.is-mobile .syllabus-part { min-height: 44px; padding-top: 14px; }
+body.is-mobile .syllabus-chevron { width: 24px; flex-basis: 24px; }
+body.is-mobile .syllabus-chevron .svg-icon { width: 18px; height: 18px; }
+
+/* Header: switcher/title plus the options gear */
+.syllabus-header-top { display: flex; align-items: center; gap: 6px; }
+.syllabus-switcher-wrap { flex: 1 1 auto; min-width: 0; }
+.syllabus-options-btn { flex: 0 0 auto; }
+
+/* Filter with a clear button (the native one is hidden so there's only one) */
+.syllabus-filter-wrap { position: relative; }
+.syllabus-filter { width: 100%; padding-right: 30px; }
+.syllabus-filter::-webkit-search-cancel-button,
+.syllabus-filter::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.syllabus-filter-clear {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  display: none; align-items: center; justify-content: center;
+  width: 28px; height: 28px; color: var(--text-muted); cursor: pointer;
+}
+.syllabus-filter-clear.is-visible { display: flex; }
+.syllabus-filter-clear .svg-icon { width: 16px; height: 16px; }
+body.is-mobile .syllabus-filter-clear { width: 36px; height: 36px; }
+
+/* Static mode (syllabusCollapsible: false): no chevrons, nothing to expand or collapse */
+.syllabus-flat .syllabus-chevron { display: none; }
+.syllabus-flat .syllabus-entry { padding-left: calc(10px + var(--syllabus-depth, 0) * 14px); }
+.syllabus-part.is-static { cursor: default; }

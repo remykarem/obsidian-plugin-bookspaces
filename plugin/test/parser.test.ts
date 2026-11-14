@@ -1,0 +1,168 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { parseSyllabus, walkEntries, type Entry } from "../src/parser";
+
+const fixture = (n: string) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8");
+
+function all(book: ReturnType<typeof parseSyllabus>): Entry[] {
+  const out: Entry[] = [];
+  walkEntries(book.nodes, (e) => out.push(e));
+  return out;
+}
+
+describe("real books", () => {
+  it("cybersecurity: 99 entries, 51 stubs, 16 parts, 10 separators, no warnings", () => {
+    const b = parseSyllabus(fixture("cybersecurity.SYLLABUS.md"));
+    const entries = all(b);
+    expect(entries).toHaveLength(99);
+    expect(entries.filter((e) => e.target === null)).toHaveLength(51);
+    expect(b.nodes.filter((n) => n.type === "part")).toHaveLength(16);
+    expect(b.nodes.filter((n) => n.type === "separator")).toHaveLength(10);
+    expect(b.warnings).toEqual([]);
+    expect(b.options.title).toBe("Cybersecurity Book");
+    expect(b.options.version).toBe(1);
+  });
+
+  it("cybersecurity: nested entries under a stub parent (Exploits) and mixed indents", () => {
+    const b = parseSyllabus(fixture("cybersecurity.SYLLABUS.md"));
+    const exploits = all(b).find((e) => e.title === "Exploits")!;
+    expect(exploits.target).toBeNull();
+    expect(exploits.children.length).toBe(20);
+    expect(exploits.children[0].title).toBe("Credential bypass");
+    const ckpt = all(b).find((e) => e.title === "Key exchange + hybrid encryption")!;
+    expect(ckpt.children.map((c) => c.title)).toEqual(["SSL/TLS", "SSH", "PGP", "S/MIME"]);
+  });
+
+  it("cybersecurity: empty part and duplicate entries survive", () => {
+    const b = parseSyllabus(fixture("cybersecurity.SYLLABUS.md"));
+    const idx = b.nodes.findIndex((n) => n.type === "part" && n.title === "Access control");
+    expect(idx).toBeGreaterThan(0);
+    expect(b.nodes[idx + 1].type).toBe("separator"); // no items under it
+    expect(all(b).filter((e) => e.title === "Obscurity")).toHaveLength(2);
+  });
+
+  it("number-theory: 57 entries, 18 stubs, depth 4", () => {
+    const b = parseSyllabus(fixture("number-theory.SYLLABUS.md"));
+    const entries = all(b);
+    expect(entries).toHaveLength(57);
+    expect(entries.filter((e) => e.target === null)).toHaveLength(18);
+    let max = 0;
+    walkEntries(b.nodes, (_, d) => (max = Math.max(max, d)));
+    expect(max + 1).toBe(4);
+    const group = entries.find((e) => e.title === "Group-like")!;
+    expect(group.target).toBeNull();
+    expect(group.children.map((c) => c.title)).toEqual(["Group", "Abelian group", "Monoid"]);
+    expect(b.warnings).toEqual([]);
+  });
+});
+
+describe("format", () => {
+  it("plain text is a stub; wikilinks and markdown links are pages", () => {
+    const b = parseSyllabus("- Stub\n- [[Note]]\n- [[folder/Other|Shown]]\n- [Md](./a/b.md)\n- [Ext](https://x.org/y)\n");
+    const [stub, wiki, wiki2, md, ext] = all(b);
+    expect(stub.target).toBeNull();
+    expect(wiki.target).toEqual({ kind: "wikilink", link: "Note" });
+    expect(wiki2.title).toBe("Shown");
+    expect(wiki2.target).toEqual({ kind: "wikilink", link: "folder/Other" });
+    expect(md.target).toEqual({ kind: "md", path: "./a/b.md" });
+    expect(ext.target).toEqual({ kind: "external", url: "https://x.org/y" });
+  });
+
+  it("an empty markdown link is treated as a stub (lenient)", () => {
+    const b = parseSyllabus("- [Old style]()\n");
+    expect(all(b)[0].target).toBeNull();
+    expect(all(b)[0].title).toBe("Old style");
+  });
+
+  it("frontmatter only counts at the very top; a later --- is a separator", () => {
+    const b = parseSyllabus("- A\n\n---\n\n# P\n- B\n");
+    expect(b.nodes.map((n) => n.type)).toEqual(["entry", "separator", "part", "entry"]);
+    const c = parseSyllabus("---\nsyllabusTitle: T\n---\n- A\n---\n- B\n");
+    expect(c.options.title).toBe("T");
+    expect(c.nodes.map((n) => n.type)).toEqual(["entry", "separator", "entry"]);
+  });
+
+  it("nesting works for 2-space, 4-space, mixed and tab indents", () => {
+    const b = parseSyllabus("- A\n  - A1\n    - A1a\n  - A2\n- B\n\t- B1\n");
+    const [a, bb] = b.nodes as Entry[];
+    expect(a.children.map((c) => c.title)).toEqual(["A1", "A2"]);
+    expect(a.children[0].children.map((c) => c.title)).toEqual(["A1a"]);
+    expect(bb.children.map((c) => c.title)).toEqual(["B1"]);
+    const m = parseSyllabus("- A\n    - A1\n  - A2\n");
+    expect((m.nodes[0] as Entry).children.map((c) => c.title)).toEqual(["A1", "A2"]);
+  });
+
+  it("a part or separator closes any open nesting", () => {
+    const b = parseSyllabus("- A\n  - A1\n# P\n  - Indented but no parent\n");
+    expect(b.nodes.map((n) => n.type)).toEqual(["entry", "part", "entry"]);
+  });
+
+  it("ignores code fences and comments, warns about unknown lines", () => {
+    const b = parseSyllabus("```\n- not an item\n```\n<!-- note -->\n<!--\nmulti\n-->\n- Real\nstray text\n");
+    expect(all(b).map((e) => e.title)).toEqual(["Real"]);
+    expect(b.warnings).toHaveLength(1);
+    expect(b.warnings[0]).toContain("stray text");
+  });
+
+  it("options: block lists, flow lists, bad values fall back with a warning", () => {
+    const b = parseSyllabus(
+      "---\nsyllabusVersion: 2\nsyllabusNumbered: true\nsyllabusExpand: 2\nsyllabusStubs: [draft, empty]\nsyllabusExclude:\n  - theme\n  - build\nsyllabusNewPages: nope\n---\n",
+    );
+    expect(b.options.version).toBe(2);
+    expect(b.options.numbered).toBe(true);
+    expect(b.options.expand).toBe(2);
+    expect(b.options.stubs).toEqual(["draft", "empty"]);
+    expect(b.options.exclude).toEqual(["theme", "build"]);
+    expect(b.options.newPages).toBe("parent");
+    expect(b.warnings.some((w) => w.startsWith("syllabusNewPages"))).toBe(true);
+  });
+
+  it("source line numbers are kept", () => {
+    const b = parseSyllabus("---\nsyllabusVersion: 1\n---\n\n# P\n- A\n  - B\n");
+    expect(b.nodes[0]).toMatchObject({ type: "part", line: 4 });
+    expect((b.nodes[1] as Entry).line).toBe(5);
+    expect((b.nodes[1] as Entry).children[0].line).toBe(6);
+  });
+});
+
+describe("robustness", () => {
+  it("links with parentheses and link titles", () => {
+    const b = parseSyllabus('- [Foo](./a_(b).md)\n- [Bar](./c.md "A title")\n- [Baz](<./d e.md>)\n');
+    const [foo, bar, baz] = all(b);
+    expect(foo.target).toEqual({ kind: "md", path: "./a_(b).md" });
+    expect(bar.target).toEqual({ kind: "md", path: "./c.md" });
+    expect(baz.target).toEqual({ kind: "md", path: "./d e.md" });
+    expect(b.warnings).toEqual([]);
+  });
+
+  it("a link followed by other text becomes a stub and warns", () => {
+    const b = parseSyllabus("- [[A]] - short description\n- [B](./b.md) (draft)\n");
+    expect(all(b).map((e) => e.target)).toEqual([null, null]);
+    expect(b.warnings).toHaveLength(2);
+  });
+
+  it("yaml: trailing comments, numeric titles, BOM", () => {
+    const b = parseSyllabus("﻿---\nsyllabusExpand: all # everything\nsyllabusTitle: 2024\n---\n- A\n");
+    expect(b.options.expand).toBe("all");
+    expect(b.options.title).toBe("2024");
+    expect(b.warnings).toEqual([]);
+    expect(all(b)).toHaveLength(1);
+  });
+});
+
+describe("syllabusCollapsible", () => {
+  it("defaults to true and parses false", () => {
+    expect(parseSyllabus("- A\n").options.collapsible).toBe(true);
+    expect(parseSyllabus("---\nsyllabusCollapsible: false\n---\n").options.collapsible).toBe(false);
+    const bad = parseSyllabus("---\nsyllabusCollapsible: maybe\n---\n");
+    expect(bad.options.collapsible).toBe(true);
+    expect(bad.warnings[0]).toContain("syllabusCollapsible");
+  });
+});
+
+describe("quoted YAML scalars", () => {
+  it("unescapes doubled single quotes and escaped double quotes", () => {
+    expect(parseSyllabus("---\nsyllabusTitle: 'It''s here'\n---\n").options.title).toBe("It's here");
+    expect(parseSyllabus('---\nsyllabusTitle: "say \\"hi\\""\n---\n').options.title).toBe('say "hi"');
+  });
+});
