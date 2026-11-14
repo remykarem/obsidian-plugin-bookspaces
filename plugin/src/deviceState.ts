@@ -36,3 +36,15 @@ export function loadToggleState(store: DeviceStorage, root: string): ToggleState
 export function saveToggleState(store: DeviceStorage, root: string, state: ToggleState): void {
   store.saveLocalStorage(lsToggled(root), JSON.stringify({ expand: state.expand, keys: [...state.toggled] }));
 }
+
+export const LS_LEVEL = "syllabus:level";
+export type Level = "library" | "book";
+
+/** Which level the panel was last on. Anything unreadable means "book". */
+export function loadLevel(store: DeviceStorage): Level {
+  return store.loadLocalStorage(LS_LEVEL) === "library" ? "library" : "book";
+}
+
+export function saveLevel(store: DeviceStorage, level: Level): void {
+  store.saveLocalStorage(LS_LEVEL, level);
+}

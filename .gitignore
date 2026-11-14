@@ -3,6 +3,7 @@
 
 # Local test vault: a symlink into iCloud holding copies of personal books
 /test-vault
+/personal
 
 # Python
 __pycache__/

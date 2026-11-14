@@ -1,12 +1,18 @@
 import { ItemView, Notice, Platform, TFile, WorkspaceLeaf, debounce } from "obsidian";
 import { applyEdit, promptText } from "./actions";
 import { SUPPORTED_VERSION, bookLabel, loadBooks, type LoadedBook } from "./books";
+import { libraryGroups } from "./library";
+import { renderLibrary } from "./libraryView";
+import { DragWiring } from "./dragWiring";
 import { attachContext } from "./contextGesture";
 import {
   loadLastRoot,
+  loadLevel,
   loadToggleState,
   saveLastRoot,
+  saveLevel,
   saveToggleState,
+  type Level,
 } from "./deviceState";
 import { addEntry, insertPart } from "./edits";
 import {
@@ -19,10 +25,10 @@ import {
 import type { MenuHost } from "./menuHost";
 import { buildRows, referencedPaths, type Row, type ViewState } from "./model";
 import { renderRow, renderUnsorted, type DragApi, type EntryRow, type RowHost } from "./rowRenderer";
-import { attachEndDrop, newDragState, resetDrag, subtreeLines } from "./dragDrop";
-import { END, performDrop, placementFor } from "./moveActions";
+import { subtreeLines } from "./dragDrop";
 import { MANIFEST_NAME, bookPages, findManifests, makeResolver, owningRoot, rootOf } from "./vaultIndex";
-import { buildHeader, fillSwitcher } from "./viewHeader";
+import { renderBanners, setOption } from "./bookChrome";
+import { applyHeaderMode, buildHeader, type HeaderEls } from "./viewHeader";
 
 export const VIEW_TYPE = "syllabus-view";
 
@@ -32,8 +38,8 @@ export class SyllabusView extends ItemView {
   private filter = "";
   private scrollActive = false;
   private books: LoadedBook[] = [];
-  private dragState = newDragState();
-  private lineCache: { text: string; lines: string[] } | null = null;
+  private level: Level = "book";
+  private drag: DragWiring;
   // Before Obsidian has indexed the vault, links can't be resolved yet. Showing them
   // would flash every entry as "missing", so wait for the first 'resolved' event.
   private cacheReady = false;
@@ -42,10 +48,8 @@ export class SyllabusView extends ItemView {
   private lastScroll = 0; // when the list last scrolled; a long-press during a scroll is ignored
   private collapsible = false;
 
-  private headerEl!: HTMLElement;
+  private header!: HeaderEls;
   private clearBtn!: HTMLElement;
-  private switcherEl!: HTMLElement;
-  private switcherSig = "";
   private bodyEl!: HTMLElement;
   private filterInput!: HTMLInputElement;
 
@@ -56,6 +60,12 @@ export class SyllabusView extends ItemView {
     super(leaf);
     this.menuHost = this.makeMenuHost();
     this.rowHost = this.makeRowHost();
+    this.drag = new DragWiring({
+      app: this.app,
+      currentBook: () => this.books.find((b) => b.root === this.currentRoot),
+      isFiltered: () => !!this.filter.trim(),
+      refreshSoon: () => this.refreshSoon(),
+    });
   }
 
   getViewType(): string {
@@ -83,7 +93,7 @@ export class SyllabusView extends ItemView {
       openFile: (f) => this.openFile(f),
       activateEntry: (row, manifest) => this.activateEntry(row, manifest),
       addAtEnd: (loaded, what) => this.addAtEnd(loaded, what),
-      setOption: (manifest, values) => this.setOption(manifest, values),
+      setOption: (manifest, values) => setOption(this.app, this.books, manifest, values),
     };
   }
 
@@ -98,7 +108,7 @@ export class SyllabusView extends ItemView {
         return view.collapsible;
       },
       get drag() {
-        return view.dragApi();
+        return view.drag.api();
       },
       lastScroll: () => this.lastScroll,
       toggle: (key) => this.toggle(key),
@@ -116,27 +126,22 @@ export class SyllabusView extends ItemView {
     root.addClass("syllabus-view");
     const els = buildHeader(root, {
       onGear: (ev) => openOptionsMenu(this.menuHost, ev),
+      onBack: () => this.showLibrary(),
       onFilter: (value) => this.setFilter(value),
       onClear: (refocus) => this.clearFilter(refocus),
     });
-    this.headerEl = els.headerEl;
-    this.switcherEl = els.switcherEl;
+    this.header = els;
     this.clearBtn = els.clearBtn;
     this.filterInput = els.filterInput;
     this.bodyEl = root.createDiv({ cls: "syllabus-body" });
     // Right-click or long-press on empty space: add to the end of the book.
     attachContext(this.bodyEl, (pos) => openBookMenu(this.menuHost, pos), { lastScroll: () => this.lastScroll });
     this.bodyEl.addEventListener("scroll", () => (this.lastScroll = Date.now()), { passive: true });
-    attachEndDrop(this.bodyEl, {
-      state: this.dragState,
-      onDropEnd: (source) => {
-        const loaded = this.dragApi() && this.books.find((b) => b.root === this.currentRoot);
-        if (loaded) void performDrop(this.app, loaded.manifest, source, END).then(() => this.refreshSoon());
-      },
-    });
+    this.drag.attachEnd(this.bodyEl);
 
     const saved = loadLastRoot(this.app);
     if (saved !== null) this.currentRoot = saved;
+    this.level = loadLevel(this.app);
 
     this.registerVaultEvents();
 
@@ -178,26 +183,37 @@ export class SyllabusView extends ItemView {
     this.render();
   }
 
+  /** Drop the filter text (each level has its own filter). */
+  private resetFilter(): void {
+    this.filter = "";
+    this.filterInput.value = "";
+    this.clearBtn.removeClass("is-visible");
+  }
+
+  /** Go up to the Library (only meaningful with several books). */
+  showLibrary(): void {
+    this.setLevel("library");
+  }
+
+  /** Open a book's nav (used by the Library rows and the "Open book…" command). */
+  showBook(root: string): void {
+    this.selectRoot(root);
+    this.revealNext = true;
+    this.scrollActive = true;
+    this.setLevel("book");
+  }
+
+  private setLevel(level: Level): void {
+    this.level = level;
+    saveLevel(this.app, level);
+    this.resetFilter();
+    void this.refresh();
+  }
+
   private clearFilter(refocus: boolean): void {
     this.filterInput.value = "";
     this.setFilter("");
     if (refocus) this.filterInput.focus();
-  }
-
-  private async setOption(manifest: TFile, values: Record<string, string | number | boolean>): Promise<void> {
-    const loaded = this.books.find((b) => b.manifest.path === manifest.path);
-    if (loaded && loaded.book.options.version > SUPPORTED_VERSION) {
-      new Notice(`This book uses a newer format version than this plugin supports, so it is read-only.`);
-      return;
-    }
-    try {
-      await this.app.fileManager.processFrontMatter(manifest, (fm: Record<string, unknown>) => {
-        if (fm.syllabusVersion === undefined) fm.syllabusVersion = 1;
-        Object.assign(fm, values);
-      });
-    } catch (e) {
-      new Notice(`Couldn't update ${MANIFEST_NAME}: ${e instanceof Error ? e.message : String(e)}`);
-    }
   }
 
   /** Switch to the book that owns the file being viewed (only when it belongs to one). */
@@ -207,11 +223,7 @@ export class SyllabusView extends ItemView {
     const owner = owningRoot(roots, file.path);
     if (owner !== null && owner !== this.currentRoot) {
       this.selectRoot(owner);
-      this.filter = "";
-      if (this.filterInput) {
-        this.filterInput.value = "";
-        this.clearBtn?.removeClass("is-visible");
-      }
+      if (this.filterInput) this.resetFilter();
     }
   }
 
@@ -249,12 +261,12 @@ export class SyllabusView extends ItemView {
     if (this.currentRoot === null || !this.books.some((b) => b.root === this.currentRoot)) {
       this.selectRoot(this.books[0].root);
     }
-    this.render();
+    if (this.level === "library") this.renderLibraryLevel();
+    else this.render();
   }
 
   private renderEmpty(): void {
-    this.switcherEl.empty();
-    this.switcherSig = "";
+    applyHeaderMode(this.header, { title: "Syllabus", showBack: false, showGear: false, placeholder: "Filter…" });
     this.bodyEl.empty();
     const p = this.bodyEl.createDiv({ cls: "syllabus-empty" });
     p.createEl("p", { text: `No ${MANIFEST_NAME} found in this vault.` });
@@ -293,8 +305,12 @@ export class SyllabusView extends ItemView {
       reveal: this.revealNext,
     };
 
-    // header: switcher + filter (rebuild only when the set of books changes)
-    this.renderHeader(loaded);
+    applyHeaderMode(this.header, {
+      title: bookLabel(this.app, loaded),
+      showBack: true,
+      showGear: true,
+      placeholder: "Filter…",
+    });
 
     const before = this.revealNext ? [...this.toggled].sort().join("\n") : "";
     const rows = buildRows(book, resolver, state);
@@ -303,7 +319,7 @@ export class SyllabusView extends ItemView {
     const keepScroll = this.bodyEl.scrollTop;
     this.bodyEl.empty();
 
-    this.renderBanners(loaded);
+    renderBanners(this.bodyEl, loaded);
     const activeEl = this.renderList(rows, manifest, filterText);
     if (book.options.unsorted === "show" && !filterText) this.renderUnsortedGroup(loaded, activeFile);
 
@@ -312,44 +328,8 @@ export class SyllabusView extends ItemView {
     this.scrollActive = false;
   }
 
-  private renderBanners({ book }: LoadedBook): void {
-    if (book.options.version > SUPPORTED_VERSION) {
-      this.bodyEl.createDiv({
-        cls: "syllabus-banner",
-        text: `This book uses format version ${book.options.version}; this plugin supports ${SUPPORTED_VERSION}. Showing it read-only.`,
-      });
-    }
-    if (book.warnings.length) {
-      const b = this.bodyEl.createDiv({ cls: "syllabus-banner" });
-      b.setText(`${book.warnings.length} line(s) in ${MANIFEST_NAME} were not understood.`);
-      b.setAttr("title", book.warnings.join("\n"));
-    }
-  }
-
-  /** Render the rows; returns the first active entry's element, if any. */
-  /** Drag and drop works on desktop, in a writable book, and not while the list is filtered. */
-  private dragApi(): DragApi | null {
-    const loaded = this.books.find((b) => b.root === this.currentRoot);
-    if (!Platform.isDesktop || !loaded || this.filter.trim()) return null;
-    if (loaded.book.options.version > SUPPORTED_VERSION) return null;
-    return {
-      state: this.dragState,
-      rawAt: (line) => this.linesOf(loaded.text)[line],
-      onDrop: (source, zone, target) => {
-        void performDrop(this.app, loaded.manifest, source, placementFor(zone, target)).then(() =>
-          this.refreshSoon(),
-        );
-      },
-    };
-  }
-
-  private linesOf(text: string): string[] {
-    if (this.lineCache?.text !== text) this.lineCache = { text, lines: text.split(/\r?\n/) };
-    return this.lineCache.lines;
-  }
-
   private renderList(rows: Row[], manifest: TFile, filterText: string): HTMLElement | null {
-    resetDrag(this.dragState); // a redraw replaces the rows, so any drag in progress is void
+    this.drag.reset();
     this.bodyEl.toggleClass("syllabus-flat", !this.collapsible);
     const list = this.bodyEl.createDiv({ cls: "syllabus-list" });
     let activeEl: HTMLElement | null = null;
@@ -373,22 +353,13 @@ export class SyllabusView extends ItemView {
     if (unsorted.length) renderUnsorted(this.bodyEl, unsorted, activeFile, this.rowHost);
   }
 
-  private renderHeader(current: LoadedBook): void {
-    // Only rebuild the switcher when the set of books or the current book changes,
-    // so an open dropdown and the filter input aren't disturbed by routine refreshes.
-    const label = (b: LoadedBook) => bookLabel(this.app, b);
-    const sig = JSON.stringify([this.books.map((b) => [b.root, label(b)]), current.root]);
-    if (sig === this.switcherSig) return;
-    this.switcherSig = sig;
-    fillSwitcher(this.switcherEl, this.books, current, label, (value) => {
-      this.selectRoot(value);
-      this.filter = "";
-      this.filterInput.value = "";
-      this.clearBtn.removeClass("is-visible");
-      this.revealNext = true;
-      this.scrollActive = true;
-      void this.refresh();
-    });
+  private renderLibraryLevel(): void {
+    applyHeaderMode(this.header, { title: "Library", showBack: false, showGear: false, placeholder: "Filter books…" });
+    const infos = this.books.map((b) => ({ root: b.root, title: bookLabel(this.app, b), book: b.book }));
+    const query = this.filter.trim();
+    const items = libraryGroups(infos, query, this.currentRoot);
+    this.collapsible = false;
+    renderLibrary(this.bodyEl, items, !!query, (root) => this.showBook(root));
   }
 
   private writable(): LoadedBook | null {

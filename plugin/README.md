@@ -2,7 +2,7 @@
 
 An Obsidian plugin that shows each book as a side nav panel, driven by a `SYLLABUS.md` file in the book's folder. See [../SPEC.md](../SPEC.md).
 
-**What this prototype does (M0 + M1, read-only):** parses `SYLLABUS.md`; shows parts, separators, nesting and a fixed order; greys out stubs (plain `- Title` entries, links to missing pages); highlights the current page; groups unlisted pages under "Unsorted"; has a book switcher and a title filter; remembers collapsed branches per device.
+**What this prototype does (M0 + M1, read-only):** parses `SYLLABUS.md`; shows parts, separators, nesting and a fixed order; greys out stubs (plain `- Title` entries, links to missing pages); highlights the current page; groups unlisted pages under "Unsorted"; has a Library (searchable list of books, grouped by the parent folder of each book, alphabetical) with a back control from each book, "Open book…" and "Show library" commands, and a title filter; remembers collapsed branches per device.
 
 **Editing:** right-click (desktop) or long-press (phone) a row, a part, a separator, an Unsorted page, or empty space. The menu lets you move, indent, add, create a page from a stub, link, make a stub, insert or remove separators and parts, and place Unsorted pages. The gear in the header sets per-book options.
 
@@ -43,7 +43,7 @@ npm run typecheck
 npm run dev         # rebuilds main.js on change
 ```
 
-Convert an existing mdBook `SUMMARY.md` with `../scripts/summary_to_syllabus.py`.
+Start a book from any folder: right-click it (long-press on mobile) and choose **Make this a Syllabus book**, or run **Create SYLLABUS.md in this note's folder**. Pick *From the folder structure*, *From SUMMARY.md* (mdBook; offered when the folder has one) or *Start empty*. Nothing existing is modified. The one-off script `../scripts/summary_to_syllabus.py` still works for batch conversion.
 
 **Moving parts:** a `# Part` heading moves with everything up to the next part. Drag it (desktop) onto another part heading (lands before it) or empty space (the end), or use "Move up" / "Move down" in its menu.
 

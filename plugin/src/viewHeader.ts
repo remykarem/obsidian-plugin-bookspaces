@@ -1,25 +1,35 @@
 import { setIcon } from "obsidian";
-import type { LoadedBook } from "./books";
 
 export interface HeaderEls {
   headerEl: HTMLElement;
-  switcherEl: HTMLElement;
+  backBtn: HTMLElement;
+  titleEl: HTMLElement;
+  gearBtn: HTMLElement;
   clearBtn: HTMLElement;
   filterInput: HTMLInputElement;
 }
 
 export interface HeaderHandlers {
   onGear(ev: MouseEvent): void;
+  /** Back from a book to the Library. */
+  onBack(): void;
   onFilter(value: string): void;
   /** Clear the filter; `refocus` puts the cursor back in the input. */
   onClear(refocus: boolean): void;
 }
 
-/** Build the header: book switcher slot, gear button and filter box. */
+/** Build the header: back control, title, gear button and filter box. */
 export function buildHeader(root: HTMLElement, h: HeaderHandlers): HeaderEls {
   const headerEl = root.createDiv({ cls: "syllabus-header" });
   const top = headerEl.createDiv({ cls: "syllabus-header-top" });
-  const switcherEl = top.createDiv({ cls: "syllabus-switcher-wrap" });
+  const backBtn = top.createDiv({
+    cls: "syllabus-back",
+    attr: { "aria-label": "Back to Library", role: "button" },
+  });
+  setIcon(backBtn, "chevron-left");
+  backBtn.createSpan({ text: "Library" });
+  backBtn.addEventListener("click", () => h.onBack());
+  const titleEl = top.createDiv({ cls: "syllabus-title" });
   const gear = top.createDiv({
     cls: "clickable-icon syllabus-options-btn",
     attr: { "aria-label": "Book options", role: "button" },
@@ -46,26 +56,20 @@ export function buildHeader(root: HTMLElement, h: HeaderHandlers): HeaderEls {
   });
   clearBtn.addEventListener("pointerdown", (ev) => ev.preventDefault()); // keep input focus
   clearBtn.addEventListener("click", () => h.onClear(true));
-  return { headerEl, switcherEl, clearBtn, filterInput };
+  return { headerEl, backBtn, titleEl, gearBtn: gear, clearBtn, filterInput };
 }
 
-/** Fill the switcher slot: a dropdown for several books, a plain title for one. */
-export function fillSwitcher(
-  switcherEl: HTMLElement,
-  books: LoadedBook[],
-  current: LoadedBook,
-  label: (b: LoadedBook) => string,
-  onSelect: (root: string) => void,
-): void {
-  switcherEl.empty();
-  if (books.length <= 1) {
-    switcherEl.createDiv({ cls: "syllabus-title", text: label(current) });
-    return;
-  }
-  const sel = switcherEl.createEl("select", { cls: "dropdown syllabus-switcher" });
-  for (const b of books) {
-    const opt = sel.createEl("option", { text: label(b), value: b.root });
-    if (b.root === current.root) opt.selected = true;
-  }
-  sel.addEventListener("change", () => onSelect(sel.value));
+export interface HeaderMode {
+  title: string;
+  showBack: boolean;
+  showGear: boolean;
+  placeholder: string;
+}
+
+/** Set the title, which of back/gear show, and the filter hint for the current level. */
+export function applyHeaderMode(els: HeaderEls, m: HeaderMode): void {
+  els.titleEl.setText(m.title);
+  els.backBtn.toggleClass("is-hidden", !m.showBack);
+  els.gearBtn.toggleClass("is-hidden", !m.showGear);
+  els.filterInput.placeholder = m.placeholder;
 }

@@ -1,4 +1,6 @@
-import { Notice, Plugin } from "obsidian";
+import { Notice, Plugin, TFolder } from "obsidian";
+import { makeBook } from "./makeBook";
+import { pickBook } from "./bookPicker";
 import { MANIFEST_NAME } from "./vaultIndex";
 import { SyllabusView, VIEW_TYPE } from "./view";
 
@@ -14,10 +16,31 @@ export default class SyllabusPlugin extends Plugin {
     });
 
     this.addCommand({
+      id: "show-library",
+      name: "Show library",
+      callback: () => void this.activateView().then((v) => v?.showLibrary()),
+    });
+    this.addCommand({
+      id: "open-book",
+      name: "Open book…",
+      callback: () => void this.openBook(),
+    });
+
+    this.addCommand({
       id: "create-syllabus",
       name: `Create ${MANIFEST_NAME} in this note's folder`,
-      callback: () => void this.createManifest(),
+      callback: () => this.createManifest(),
     });
+
+    // Folder right-click, and the long-press menu in the mobile file explorer.
+    this.registerEvent(
+      this.app.workspace.on("file-menu", (menu, file) => {
+        if (!(file instanceof TFolder)) return;
+        menu.addItem((item) =>
+          item.setTitle("Make this a Syllabus book").setIcon("book-open").onClick(() => void makeBook(this.app, file)),
+        );
+      }),
+    );
 
     // Put the panel in the left sidebar (and so in the mobile drawer) without stealing focus.
     this.app.workspace.onLayoutReady(() => {
@@ -28,33 +51,31 @@ export default class SyllabusPlugin extends Plugin {
   }
 
   /** Turn the active note's folder into a book. */
-  private async createManifest(): Promise<void> {
-    const file = this.app.workspace.getActiveFile();
-    if (!file) {
+  private createManifest(): void {
+    const folder = this.app.workspace.getActiveFile()?.parent;
+    if (!folder) {
       new Notice("Open a note in the folder you want to turn into a book first.");
       return;
     }
-    const folder = file.parent;
-    const dir = !folder || folder.isRoot() ? "" : folder.path;
-    const path = dir ? `${dir}/${MANIFEST_NAME}` : MANIFEST_NAME;
-    if (this.app.vault.getAbstractFileByPath(path)) {
-      new Notice(`${path} already exists.`);
-      return;
-    }
-    const name = (dir ? dir.split("/").pop()! : this.app.vault.getName()).replace(/["\\]/g, "");
-    await this.app.vault.create(path, `---\nsyllabusVersion: 1\nsyllabusTitle: "${name}"\n---\n\n`);
-    new Notice(`Created ${path}. Open the Syllabus panel and use the pencil to add entries.`);
+    void makeBook(this.app, folder);
   }
 
-  private async activateView(): Promise<void> {
+  private async openBook(): Promise<void> {
+    const root = await pickBook(this.app);
+    if (root === null) return;
+    (await this.activateView())?.showBook(root);
+  }
+
+  private async activateView(): Promise<SyllabusView | null> {
     const { workspace } = this.app;
     let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
     if (!leaf) {
       const created = workspace.getLeftLeaf(false);
-      if (!created) return;
+      if (!created) return null;
       await created.setViewState({ type: VIEW_TYPE, active: true });
       leaf = created;
     }
     await workspace.revealLeaf(leaf);
+    return leaf.view instanceof SyllabusView ? leaf.view : null;
   }
 }

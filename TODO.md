@@ -31,13 +31,20 @@ Behaviour was checked by two independent reviewers against the original at git H
 
 ## Features not built yet
 
+- [x] "Make this a Syllabus book": folder context menu (`file-menu`, also the mobile long-press menu) and the existing command share one flow with a start modal (folder structure, SUMMARY.md, empty). Pure: `seedFromFolder.ts`, `convertSummary.ts`, `newBook.ts`; glue: `makeBook.ts`, `makeBookModal.ts`. Output of `convertSummary` is identical to `summary_to_syllabus.py` on all 20 real SUMMARY.md bodies. Differences: frontmatter title is the folder name (the script reads `book.toml`); an empty stub title `[]()` becomes `- Untitled`; link targets with one level of parentheses are recognised; stray lines (such as `## Goals`) are reported.
+- [ ] Make-book: check on a real phone and in real Obsidian (menu item appears for folders only, modal tap sizes, Notice length, `file-menu` on the vault root).
+
 - [x] Move separators. A `---` is a single line, so it moves alone, by drag or by "Move up" / "Move down" in its menu. Reuse the insert boundary rules and the leading-`---` guard (never make it line 0 in a file with no frontmatter). A separator right before a part belongs to the previous part, so keep it there. Reuse the insert padding rules for blank lines.
 - [x] Drag whole parts (the heading plus its entries, up to the next part). Desktop: drag the heading onto another part heading (before it) or empty space (end of book). Touch: "Move up" / "Move down" in the part menu.
 - [x] Create a page for a missing link, not just a stub (`missingTarget.ts` plans, `missingPage.ts` creates; the link text is never changed).
 
+- [x] Library view: searchable book list (`library.ts` pure, `libraryView.ts` DOM), "‹ Library" back control replacing the dropdown, "Open book…" and "Show library" commands, per-device level.
+- [x] Library grouped by parent folder (deep parents as "A / B"), alphabetical, no stub count, last-opened marked in place.
+- [ ] Library: check on a real phone (tap sizes, keyboard behaviour); add a DOM-level test.
+
 ### Still over the guidelines
 
-- [ ] `view.ts` is about 443 lines (target about 300), up from 405 after drag and drop. Move the drag wiring (`dragApi`, `linesOf`, the end-drop) out into a small module, and split `view.ts` further if it grows.
+- [ ] `view.ts` is about 413 lines (target about 300). Drag wiring (`dragWiring.ts`), `setOption` and banners (`bookChrome.ts`) are already out; split further if it grows.
 - [ ] `createGesture` in `contextGesture.ts` is 77 lines: one closure holding the gesture state, each handler under 15 lines. Could become a small class.
 - [ ] `render` (35) and `buildHeader` (32) are a few lines over 30; `parseItemContent` (32) is one linear classification.
 - [ ] Add a DOM-level test for the panel (fake `obsidian` module plus a DOM) so view changes aren't checked only by review.

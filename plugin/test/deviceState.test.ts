@@ -46,3 +46,17 @@ describe("deviceState", () => {
     expect(s.data["syllabus:toggled:"]).toBe('{"expand":null,"keys":[]}');
   });
 });
+
+import { loadLevel, saveLevel } from "../src/deviceState";
+describe("level", () => {
+  it("defaults to book and round-trips library", () => {
+    const s = fakeStore();
+    expect(loadLevel(s)).toBe("book");
+    saveLevel(s, "library");
+    expect(s.data["syllabus:level"]).toBe("library");
+    expect(loadLevel(s)).toBe("library");
+    saveLevel(s, "book");
+    expect(loadLevel(s)).toBe("book");
+    expect(loadLevel(fakeStore({ "syllabus:level": 7 }))).toBe("book");
+  });
+});
