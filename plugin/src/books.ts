@@ -9,16 +9,17 @@ export interface LoadedBook {
   manifest: TFile;
   root: string;
   book: Book;
+  /** The SYLLABUS.md text this was parsed from (rows record their exact source line for edit guards). */
+  text: string;
 }
 
 export async function loadBooks(app: App): Promise<LoadedBook[]> {
   const manifests = findManifests(app);
   return Promise.all(
-    manifests.map(async (manifest) => ({
-      manifest,
-      root: rootOf(manifest),
-      book: parseSyllabus(await app.vault.cachedRead(manifest)),
-    })),
+    manifests.map(async (manifest) => {
+      const text = await app.vault.cachedRead(manifest);
+      return { manifest, root: rootOf(manifest), book: parseSyllabus(text), text };
+    }),
   );
 }
 

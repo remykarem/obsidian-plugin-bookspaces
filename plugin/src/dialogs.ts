@@ -167,8 +167,15 @@ export function placeTargets(book: Book, text: string): PlaceTarget[] {
   return out;
 }
 
-export function pickTarget(app: App, book: Book, text: string): Promise<PlaceTarget | null> {
-  return new Promise((resolve) => new TargetPicker(app, placeTargets(book, text), resolve).open());
+/** `exclude`: source lines that must not be offered (an entry being moved can't go inside itself). */
+export function pickTarget(
+  app: App,
+  book: Book,
+  text: string,
+  exclude: ReadonlySet<number> = new Set(),
+): Promise<PlaceTarget | null> {
+  const targets = placeTargets(book, text).filter((t) => t.line === null || !exclude.has(t.line));
+  return new Promise((resolve) => new TargetPicker(app, targets, resolve).open());
 }
 
 // ------------------------------------------------------------------ folder picker

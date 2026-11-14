@@ -1,13 +1,24 @@
 import { setIcon, type App, type TFile } from "obsidian";
 import { attachContext, type Pos } from "./contextGesture";
+import { attachDragSource, attachDropTarget, type DragState, type DropInfo, type DragSource, type Zone } from "./dragDrop";
 import type { Row } from "./model";
 import { MANIFEST_NAME, pageTitle } from "./vaultIndex";
 
 export type EntryRow = Extract<Row, { kind: "entry" }>;
 export type StructuralRow = Extract<Row, { kind: "part" | "separator" }>;
 
+/** Drag and drop, present only where it is available (desktop, writable book, no filter). */
+export interface DragApi {
+  state: DragState;
+  /** The exact text of a source line as drawn, so a stale drop is refused. */
+  rawAt(line: number): string | undefined;
+  onDrop(source: DragSource, zone: Zone, target: DropInfo): void;
+}
+
 /** What the row builders need from the view. */
 export interface RowHost {
+  /** null when drag and drop is off. */
+  drag: DragApi | null;
   app: App;
   collapsible: boolean;
   lastScroll(): number;
@@ -39,6 +50,10 @@ function renderPart(parent: HTMLElement, row: Extract<Row, { kind: "part" }>, ho
   if (row.number) el.createSpan({ cls: "syllabus-number", text: row.number });
   el.createSpan({ cls: "syllabus-part-title", text: row.title });
   attachContext(el, (pos) => void host.openStructuralMenu(row, pos), { lastScroll: () => host.lastScroll() });
+  if (host.drag) {
+    const info: DropInfo = { kind: "part", line: row.line, title: row.title, raw: host.drag.rawAt(row.line) };
+    attachDropTarget(el, info, { state: host.drag.state, onDrop: host.drag.onDrop });
+  }
   return el;
 }
 
@@ -52,7 +67,21 @@ function renderEntryChevron(el: HTMLElement, row: EntryRow, host: RowHost): void
   });
 }
 
-function renderEntry(parent: HTMLElement, row: EntryRow, manifest: TFile, host: RowHost): HTMLElement {
+/** Make an entry row draggable, and a drop target. `blocked`: lines it must not be dropped onto. */
+function attachEntryDrag(el: HTMLElement, row: EntryRow, blocked: Set<number>, drag: DragApi): void {
+  const raw = drag.rawAt(row.line);
+  attachDragSource(el, { kind: "entry", line: row.line, title: row.title, raw }, blocked, drag.state);
+  const info: DropInfo = { kind: "entry", line: row.line, title: row.title, raw };
+  attachDropTarget(el, info, { state: drag.state, onDrop: drag.onDrop });
+}
+
+function renderEntry(
+  parent: HTMLElement,
+  row: EntryRow,
+  manifest: TFile,
+  host: RowHost,
+  blocked: Set<number>,
+): HTMLElement {
   const el = parent.createDiv({ cls: "syllabus-entry" });
   el.style.setProperty("--syllabus-depth", String(row.depth));
   if (row.stub) el.addClass("is-stub", `is-stub-${row.stub}`);
@@ -69,13 +98,21 @@ function renderEntry(parent: HTMLElement, row: EntryRow, manifest: TFile, host: 
 
   attachContext(el, (pos) => void host.openEntryMenu(row, pos), { lastScroll: () => host.lastScroll() });
   el.addEventListener("click", () => host.activateEntry(row, manifest));
+  if (host.drag) attachEntryDrag(el, row, blocked, host.drag);
   return el;
 }
 
-export function renderRow(parent: HTMLElement, row: Row, manifest: TFile, host: RowHost): HTMLElement {
+/** `blocked` (entries only): this row's own line and its drawn descendants. */
+export function renderRow(
+  parent: HTMLElement,
+  row: Row,
+  manifest: TFile,
+  host: RowHost,
+  blocked: Set<number> = new Set(),
+): HTMLElement {
   if (row.kind === "separator") return renderSeparator(parent, row, host);
   if (row.kind === "part") return renderPart(parent, row, host);
-  return renderEntry(parent, row, manifest, host);
+  return renderEntry(parent, row, manifest, host, blocked);
 }
 
 export function renderUnsorted(
@@ -97,5 +134,9 @@ export function renderUnsorted(
     el.createSpan({ cls: "syllabus-entry-title", text: pageTitle(host.app, f) });
     attachContext(el, (pos) => void host.openUnsortedMenu(f, pos), { lastScroll: () => host.lastScroll() });
     el.addEventListener("click", () => void host.openFile(f));
+    if (host.drag) {
+      const title = pageTitle(host.app, f);
+      attachDragSource(el, { kind: "page", path: f.path, title }, new Set(), host.drag.state);
+    }
   }
 }

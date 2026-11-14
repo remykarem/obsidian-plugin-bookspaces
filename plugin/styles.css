@@ -91,3 +91,14 @@ body.is-mobile .syllabus-filter-clear { width: 36px; height: 36px; }
 .syllabus-entry.is-pressing,
 .syllabus-part.is-pressing,
 .syllabus-sep.is-pressing { background: var(--background-modifier-active-hover); }
+
+/* Drag and drop (desktop): where a drop would land */
+.syllabus-entry.is-dragging { opacity: 0.4; }
+.syllabus-entry.is-drop-before { box-shadow: inset 0 2px 0 var(--interactive-accent); }
+.syllabus-entry.is-drop-after { box-shadow: inset 0 -2px 0 var(--interactive-accent); }
+.syllabus-entry.is-drop-child,
+.syllabus-part.is-drop-child {
+  background: var(--background-modifier-hover);
+  box-shadow: inset 0 0 0 1px var(--interactive-accent);
+}
+.syllabus-body.is-drop-end { box-shadow: inset 0 -3px 0 var(--interactive-accent); }

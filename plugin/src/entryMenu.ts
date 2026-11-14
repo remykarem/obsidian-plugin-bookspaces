@@ -1,5 +1,5 @@
 import type { TFile } from "obsidian";
-import { createPageForStub, linkTo, pickFile } from "./actions";
+import { createPageForStub, linkTo, pickFile, pickTarget, type PlaceTarget } from "./actions";
 import {
   addEntry,
   indent,
@@ -13,6 +13,9 @@ import {
   removeEntry,
   type EditResult,
 } from "./edits";
+import { END, moveEntryGuarded, type Placement } from "./moveActions";
+import { entryBlockLines, lastEntryOfPart } from "./moveTargets";
+import { parseSyllabus } from "./parser";
 import { item, type MenuEntry } from "./menuSpec";
 import { promptThenRun, type MenuHost } from "./menuHost";
 import type { EntryRow } from "./rowRenderer";
@@ -33,6 +36,34 @@ function openSection(c: EntryMenuCtx): MenuEntry[] {
   return [item("Open", "file-text", true, () => c.host.activateEntry(c.row, c.manifest)), "separator"];
 }
 
+/**
+ * Where a picked "Move to…" target means. An entry: its last child. A part: the END of that part
+ * (after its last entry), matching "Place under…"; an empty part gets the entry as its first.
+ */
+function placementForPick(t: PlaceTarget, text: string): Placement {
+  if (t.line === null) return END;
+  if (t.type === "part") {
+    const last = lastEntryOfPart(text, t.line);
+    if (last) {
+      const raw = text.split(/\r?\n/)[last.line];
+      return { target: { where: "after", line: last.line }, ref: { type: "entry", title: last.title, raw } };
+    }
+  }
+  return { target: { where: "child", line: t.line }, ref: { type: t.type!, title: t.title, raw: t.raw } };
+}
+
+/** "Move to…": pick a parent (or the end of the book) in a list. This is the move for touch screens. */
+function moveTo(c: EntryMenuCtx): void {
+  const { host, row, manifest, text, line } = c;
+  const blocked = entryBlockLines(text, line) ?? new Set([line]);
+  void pickTarget(host.app, parseSyllabus(text), text, blocked).then((t) => {
+    if (!t) return;
+    const placement = placementForPick(t, text);
+    const from = { line, title: row.title, raw: text.split(/\r?\n/)[line] };
+    void moveEntryGuarded(host.app, manifest, from, placement).then(() => host.refreshSoon());
+  });
+}
+
 function moveSection(c: EntryMenuCtx): MenuEntry[] {
   const { text, line, run } = c;
   return [
@@ -40,6 +71,7 @@ function moveSection(c: EntryMenuCtx): MenuEntry[] {
     item("Move down", "arrow-down", !!moveDown(text, line), () => run((t) => moveDown(t, line))),
     item("Indent", "indent", !!indent(text, line), () => run((t) => indent(t, line))),
     item("Outdent", "outdent", !!outdent(text, line), () => run((t) => outdent(t, line))),
+    item("Move to…", "move", true, () => moveTo(c)),
   ];
 }
 

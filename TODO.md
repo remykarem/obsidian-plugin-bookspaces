@@ -31,7 +31,7 @@ Behaviour was checked by two independent reviewers against the original at git H
 
 ### Still over the guidelines
 
-- [ ] `view.ts` is 405 lines (target about 300). It is the stateful orchestrator; split further only if it grows.
+- [ ] `view.ts` is about 443 lines (target about 300), up from 405 after drag and drop. Move the drag wiring (`dragApi`, `linesOf`, the end-drop) out into a small module, and split `view.ts` further if it grows.
 - [ ] `createGesture` in `contextGesture.ts` is 77 lines: one closure holding the gesture state, each handler under 15 lines. Could become a small class.
 - [ ] `render` (35) and `buildHeader` (32) are a few lines over 30; `parseItemContent` (32) is one linear classification.
 - [ ] Add a DOM-level test for the panel (fake `obsidian` module plus a DOM) so view changes aren't checked only by review.

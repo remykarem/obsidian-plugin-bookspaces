@@ -18,7 +18,9 @@ import {
 } from "./menus";
 import type { MenuHost } from "./menuHost";
 import { buildRows, referencedPaths, type Row, type ViewState } from "./model";
-import { renderRow, renderUnsorted, type EntryRow, type RowHost } from "./rowRenderer";
+import { renderRow, renderUnsorted, type DragApi, type EntryRow, type RowHost } from "./rowRenderer";
+import { attachEndDrop, newDragState, resetDrag, subtreeLines } from "./dragDrop";
+import { END, performDrop, placementFor } from "./moveActions";
 import { MANIFEST_NAME, bookPages, findManifests, makeResolver, owningRoot, rootOf } from "./vaultIndex";
 import { buildHeader, fillSwitcher } from "./viewHeader";
 
@@ -30,6 +32,8 @@ export class SyllabusView extends ItemView {
   private filter = "";
   private scrollActive = false;
   private books: LoadedBook[] = [];
+  private dragState = newDragState();
+  private lineCache: { text: string; lines: string[] } | null = null;
   // Before Obsidian has indexed the vault, links can't be resolved yet. Showing them
   // would flash every entry as "missing", so wait for the first 'resolved' event.
   private cacheReady = false;
@@ -93,6 +97,9 @@ export class SyllabusView extends ItemView {
       get collapsible() {
         return view.collapsible;
       },
+      get drag() {
+        return view.dragApi();
+      },
       lastScroll: () => this.lastScroll,
       toggle: (key) => this.toggle(key),
       activateEntry: (row, manifest) => this.activateEntry(row, manifest),
@@ -120,6 +127,13 @@ export class SyllabusView extends ItemView {
     // Right-click or long-press on empty space: add to the end of the book.
     attachContext(this.bodyEl, (pos) => openBookMenu(this.menuHost, pos), { lastScroll: () => this.lastScroll });
     this.bodyEl.addEventListener("scroll", () => (this.lastScroll = Date.now()), { passive: true });
+    attachEndDrop(this.bodyEl, {
+      state: this.dragState,
+      onDropEnd: (source) => {
+        const loaded = this.dragApi() && this.books.find((b) => b.root === this.currentRoot);
+        if (loaded) void performDrop(this.app, loaded.manifest, source, END).then(() => this.refreshSoon());
+      },
+    });
 
     const saved = loadLastRoot(this.app);
     if (saved !== null) this.currentRoot = saved;
@@ -313,14 +327,37 @@ export class SyllabusView extends ItemView {
   }
 
   /** Render the rows; returns the first active entry's element, if any. */
+  /** Drag and drop works on desktop, in a writable book, and not while the list is filtered. */
+  private dragApi(): DragApi | null {
+    const loaded = this.books.find((b) => b.root === this.currentRoot);
+    if (!Platform.isDesktop || !loaded || this.filter.trim()) return null;
+    if (loaded.book.options.version > SUPPORTED_VERSION) return null;
+    return {
+      state: this.dragState,
+      rawAt: (line) => this.linesOf(loaded.text)[line],
+      onDrop: (source, zone, target) => {
+        void performDrop(this.app, loaded.manifest, source, placementFor(zone, target)).then(() =>
+          this.refreshSoon(),
+        );
+      },
+    };
+  }
+
+  private linesOf(text: string): string[] {
+    if (this.lineCache?.text !== text) this.lineCache = { text, lines: text.split(/\r?\n/) };
+    return this.lineCache.lines;
+  }
+
   private renderList(rows: Row[], manifest: TFile, filterText: string): HTMLElement | null {
+    resetDrag(this.dragState); // a redraw replaces the rows, so any drag in progress is void
     this.bodyEl.toggleClass("syllabus-flat", !this.collapsible);
     const list = this.bodyEl.createDiv({ cls: "syllabus-list" });
     let activeEl: HTMLElement | null = null;
-    for (const row of rows) {
-      const el = renderRow(list, row, manifest, this.rowHost);
+    rows.forEach((row, i) => {
+      const blocked = row.kind === "entry" ? subtreeLines(rows, i) : undefined;
+      const el = renderRow(list, row, manifest, this.rowHost, blocked);
       if (row.kind === "entry" && row.active && !activeEl) activeEl = el;
-    }
+    });
     if (!rows.length && filterText) {
       list.createDiv({ cls: "syllabus-hint", text: "No matches." });
     }
