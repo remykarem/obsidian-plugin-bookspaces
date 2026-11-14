@@ -575,3 +575,28 @@ describe("insertSeparator / insertPart boundaries (reviewer findings)", () => {
     expect((() => { const n = parseForReview(end.text).nodes; return n[n.length - 1]; })()).toMatchObject({ type: "part", title: "Last" });
   });
 });
+
+describe("removeStructural", () => {
+  it("removes a separator or a part heading and nothing else", () => {
+    const t = "- a\n\n---\n\n# P\n- b\n";
+    const sep = E.removeStructural(t, 2)!;
+    expect(parseForReview(sep.text).nodes.map((n) => n.type)).toEqual(["entry", "part", "entry"]);
+    expect(sep.text).toBe("- a\n\n# P\n- b\n"); // no double blank line left behind
+    const part = E.removeStructural(t, 4)!;
+    expect(parseForReview(part.text).nodes.map((n) => n.type)).toEqual(["entry", "separator", "entry"]);
+  });
+  it("refuses entries and non-structural lines", () => {
+    expect(E.removeStructural("- a\n# P\n", 0)).toBeNull();
+    expect(E.removeStructural("- a\n# P\n", 5)).toBeNull();
+  });
+});
+
+describe("removeStructural frontmatter guard (reviewer finding)", () => {
+  it("refuses a removal that would leave `---` as the first line", () => {
+    expect(E.removeStructural("# Part\n---\n- a\n- b\n---\n- c\n", 0)).toBeNull();
+    // fine when real frontmatter exists
+    const fm = "---\nsyllabusVersion: 1\n---\n# Part\n---\n- a\n";
+    const r = E.removeStructural(fm, 3)!;
+    expect(parseForReview(r.text).nodes.map((n) => n.type)).toEqual(["separator", "entry"]);
+  });
+});

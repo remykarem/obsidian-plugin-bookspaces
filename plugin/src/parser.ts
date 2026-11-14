@@ -6,7 +6,7 @@ export interface Options {
   version: number;
   title?: string;
   numbered: boolean;
-  /** false: a static list. No chevrons, everything always expanded. */
+  /** false (default): a static list. No chevrons, everything always expanded. */
   collapsible: boolean;
   expand: "all" | number;
   stubs: StubKind[];
@@ -18,7 +18,7 @@ export interface Options {
 export const DEFAULT_OPTIONS: Options = {
   version: 1,
   numbered: false,
-  collapsible: true,
+  collapsible: false,
   expand: "all",
   stubs: ["draft", "missing"],
   unsorted: "show",

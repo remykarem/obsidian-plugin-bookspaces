@@ -27,11 +27,13 @@ export interface ViewState {
 }
 
 export type Row =
-  | { kind: "part"; key: string; title: string; collapsed: boolean }
-  | { kind: "separator"; key: string }
+  | { kind: "part"; key: string; title: string; number: string | null; collapsed: boolean; line: number }
+  | { kind: "separator"; key: string; line: number }
   | {
       kind: "entry";
       key: string;
+      /** 0-based source line in SYLLABUS.md, used by edit mode */
+      line: number;
       title: string;
       depth: number;
       number: string | null;
@@ -111,22 +113,41 @@ export function buildRows(book: Book, resolver: Resolver, state: ViewState): Row
   const filter = state.filter.trim().toLowerCase();
   const rows: Row[] = [];
   const topTitles = new Map<string, number>();
-  let topNumber = 0;
+  // Numbering: items before the first part are 1, 2, ...; each part takes the next number
+  // (a part is a chapter itself); entries under a part are N.1, N.2, ...; children N.1.1.
+  let unit = 0;
+  let partNo: string | null = null;
+  let inPart = 0;
+  const partNumbers = new Map<number, string>(); // part source line -> its number
 
   // Build every entry first so parts can ask "is anything below me visible?"
   type Item =
     | { node: Node; built?: undefined }
     | { node: Entry; built: Built };
   const items: Item[] = book.nodes.map((node) => {
+    if (node.type === "part") {
+      unit += 1;
+      partNo = String(unit);
+      inPart = 0;
+      partNumbers.set(node.line, partNo);
+      return { node };
+    }
     if (node.type !== "entry") return { node };
-    topNumber += 1;
+    let number: string | null = null;
+    if (partNo) {
+      inPart += 1;
+      number = `${partNo}.${inPart}`;
+    } else {
+      unit += 1;
+      number = String(unit);
+    }
     const built = buildEntry(
       book,
       resolver,
       node,
       "",
       0,
-      book.options.numbered ? String(topNumber) : null,
+      book.options.numbered ? number : null,
       topTitles,
       filter,
       state.activePath,
@@ -147,6 +168,7 @@ export function buildRows(book: Book, resolver: Resolver, state: ViewState): Row
     rows.push({
       kind: "entry",
       key: b.key,
+      line: b.entry.line,
       title: b.entry.title,
       depth: b.depth,
       number: b.number,
@@ -177,12 +199,19 @@ export function buildRows(book: Book, resolver: Resolver, state: ViewState): Row
           state.toggled.delete(key);
         }
         const collapsed = filter || !book.options.collapsible ? false : state.toggled.has(key);
-        rows.push({ kind: "part", key, title: it.node.title, collapsed });
+        rows.push({
+          kind: "part",
+          key,
+          title: it.node.title,
+          number: book.options.numbered ? (partNumbers.get(it.node.line) ?? null) : null,
+          collapsed,
+          line: it.node.line,
+        });
         if (!collapsed) {
           for (const g of group) {
             if (g.built) emitEntry(g.built);
             else if (g.node.type === "separator" && !filter)
-              rows.push({ kind: "separator", key: `sep:${g.node.line}` });
+              rows.push({ kind: "separator", key: `sep:${g.node.line}`, line: g.node.line });
           }
         }
       }
@@ -191,7 +220,7 @@ export function buildRows(book: Book, resolver: Resolver, state: ViewState): Row
     } else {
       if (it.built) emitEntry(it.built);
       else if (it.node.type === "separator" && !filter)
-        rows.push({ kind: "separator", key: `sep:${it.node.line}` });
+        rows.push({ kind: "separator", key: `sep:${it.node.line}`, line: it.node.line });
       i += 1;
     }
   }

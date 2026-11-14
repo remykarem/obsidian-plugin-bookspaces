@@ -119,8 +119,8 @@ Frontmatter overrides defaults. Every option is prefixed `syllabus` so it can't 
 |---|---|---|
 | `syllabusVersion` | integer | `1` |
 | `syllabusTitle` | text | Folder name |
-| `syllabusNumbered` | `true` / `false` | `false` |
-| `syllabusCollapsible` | `true` / `false` | `true` |
+| `syllabusNumbered` | `true` / `false` | `false`. When on, a part is a chapter itself: items before the first part are 1, 2, …; each part takes the next number; entries under a part are 2.1, 2.2, …; their children 2.1.1. |
+| `syllabusCollapsible` | `true` / `false` | `false` |
 | `syllabusExpand` | `all` or a number of levels | `all` |
 | `syllabusStubs` | any of `draft`, `missing`, `empty` | `[draft, missing]` |
 | `syllabusUnsorted` | `show` / `hide` | `show` |
@@ -152,7 +152,7 @@ A left-sidebar view showing one book: book switcher and title, a filter box, the
 | Filter box | Filters the nav by title, keeping ancestors of matches. Not full-text search. |
 | Scoped search | A command opens Obsidian search with the book's path prefilled. |
 
-**Options button.** A gear in the panel header opens a menu for the current book: collapsible branches, numbered chapters, show Unsorted, and how many levels start expanded, plus "Open SYLLABUS.md". Each choice is written to that book's frontmatter (and adds `syllabusVersion: 1` if missing), so it follows the book to every device. With `syllabusCollapsible: false` the nav is a static list: no chevrons, parts are plain headings, and everything is always expanded (`syllabusExpand` is ignored).
+**Options button.** A gear in the panel header opens a menu for the current book: collapsible branches, numbered chapters, show Unsorted, and how many levels start expanded, plus "Open SYLLABUS.md". Each choice is written to that book's frontmatter (and adds `syllabusVersion: 1` if missing), so it follows the book to every device. By default the nav is a static list: no chevrons, parts are plain headings, and everything is always expanded. Turning on `syllabusCollapsible: true` adds chevrons so branches can be collapsed, and `syllabusExpand` then sets how many levels start open (it is ignored in static mode).
 
 **Filter box.** It has a clear button. Enter closes the keyboard on a phone, and Escape clears it.
 
@@ -167,6 +167,8 @@ A left-sidebar view showing one book: book switcher and title, a filter box, the
 | Insert part or separator | Row menu |
 | Remove entry | Removes it from the manifest; never deletes the page |
 | Place an Unsorted page | Drag, or "Place under…" |
+
+**Status of edit mode (M3).** Built: the pencil toggle, a `⋯` menu on every entry, part, separator and Unsorted page (move, indent, add, create page, link, make stub, insert, remove, place), and "+ Entry" / "+ Part" at the bottom. Writes are atomic and refuse to apply if the file changed since the panel was drawn. Not built yet: drag and drop, and creating the page for a *missing* link (only plain-text stubs can create a page). The command "Create SYLLABUS.md in this note's folder" starts a new book.
 
 **Mobile.** The panel lives in the mobile sidebar drawer, with rows at least 44 px tall. The plugin is not desktop-only and uses no Node or Electron APIs. Edit mode must work entirely by touch.
 

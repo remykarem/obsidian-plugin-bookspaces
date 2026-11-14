@@ -75,3 +75,13 @@ body.is-mobile .syllabus-filter-clear { width: 36px; height: 36px; }
 .syllabus-flat .syllabus-chevron { display: none; }
 .syllabus-flat .syllabus-entry { padding-left: calc(10px + var(--syllabus-depth, 0) * 14px); }
 .syllabus-part.is-static { cursor: default; }
+
+/* Edit mode */
+.syllabus-edit-btn.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
+.syllabus-row-menu { flex: 0 0 auto; margin-left: auto; }
+.syllabus-part .syllabus-row-menu { margin-left: auto; }
+.syllabus-sep.is-editing { display: flex; align-items: center; height: auto; min-height: 24px; background: none; }
+.syllabus-sep.is-editing::before { content: ""; flex: 1 1 auto; height: 1px; background: var(--background-modifier-border); }
+.syllabus-footer { display: flex; gap: 8px; padding: 12px 10px; }
+.syllabus-footer-btn { flex: 1 1 0; }
+body.is-mobile .syllabus-row-menu { width: 36px; height: 36px; }

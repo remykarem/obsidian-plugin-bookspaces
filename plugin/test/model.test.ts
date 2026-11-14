@@ -61,7 +61,7 @@ describe("buildRows", () => {
   });
 
   it("collapse: toggling flips the default; a stub parent can still have children", () => {
-    const book = parseSyllabus(SRC);
+    const book = parseSyllabus("---\nsyllabusCollapsible: true\n---\n" + SRC);
     const key = (buildRows(book, resolver, state()).find((r) => r.kind === "entry" && r.title === "b") as any).key;
     const collapsed = buildRows(book, resolver, state({ toggled: new Set([key]) }));
     expect(titles(collapsed)).not.toContain("  Draft child");
@@ -71,16 +71,35 @@ describe("buildRows", () => {
   });
 
   it("syllabusExpand limits the initial depth", () => {
-    const rows = buildRows(parseSyllabus("---\nsyllabusExpand: 1\n---\n" + SRC), resolver, state());
+    const rows = buildRows(parseSyllabus("---\nsyllabusCollapsible: true\nsyllabusExpand: 1\n---\n" + SRC), resolver, state());
     expect(titles(rows)).not.toContain("  Draft child");
-    const two = buildRows(parseSyllabus("---\nsyllabusExpand: 2\n---\n" + SRC), resolver, state());
+    const two = buildRows(parseSyllabus("---\nsyllabusCollapsible: true\nsyllabusExpand: 2\n---\n" + SRC), resolver, state());
     expect(titles(two)).toContain("  Draft child");
     expect(titles(two)).not.toContain("    c");
   });
 
-  it("numbers chapters across parts when syllabusNumbered is on", () => {
-    const rows = buildRows(parseSyllabus("---\nsyllabusNumbered: true\n---\n- [[a]]\n# P\n- [[b]]\n  - Kid\n"), resolver, state()) as any[];
-    expect(rows.filter((r) => r.kind === "entry").map((r) => r.number)).toEqual(["1", "2", "2.1"]);
+  it("numbers parts as chapters, with their entries under them (syllabusNumbered)", () => {
+    const rows = buildRows(parseSyllabus("---\nsyllabusNumbered: true\n---\n- [[a]]\n# P\n- [[b]]\n  - Kid\n- [[b]]\n# Q\n- Later\n"), resolver, state()) as any[];
+    expect(rows.filter((r) => r.kind !== "separator").map((r) => `${r.number} ${r.title}`)).toEqual([
+      "1 a", "2 P", "2.1 b", "2.1.1 Kid", "2.2 b", "3 Q", "3.1 Later",
+    ]);
+  });
+
+  it("numbering is off by default: no numbers on parts or entries", () => {
+    const rows = buildRows(parseSyllabus("# P\n- [[a]]\n"), resolver, state()) as any[];
+    expect(rows.every((r) => r.kind === "separator" || r.number === null)).toBe(true);
+  });
+
+  it("cybersecurity: Preface is 1, Principles is 2, Principle of Least Privilege is 2.1", async () => {
+    const { readFileSync } = await import("node:fs");
+    const text = readFileSync(new URL("./fixtures/cybersecurity.SYLLABUS.md", import.meta.url), "utf8");
+    const rows = buildRows(parseSyllabus("---\nsyllabusNumbered: true\n---\n" + text.replace(/^---[\s\S]*?---\n/, "")), resolver, state()) as any[];
+    const num = (title: string) => rows.find((r) => r.title === title)?.number;
+    expect(num("Preface")).toBe("1");
+    expect(num("Principles")).toBe("2");
+    expect(num("Principle of Least Privilege")).toBe("2.1");
+    expect(num("Reduce blast radius")).toBe("2.3");
+    expect(num("Non-goals")).toBe("3");
   });
 
   it("filter keeps ancestors of matches, drops separators and empty parts", () => {
@@ -89,7 +108,7 @@ describe("buildRows", () => {
   });
 
   it("filter expands collapsed branches to reach a match", () => {
-    const book = parseSyllabus("---\nsyllabusExpand: 1\n---\n" + SRC);
+    const book = parseSyllabus("---\nsyllabusCollapsible: true\nsyllabusExpand: 1\n---\n" + SRC);
     expect(titles(buildRows(book, resolver, state({ filter: "c" })))).toContain("    c");
   });
 
@@ -106,7 +125,7 @@ describe("buildRows", () => {
 });
 
 describe("reveal", () => {
-  const book = () => parseSyllabus("---\nsyllabusExpand: 1\n---\n" + SRC);
+  const book = () => parseSyllabus("---\nsyllabusCollapsible: true\nsyllabusExpand: 1\n---\n" + SRC);
   it("opens collapsed ancestors of the active page, then leaves them user-controlled", () => {
     const toggled = new Set<string>();
     const rows = buildRows(book(), resolver, { toggled, filter: "", activePath: "deep/c.md", reveal: true });
@@ -122,7 +141,7 @@ describe("reveal", () => {
   });
 
   it("also opens the part that contains the active page", () => {
-    const b = parseSyllabus(SRC);
+    const b = parseSyllabus("---\nsyllabusCollapsible: true\n---\n" + SRC);
     const partKey = (buildRows(b, resolver, state()).find((r) => r.kind === "part") as any).key;
     const rows = buildRows(b, resolver, { toggled: new Set([partKey]), filter: "", activePath: "b.md", reveal: true });
     expect(titles(rows)).toContain("b");

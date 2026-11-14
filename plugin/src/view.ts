@@ -1,4 +1,27 @@
 import { ItemView, Menu, Notice, Platform, TFile, WorkspaceLeaf, debounce, setIcon } from "obsidian";
+import {
+  applyEdit,
+  createPageForStub,
+  linkTo,
+  pickFile,
+  pickTarget,
+  promptText,
+} from "./actions";
+import {
+  addEntry,
+  indent,
+  insertPart,
+  insertSeparator,
+  linkEntry,
+  makeStub,
+  moveDown,
+  moveUp,
+  outdent,
+  placeEntry,
+  removeEntry,
+  removeStructural,
+  type EditResult,
+} from "./edits";
 import { buildRows, referencedPaths, type Row, type ViewState } from "./model";
 import { parseSyllabus, type Book } from "./parser";
 import {
@@ -32,7 +55,9 @@ export class SyllabusView extends ItemView {
   private cacheReady = false;
   private shownExpand: string | null = null;
   private revealNext = false;
-  private collapsible = true;
+  private collapsible = false;
+  private editMode = false;
+  private editBtn!: HTMLElement;
 
   private headerEl!: HTMLElement;
   private clearBtn!: HTMLElement;
@@ -64,6 +89,16 @@ export class SyllabusView extends ItemView {
     this.headerEl = root.createDiv({ cls: "syllabus-header" });
     const top = this.headerEl.createDiv({ cls: "syllabus-header-top" });
     this.switcherEl = top.createDiv({ cls: "syllabus-switcher-wrap" });
+    this.editBtn = top.createDiv({
+      cls: "clickable-icon syllabus-edit-btn",
+      attr: { "aria-label": "Edit the nav", role: "button" },
+    });
+    setIcon(this.editBtn, "pencil");
+    this.editBtn.addEventListener("click", () => {
+      this.editMode = !this.editMode;
+      this.editBtn.toggleClass("is-active", this.editMode);
+      this.render();
+    });
     const gear = top.createDiv({
       cls: "clickable-icon syllabus-options-btn",
       attr: { "aria-label": "Book options", role: "button" },
@@ -360,6 +395,8 @@ export class SyllabusView extends ItemView {
       if (unsorted.length) this.renderUnsorted(unsorted, activeFile);
     }
 
+    if (this.editMode) this.renderFooter();
+
     if (this.scrollActive && activeEl) activeEl.scrollIntoView({ block: "nearest" });
     else this.bodyEl.scrollTop = keepScroll;
     this.scrollActive = false;
@@ -393,7 +430,14 @@ export class SyllabusView extends ItemView {
   }
 
   private renderRow(parent: HTMLElement, row: Row, manifest: TFile): HTMLElement {
-    if (row.kind === "separator") return parent.createDiv({ cls: "syllabus-sep" });
+    if (row.kind === "separator") {
+      const sep = parent.createDiv({ cls: "syllabus-sep" });
+      if (this.editMode) {
+        sep.addClass("is-editing");
+        this.addMenuButton(sep, (ev) => void this.openStructuralMenu(row, ev));
+      }
+      return sep;
+    }
 
     if (row.kind === "part") {
       const el = parent.createDiv({ cls: "syllabus-part" });
@@ -404,7 +448,9 @@ export class SyllabusView extends ItemView {
       } else {
         el.addClass("is-static");
       }
+      if (row.number) el.createSpan({ cls: "syllabus-number", text: row.number });
       el.createSpan({ cls: "syllabus-part-title", text: row.title });
+      if (this.editMode) this.addMenuButton(el, (ev) => void this.openStructuralMenu(row, ev));
       return el;
     }
 
@@ -429,6 +475,7 @@ export class SyllabusView extends ItemView {
       warn.setAttr("title", "The linked page doesn't exist");
     }
 
+    if (this.editMode) this.addMenuButton(el, (ev) => void this.openEntryMenu(row, ev));
     el.addEventListener("click", () => this.activateEntry(row, manifest));
     return el;
   }
@@ -445,8 +492,206 @@ export class SyllabusView extends ItemView {
       if (active && f.path === active.path) el.addClass("is-active");
       el.createSpan({ cls: "syllabus-chevron" });
       el.createSpan({ cls: "syllabus-entry-title", text: f.basename });
+      if (this.editMode) this.addMenuButton(el, (ev) => void this.openUnsortedMenu(f, ev));
       el.addEventListener("click", () => void this.openFile(f));
     }
+  }
+
+  // ------------------------------------------------------------------ edit mode
+
+  private addMenuButton(el: HTMLElement, handler: (ev: MouseEvent) => void): void {
+    const b = el.createSpan({
+      cls: "clickable-icon syllabus-row-menu",
+      attr: { "aria-label": "Edit", role: "button" },
+    });
+    setIcon(b, "more-horizontal");
+    b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      handler(ev);
+    });
+  }
+
+  private renderFooter(): void {
+    const loaded = this.books.find((b) => b.root === this.currentRoot);
+    if (!loaded) return;
+    const foot = this.bodyEl.createDiv({ cls: "syllabus-footer" });
+    const btn = (label: string, onClick: () => void) => {
+      const b = foot.createEl("button", { text: label, cls: "syllabus-footer-btn" });
+      b.addEventListener("click", onClick);
+    };
+    btn("+ Entry", () => void this.addAtEnd(loaded, "entry"));
+    btn("+ Part", () => void this.addAtEnd(loaded, "part"));
+  }
+
+  private writable(): LoadedBook | null {
+    const loaded = this.books.find((b) => b.root === this.currentRoot);
+    if (!loaded) return null;
+    if (loaded.book.options.version > SUPPORTED_VERSION) {
+      new Notice("This book uses a newer format version than this plugin supports, so it is read-only.");
+      return null;
+    }
+    return loaded;
+  }
+
+  private async addAtEnd(loaded: LoadedBook, what: "entry" | "part"): Promise<void> {
+    if (!this.writable()) return;
+    const title = await promptText(this.app, what === "entry" ? "New entry" : "New part", "Title");
+    if (!title) return;
+    await applyEdit(this.app, loaded.manifest, null, null, (t) =>
+      what === "entry" ? addEntry(t, title, null, "sibling-after") : insertPart(t, title, Number.MAX_SAFE_INTEGER),
+    );
+    this.refreshSoon();
+  }
+
+  private async openEntryMenu(row: Extract<Row, { kind: "entry" }>, ev: MouseEvent): Promise<void> {
+    const loaded = this.writable();
+    if (!loaded) return;
+    const { manifest, root } = loaded;
+    const text = await this.app.vault.read(manifest);
+    const line = row.line;
+    const exp = { type: "entry" as const, title: row.title, raw: text.split(/\r?\n/)[row.line] };
+    const run = (fn: (t: string) => EditResult | null) =>
+      void applyEdit(this.app, manifest, line, exp, fn).then(() => this.refreshSoon());
+    const menu = new Menu();
+    const add = (title: string, icon: string, enabled: boolean, onClick: () => void, warn = false) =>
+      menu.addItem((i) => {
+        i.setTitle(title).setIcon(icon).setDisabled(!enabled).onClick(onClick);
+        if (warn) i.setWarning(true);
+      });
+
+    if (row.path) {
+      add("Open", "file-text", true, () => this.activateEntry(row, manifest));
+      menu.addSeparator();
+    }
+    add("Move up", "arrow-up", !!moveUp(text, line), () => run((t) => moveUp(t, line)));
+    add("Move down", "arrow-down", !!moveDown(text, line), () => run((t) => moveDown(t, line)));
+    add("Indent", "indent", !!indent(text, line), () => run((t) => indent(t, line)));
+    add("Outdent", "outdent", !!outdent(text, line), () => run((t) => outdent(t, line)));
+    menu.addSeparator();
+    add("Add child…", "corner-down-right", true, () => {
+      void promptText(this.app, `New entry under "${row.title}"`, "Title").then((v) => {
+        if (v) run((t) => addEntry(t, v, line, "child"));
+      });
+    });
+    add("Add entry below…", "plus", true, () => {
+      void promptText(this.app, `New entry after "${row.title}"`, "Title").then((v) => {
+        if (v) run((t) => addEntry(t, v, line, "sibling-after"));
+      });
+    });
+    menu.addSeparator();
+
+    const isStub = row.stub === "draft";
+    if (isStub) {
+      add("Create page", "file-plus", true, () => {
+        void createPageForStub(this.app, manifest, root, { line, title: row.title }).then((f) => {
+          this.refreshSoon();
+          if (f) void this.openFile(f);
+        });
+      });
+    }
+    if (isStub || row.stub === "missing") {
+      add("Link to existing page…", "link", true, () => {
+        const files = this.app.vault.getMarkdownFiles().filter((f) => f.name !== MANIFEST_NAME);
+        void pickFile(this.app, files, "Link this entry to…").then((f) => {
+          if (f) run((t) => linkEntry(t, line, linkTo(this.app, f, manifest, row.title)));
+        });
+      });
+    }
+    if (!isStub) add("Make stub", "eraser", !!makeStub(text, line), () => run((t) => makeStub(t, line)));
+    menu.addSeparator();
+    add("Insert separator above", "minus", !!insertSeparator(text, line), () => run((t) => insertSeparator(t, line)));
+    add("Insert part above…", "heading", !!insertPart(text, "x", line), () => {
+      void promptText(this.app, "New part", "Title").then((v) => {
+        if (v) run((t) => insertPart(t, v, line));
+      });
+    });
+    menu.addSeparator();
+    add("Remove from syllabus", "trash", true, () => run((t) => removeEntry(t, line)), true);
+    menu.showAtMouseEvent(ev);
+  }
+
+  private async openStructuralMenu(
+    row: Extract<Row, { kind: "part" | "separator" }>,
+    ev: MouseEvent,
+  ): Promise<void> {
+    const loaded = this.writable();
+    if (!loaded) return;
+    const { manifest } = loaded;
+    const text = await this.app.vault.read(manifest);
+    const line = row.line;
+    const raw = text.split(/\r?\n/)[row.line];
+    const exp =
+      row.kind === "part"
+        ? { type: "part" as const, title: row.title, raw }
+        : { type: "separator" as const, raw };
+    const run = (fn: (t: string) => EditResult | null) =>
+      void applyEdit(this.app, manifest, line, exp, fn).then(() => this.refreshSoon());
+    const menu = new Menu();
+    if (row.kind === "part") {
+      menu.addItem((i) =>
+        i
+          .setTitle("Add entry here…")
+          .setIcon("plus")
+          .onClick(() => {
+            void promptText(this.app, `New entry in "${row.title}"`, "Title").then((v) => {
+              if (v) run((t) => addEntry(t, v, line, "child"));
+            });
+          }),
+      );
+    }
+    menu.addItem((i) =>
+      i
+        .setTitle("Insert separator above")
+        .setIcon("minus")
+        .setDisabled(!insertSeparator(text, line))
+        .onClick(() => run((t) => insertSeparator(t, line))),
+    );
+    menu.addItem((i) =>
+      i
+        .setTitle("Insert part above…")
+        .setIcon("heading")
+        .setDisabled(!insertPart(text, "x", line))
+        .onClick(() => {
+          void promptText(this.app, "New part", "Title").then((v) => {
+            if (v) run((t) => insertPart(t, v, line));
+          });
+        }),
+    );
+    menu.addSeparator();
+    menu.addItem((i) =>
+      i
+        .setTitle(row.kind === "part" ? "Remove heading (keeps its entries)" : "Remove separator")
+        .setIcon("trash")
+        .setWarning(true)
+        .onClick(() => run((t) => removeStructural(t, line))),
+    );
+    menu.showAtMouseEvent(ev);
+  }
+
+  private async openUnsortedMenu(file: TFile, ev: MouseEvent): Promise<void> {
+    const loaded = this.writable();
+    if (!loaded) return;
+    const { manifest, book } = loaded;
+    const text = await this.app.vault.read(manifest);
+    const menu = new Menu();
+    menu.addItem((i) =>
+      i
+        .setTitle("Place under…")
+        .setIcon("corner-down-right")
+        .onClick(() => {
+          void pickTarget(this.app, book, text).then(async (target) => {
+            if (!target) return;
+            const expect =
+              target.line === null ? null : { type: target.type!, title: target.title, raw: target.raw };
+            await applyEdit(this.app, manifest, target.line, expect, (t) =>
+              placeEntry(t, linkTo(this.app, file, manifest), file.basename, target.line, "last"),
+            );
+            this.refreshSoon();
+          });
+        }),
+    );
+    menu.addItem((i) => i.setTitle("Open").setIcon("file-text").onClick(() => void this.openFile(file)));
+    menu.showAtMouseEvent(ev);
   }
 
   private toggle(key: string): void {

@@ -151,11 +151,11 @@ describe("robustness", () => {
 });
 
 describe("syllabusCollapsible", () => {
-  it("defaults to true and parses false", () => {
-    expect(parseSyllabus("- A\n").options.collapsible).toBe(true);
-    expect(parseSyllabus("---\nsyllabusCollapsible: false\n---\n").options.collapsible).toBe(false);
+  it("defaults to false (a static list) and parses true", () => {
+    expect(parseSyllabus("- A\n").options.collapsible).toBe(false);
+    expect(parseSyllabus("---\nsyllabusCollapsible: true\n---\n").options.collapsible).toBe(true);
     const bad = parseSyllabus("---\nsyllabusCollapsible: maybe\n---\n");
-    expect(bad.options.collapsible).toBe(true);
+    expect(bad.options.collapsible).toBe(false);
     expect(bad.warnings[0]).toContain("syllabusCollapsible");
   });
 });
