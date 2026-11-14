@@ -191,3 +191,17 @@ describe("lastEntryOfPart", () => {
     expect(lastEntryOfPart(text, 2)).toBeNull();
   });
 });
+
+describe("dragging a part", () => {
+  const part = { kind: "part" as const, line: 4, title: "B" };
+  it("may land only on another part heading, never on entries or itself", () => {
+    expect(canDropOn(part, { kind: "part", line: 0, title: "A" }, new Set([4]))).toBe(true);
+    expect(canDropOn(part, { kind: "part", line: 4, title: "B" }, new Set([4]))).toBe(false);
+    expect(canDropOn(part, { kind: "entry", line: 1, title: "x", depth: 0 }, new Set())).toBe(false);
+  });
+  it("entries and separators may still land on a part", () => {
+    const info = { kind: "part" as const, line: 0, title: "A" };
+    expect(canDropOn({ kind: "entry", line: 2, title: "e" }, info, new Set())).toBe(true);
+    expect(canDropOn({ kind: "separator", line: 2 }, info, new Set())).toBe(true);
+  });
+});

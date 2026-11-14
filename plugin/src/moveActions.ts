@@ -1,7 +1,7 @@
 // What a drop (or "Move to…") actually does to SYLLABUS.md: guarded, atomic edits.
 
 import { TFile, type App } from "obsidian";
-import { insertEntryAt, moveEntryTo, moveSeparatorTo, type DropTarget, type SepTarget } from "./edits";
+import { insertEntryAt, moveEntryTo, movePartTo, moveSeparatorTo, type DropTarget, type SepTarget } from "./edits";
 import type { DropInfo, DragSource, Zone } from "./dragDrop";
 import { Notice } from "obsidian";
 import { applyEdit, describeAt, matchesExpect, type Expect } from "./guardedWrite";
@@ -54,6 +54,16 @@ export function moveSeparatorGuarded(app: App, manifest: TFile, from: { line: nu
   );
 }
 
+/** Move a whole part (heading and its block) before another part, or to the end of the book. */
+export function movePartGuarded(app: App, manifest: TFile, from: { line: number; title: string; raw?: string }, p: Placement) {
+  const expect: Expect = { type: "part", title: from.title, raw: from.raw };
+  const t = p.target;
+  const target = t.where === "end" ? t : t.where === "before" ? { where: "before" as const, line: t.line } : null;
+  return applyEdit(app, manifest, from.line, expect, (text) =>
+    target && targetStillThere(text, p) ? movePartTo(text, from.line, target) : null,
+  );
+}
+
 /** Add an Unsorted page to the nav at a chosen position. */
 export function insertPageGuarded(app: App, manifest: TFile, file: TFile, title: string, p: Placement) {
   const line = p.target.where === "end" ? null : p.target.line;
@@ -68,6 +78,10 @@ export async function performDrop(
   source: DragSource,
   placement: Placement,
 ): Promise<void> {
+  if (source.kind === "part") {
+    await movePartGuarded(app, manifest, source, placement);
+    return;
+  }
   if (source.kind === "separator") {
     await moveSeparatorGuarded(app, manifest, source, placement);
     return;

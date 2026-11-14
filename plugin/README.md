@@ -45,4 +45,6 @@ npm run dev         # rebuilds main.js on change
 
 Convert an existing mdBook `SUMMARY.md` with `../scripts/summary_to_syllabus.py`.
 
+**Moving parts:** a `# Part` heading moves with everything up to the next part. Drag it (desktop) onto another part heading (lands before it) or empty space (the end), or use "Move up" / "Move down" in its menu.
+
 **Moving separators:** a `---` row moves alone, by dragging it (desktop) onto a top-level entry or part heading, or with "Move up" / "Move down" in its menu.

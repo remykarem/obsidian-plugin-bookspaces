@@ -15,3 +15,4 @@ export { removeEntry, removeStructural } from "./editOps/remove";
 export { insertSeparator, insertPart } from "./editOps/structural";
 export { moveEntryTo, insertEntryAt, type DropTarget } from "./editOps/relocate";
 export { moveSeparatorTo, moveSeparatorUp, moveSeparatorDown, type SepTarget } from "./editOps/separator";
+export { movePartTo, movePartUp, movePartDown, type PartTarget } from "./editOps/part";

@@ -7,7 +7,8 @@ import type { Row } from "./model";
 export type DragSource =
   | { kind: "entry"; line: number; title: string; raw?: string }
   | { kind: "page"; path: string; title: string }
-  | { kind: "separator"; line: number; raw?: string };
+  | { kind: "separator"; line: number; raw?: string }
+  | { kind: "part"; line: number; title: string; raw?: string };
 
 /** Where on a target row the pointer is. Parts only accept "child" (first entry of the part). */
 export type Zone = "before" | "after" | "child";
@@ -110,6 +111,7 @@ export interface DropHooks {
 export function canDropOn(source: DragSource | null, target: DropInfo, blocked: Set<number>): boolean {
   if (!source) return false;
   if (source.kind === "entry" && blocked.has(target.line)) return false;
+  if (source.kind === "part") return target.kind === "part" && target.line !== source.line;
   if (source.kind === "separator") return target.kind === "part" || target.depth === 0;
   return true;
 }
@@ -118,6 +120,7 @@ export function canDropOn(source: DragSource | null, target: DropInfo, blocked: 
 export function attachDropTarget(el: DragEl, target: DropInfo, hooks: DropHooks): void {
   const zoneAt = (ev: { clientY: number }): Zone => {
     const r = el.getBoundingClientRect();
+    if (hooks.state.current?.kind === "part") return "before"; // only "before another part" is valid
     if (hooks.state.current?.kind === "separator") return separatorZone(ev.clientY, r.top, r.height);
     return dropZone(target.kind, ev.clientY, r.top, r.height);
   };

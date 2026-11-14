@@ -55,7 +55,9 @@ function renderPart(parent: HTMLElement, row: Extract<Row, { kind: "part" }>, ho
   el.createSpan({ cls: "syllabus-part-title", text: row.title });
   attachContext(el, (pos) => void host.openStructuralMenu(row, pos), { lastScroll: () => host.lastScroll() });
   if (host.drag) {
-    const info: DropInfo = { kind: "part", line: row.line, title: row.title, raw: host.drag.rawAt(row.line) };
+    const raw = host.drag.rawAt(row.line);
+    const info: DropInfo = { kind: "part", line: row.line, title: row.title, raw };
+    attachDragSource(el, { kind: "part", line: row.line, title: row.title, raw }, new Set([row.line]), host.drag.state);
     attachDropTarget(el, info, { state: host.drag.state, onDrop: host.drag.onDrop });
   }
   return el;
