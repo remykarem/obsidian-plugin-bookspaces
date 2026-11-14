@@ -44,3 +44,5 @@ npm run dev         # rebuilds main.js on change
 ```
 
 Convert an existing mdBook `SUMMARY.md` with `../scripts/summary_to_syllabus.py`.
+
+**Moving separators:** a `---` row moves alone, by dragging it (desktop) onto a top-level entry or part heading, or with "Move up" / "Move down" in its menu.

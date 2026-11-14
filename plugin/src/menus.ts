@@ -7,6 +7,8 @@ import {
   insertPart,
   insertSeparator,
   placeEntry,
+  moveSeparatorDown,
+  moveSeparatorUp,
   removeStructural,
 } from "./edits";
 import { promptThenRun, type MenuHost, type Run } from "./menuHost";
@@ -77,7 +79,18 @@ function structuralEntries(
           },
         ]
       : [];
+  const moves: MenuEntry[] =
+    row.kind === "separator"
+      ? [
+          item("Move up", "arrow-up", !!moveSeparatorUp(text, line), () => run((t) => moveSeparatorUp(t, line))),
+          item("Move down", "arrow-down", !!moveSeparatorDown(text, line), () =>
+            run((t) => moveSeparatorDown(t, line)),
+          ),
+          "separator",
+        ]
+      : [];
   return [
+    ...moves,
     ...addHere,
     item("Insert separator above", "minus", !!insertSeparator(text, line), () =>
       run((t) => insertSeparator(t, line)),

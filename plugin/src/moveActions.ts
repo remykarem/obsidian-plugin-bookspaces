@@ -1,7 +1,7 @@
 // What a drop (or "Move to…") actually does to SYLLABUS.md: guarded, atomic edits.
 
 import { TFile, type App } from "obsidian";
-import { insertEntryAt, moveEntryTo, type DropTarget } from "./edits";
+import { insertEntryAt, moveEntryTo, moveSeparatorTo, type DropTarget, type SepTarget } from "./edits";
 import type { DropInfo, DragSource, Zone } from "./dragDrop";
 import { Notice } from "obsidian";
 import { applyEdit, describeAt, matchesExpect, type Expect } from "./guardedWrite";
@@ -43,6 +43,17 @@ export function moveEntryGuarded(
   );
 }
 
+/** Move a `---` row. Refused, with a notice, if it or the target row changed meanwhile. */
+export function moveSeparatorGuarded(app: App, manifest: TFile, from: { line: number; raw?: string }, p: Placement) {
+  const expect: Expect = { type: "separator", raw: from.raw };
+  const t = p.target;
+  // Only before/after/end make sense for a separator; a "child" drop is refused by canDropOn.
+  const target: SepTarget | null = t.where === "child" ? null : t.where === "end" ? t : { where: t.where, line: t.line };
+  return applyEdit(app, manifest, from.line, expect, (text) =>
+    target && targetStillThere(text, p) ? moveSeparatorTo(text, from.line, target) : null,
+  );
+}
+
 /** Add an Unsorted page to the nav at a chosen position. */
 export function insertPageGuarded(app: App, manifest: TFile, file: TFile, title: string, p: Placement) {
   const line = p.target.where === "end" ? null : p.target.line;
@@ -57,6 +68,10 @@ export async function performDrop(
   source: DragSource,
   placement: Placement,
 ): Promise<void> {
+  if (source.kind === "separator") {
+    await moveSeparatorGuarded(app, manifest, source, placement);
+    return;
+  }
   if (source.kind === "entry") {
     await moveEntryGuarded(app, manifest, source, placement);
     return;

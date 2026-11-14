@@ -34,6 +34,10 @@ const chevronIcon = (collapsed: boolean) => (collapsed ? "chevron-right" : "chev
 
 function renderSeparator(parent: HTMLElement, row: StructuralRow, host: RowHost): HTMLElement {
   const sep = parent.createDiv({ cls: "syllabus-sep" });
+  if (host.drag) {
+    const source: DragSource = { kind: "separator", line: row.line, raw: host.drag.rawAt(row.line) };
+    attachDragSource(sep, source, new Set(), host.drag.state);
+  }
   attachContext(sep, (pos) => void host.openStructuralMenu(row, pos), { lastScroll: () => host.lastScroll() });
   return sep;
 }
@@ -71,7 +75,7 @@ function renderEntryChevron(el: HTMLElement, row: EntryRow, host: RowHost): void
 function attachEntryDrag(el: HTMLElement, row: EntryRow, blocked: Set<number>, drag: DragApi): void {
   const raw = drag.rawAt(row.line);
   attachDragSource(el, { kind: "entry", line: row.line, title: row.title, raw }, blocked, drag.state);
-  const info: DropInfo = { kind: "entry", line: row.line, title: row.title, raw };
+  const info: DropInfo = { kind: "entry", line: row.line, title: row.title, raw, depth: row.depth };
   attachDropTarget(el, info, { state: drag.state, onDrop: drag.onDrop });
 }
 

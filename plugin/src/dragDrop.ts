@@ -6,7 +6,8 @@ import type { Row } from "./model";
 /** What is being dragged. */
 export type DragSource =
   | { kind: "entry"; line: number; title: string; raw?: string }
-  | { kind: "page"; path: string; title: string };
+  | { kind: "page"; path: string; title: string }
+  | { kind: "separator"; line: number; raw?: string };
 
 /** Where on a target row the pointer is. Parts only accept "child" (first entry of the part). */
 export type Zone = "before" | "after" | "child";
@@ -17,6 +18,8 @@ export interface DropInfo {
   line: number;
   title: string;
   raw?: string;
+  /** Entries only: 0 for top-level. A separator may only land beside top-level rows. */
+  depth?: number;
 }
 
 /** Shared by all rows of one render: what is being dragged and which lines it must not land on. */
@@ -41,6 +44,11 @@ export function dropZone(kind: "entry" | "part", y: number, top: number, height:
   if (f < 0.25) return "before";
   if (f > 0.75) return "after";
   return "child";
+}
+
+/** A separator moves between top-level rows: upper half is "before", lower half "after". */
+export function separatorZone(y: number, top: number, height: number): Zone {
+  return height > 0 && y - top > height / 2 ? "after" : "before";
 }
 
 /** Source line plus the lines of the rows nested under it, as drawn (rows are in document order). */
@@ -73,13 +81,18 @@ export function clearDropClasses(el: Pick<DragEl, "removeClass">): void {
 }
 
 /** Make `el` draggable. `blocked` is the set of lines it must not be dropped onto. */
-export function attachDragSource(el: DragEl, source: DragSource, blocked: Set<number>, state: DragState): void {
+export function attachDragSource(
+  el: DragEl,
+  source: DragSource,
+  blocked: Set<number>,
+  state: DragState,
+): void {
   el.draggable = true;
   el.addEventListener("dragstart", (ev) => {
     state.current = source;
     state.blocked = blocked;
     el.addClass("is-dragging");
-    ev.dataTransfer?.setData("text/plain", source.title); // harmless if dropped in a note
+    ev.dataTransfer?.setData("text/plain", "title" in source ? source.title : "---"); // harmless if dropped in a note
     if (ev.dataTransfer) ev.dataTransfer.effectAllowed = "move";
   });
   el.addEventListener("dragend", () => {
@@ -97,6 +110,7 @@ export interface DropHooks {
 export function canDropOn(source: DragSource | null, target: DropInfo, blocked: Set<number>): boolean {
   if (!source) return false;
   if (source.kind === "entry" && blocked.has(target.line)) return false;
+  if (source.kind === "separator") return target.kind === "part" || target.depth === 0;
   return true;
 }
 
@@ -104,6 +118,7 @@ export function canDropOn(source: DragSource | null, target: DropInfo, blocked: 
 export function attachDropTarget(el: DragEl, target: DropInfo, hooks: DropHooks): void {
   const zoneAt = (ev: { clientY: number }): Zone => {
     const r = el.getBoundingClientRect();
+    if (hooks.state.current?.kind === "separator") return separatorZone(ev.clientY, r.top, r.height);
     return dropZone(target.kind, ev.clientY, r.top, r.height);
   };
   el.addEventListener("dragover", (ev) => {

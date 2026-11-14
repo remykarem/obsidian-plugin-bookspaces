@@ -29,6 +29,12 @@ Behaviour was checked by two independent reviewers against the original at git H
 - [x] Make the options table-driven (`OPTION_SCHEMA` in `options.ts`), used by validation and by the gear menu.
 - [x] All tests pass (150), `tsc` is clean, and a fresh reviewer confirmed behaviour.
 
+## Features not built yet
+
+- [x] Move separators. A `---` is a single line, so it moves alone, by drag or by "Move up" / "Move down" in its menu. Reuse the insert boundary rules and the leading-`---` guard (never make it line 0 in a file with no frontmatter). A separator right before a part belongs to the previous part, so keep it there. Reuse the insert padding rules for blank lines.
+- [ ] Drag whole parts (the heading plus its entries).
+- [ ] Create a page for a missing link, not just a stub.
+
 ### Still over the guidelines
 
 - [ ] `view.ts` is about 443 lines (target about 300), up from 405 after drag and drop. Move the drag wiring (`dragApi`, `linesOf`, the end-drop) out into a small module, and split `view.ts` further if it grows.
