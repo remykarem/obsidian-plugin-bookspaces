@@ -48,3 +48,7 @@ Behaviour was checked by two independent reviewers against the original at git H
 - [ ] `createGesture` in `contextGesture.ts` is 77 lines: one closure holding the gesture state, each handler under 15 lines. Could become a small class.
 - [ ] `render` (35) and `buildHeader` (32) are a few lines over 30; `parseItemContent` (32) is one linear classification.
 - [ ] Add a DOM-level test for the panel (fake `obsidian` module plus a DOM) so view changes aren't checked only by review.
+
+## Expand all / Collapse all (done 2026-11-14)
+
+Gear menu and empty-space menu, collapsible books only. Per-device (`toggled` set), never touches `SYLLABUS.md`. Logic is `src/toggleAll.ts` (`toggledFor`, reusing the model's `defaultCollapsed` and `partKey`). Not yet checked in a running Obsidian (menu placement, desktop and mobile).

@@ -27,6 +27,7 @@ import { buildRows, referencedPaths, type Row, type ViewState } from "./model";
 import { renderRow, renderUnsorted, type DragApi, type EntryRow, type RowHost } from "./rowRenderer";
 import { subtreeLines } from "./dragDrop";
 import { MANIFEST_NAME, bookPages, findManifests, makeResolver, owningRoot, rootOf } from "./vaultIndex";
+import { toggledFor } from "./toggleAll";
 import { renderBanners, setOption } from "./bookChrome";
 import { applyHeaderMode, buildHeader, type HeaderEls } from "./viewHeader";
 
@@ -89,6 +90,7 @@ export class SyllabusView extends ItemView {
       },
       currentBook: () => this.books.find((b) => b.root === this.currentRoot),
       writable: () => this.writable(),
+      setAll: (t) => this.setAll(t),
       refreshSoon: () => this.refreshSoon(),
       openFile: (f) => this.openFile(f),
       activateEntry: (row, manifest) => this.activateEntry(row, manifest),
@@ -126,6 +128,7 @@ export class SyllabusView extends ItemView {
     root.addClass("syllabus-view");
     const els = buildHeader(root, {
       onGear: (ev) => openOptionsMenu(this.menuHost, ev),
+      onSetAll: (t) => this.setAll(t),
       onBack: () => this.showLibrary(),
       onFilter: (value) => this.setFilter(value),
       onClear: (refocus) => this.clearFilter(refocus),
@@ -312,6 +315,7 @@ export class SyllabusView extends ItemView {
       title: bookLabel(this.app, loaded),
       showBack: true,
       showGear: true,
+      showTreeActions: book.options.collapsible,
       placeholder: "Filter…",
     });
 
@@ -377,6 +381,16 @@ export class SyllabusView extends ItemView {
       what === "entry" ? addEntry(t, title, null, "sibling-after") : insertPart(t, title, Number.MAX_SAFE_INTEGER),
     );
     this.refreshSoon();
+  }
+
+  /** Expand/collapse all. Clears revealNext so the active page doesn't re-open its ancestors. */
+  private setAll(target: "expanded" | "collapsed"): void {
+    const book = this.books.find((b) => b.root === this.currentRoot)?.book;
+    if (!book) return;
+    this.toggled = toggledFor(book, book.options, target);
+    this.revealNext = false;
+    this.saveToggled();
+    this.render();
   }
 
   private toggle(key: string): void {

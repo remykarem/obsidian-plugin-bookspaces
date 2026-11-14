@@ -54,7 +54,7 @@ body.is-mobile .syllabus-chevron .svg-icon { width: 18px; height: 18px; }
 
 /* Header: switcher/title plus the options gear */
 .syllabus-header-top { display: flex; align-items: center; gap: 6px; }
-.syllabus-options-btn { flex: 0 0 auto; }
+.syllabus-options-btn, .syllabus-tree-btn { flex: 0 0 auto; }
 
 /* Filter with a clear button (the native one is hidden so there's only one) */
 .syllabus-filter-wrap { position: relative; }
@@ -112,7 +112,7 @@ body.is-mobile .syllabus-filter-clear { width: 36px; height: 36px; }
 }
 .syllabus-back:hover { color: var(--text-normal); }
 .syllabus-back .svg-icon { width: 18px; height: 18px; }
-.syllabus-back.is-hidden, .syllabus-options-btn.is-hidden { display: none; }
+.syllabus-back.is-hidden, .syllabus-options-btn.is-hidden, .syllabus-tree-btn.is-hidden { display: none; }
 .syllabus-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.is-mobile .syllabus-back { min-height: 44px; }
 

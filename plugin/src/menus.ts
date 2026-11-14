@@ -15,7 +15,8 @@ import {
 } from "./edits";
 import { promptThenRun, type MenuHost, type Run } from "./menuHost";
 import { buildMenu, item, showAt, type MenuEntry } from "./menuSpec";
-import { optionMenuEntries } from "./optionsMenu";
+import { expandCollapseEntries, optionMenuEntries } from "./optionsMenu";
+import { DEFAULT_OPTIONS } from "./options";
 import { MANIFEST_NAME, pageTitle } from "./vaultIndex";
 import { entryMenuEntries } from "./entryMenu";
 import type { EntryRow, StructuralRow } from "./rowRenderer";
@@ -24,6 +25,8 @@ const addAtEndEntries = (host: MenuHost, loaded: LoadedBook): MenuEntry[] => [
   { title: "Add entry at end…", icon: "plus", onClick: () => void host.addAtEnd(loaded, "entry") },
   { title: "Add part at end…", icon: "heading", onClick: () => void host.addAtEnd(loaded, "part") },
 ];
+
+const withRule = (es: MenuEntry[]): MenuEntry[] => (es.length ? ["separator", ...es] : []);
 
 /** The gear menu. Every choice is written to this book's SYLLABUS.md frontmatter. */
 export function openOptionsMenu(host: MenuHost, ev: MouseEvent): void {
@@ -35,6 +38,7 @@ export function openOptionsMenu(host: MenuHost, ev: MouseEvent): void {
     void host.setOption(manifest, values);
   const entries: MenuEntry[] = [
     ...optionMenuEntries(o, set),
+    ...withRule(expandCollapseEntries(o, (t) => host.setAll(t))),
     "separator",
     ...addAtEndEntries(host, loaded),
     "separator",
@@ -45,9 +49,11 @@ export function openOptionsMenu(host: MenuHost, ev: MouseEvent): void {
 
 /** Right-click on empty space: add to the end of the book. */
 export function openBookMenu(host: MenuHost, pos: Pos): void {
+  const all = expandCollapseEntries(host.currentBook()?.book.options ?? DEFAULT_OPTIONS, (t) => host.setAll(t));
   const loaded = host.writable();
-  if (!loaded) return;
-  showAt(addAtEndEntries(host, loaded), pos);
+  const add = loaded ? addAtEndEntries(host, loaded) : [];
+  const sep: MenuEntry[] = add.length && all.length ? ["separator"] : [];
+  if (add.length || all.length) showAt([...add, ...sep, ...all], pos);
 }
 
 export async function openEntryMenu(host: MenuHost, row: EntryRow, pos: Pos): Promise<void> {

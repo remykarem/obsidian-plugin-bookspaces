@@ -154,6 +154,8 @@ A left-sidebar view showing one book: book switcher and title, a filter box, the
 
 **Options button.** A gear in the panel header opens a menu for the current book: collapsible branches, numbered chapters, show Unsorted, and how many levels start expanded, plus "Open SYLLABUS.md". Each choice is written to that book's frontmatter (and adds `syllabusVersion: 1` if missing), so it follows the book to every device. By default the nav is a static list: no chevrons, parts are plain headings, and everything is always expanded. Turning on `syllabusCollapsible: true` adds chevrons so branches can be collapsed, and `syllabusExpand` then sets how many levels start open (it is ignored in static mode).
 
+**Expand all / Collapse all.** In a collapsible book the gear menu and the empty-space context menu also offer "Expand all" and "Collapse all". They only change this device's collapsed state (never `SYLLABUS.md`). Collapse all stays collapsed even when the active page is inside a branch; the active page re-opens its ancestors only when you next navigate to a page.
+
 **Filter box.** It has a clear button. Enter closes the keyboard on a phone, and Escape clears it.
 
 **Editing** is how the nav is normally arranged. Right-click (desktop) or long-press (touch) a row, or empty space, to open a menu:

@@ -5,12 +5,16 @@ export interface HeaderEls {
   backBtn: HTMLElement;
   titleEl: HTMLElement;
   gearBtn: HTMLElement;
+  expandBtn: HTMLElement;
+  collapseBtn: HTMLElement;
   clearBtn: HTMLElement;
   filterInput: HTMLInputElement;
 }
 
 export interface HeaderHandlers {
   onGear(ev: MouseEvent): void;
+  /** The expand-all / collapse-all icons (collapsible books only). */
+  onSetAll(target: "expanded" | "collapsed"): void;
   /** Back from a book to the Library. */
   onBack(): void;
   onFilter(value: string): void;
@@ -18,7 +22,7 @@ export interface HeaderHandlers {
   onClear(refocus: boolean): void;
 }
 
-/** Build the header: back control, title, gear button and filter box. */
+/** Build the header: back control, title, expand/collapse and gear buttons, and filter box. */
 export function buildHeader(root: HTMLElement, h: HeaderHandlers): HeaderEls {
   const headerEl = root.createDiv({ cls: "syllabus-header" });
   const top = headerEl.createDiv({ cls: "syllabus-header-top" });
@@ -30,6 +34,17 @@ export function buildHeader(root: HTMLElement, h: HeaderHandlers): HeaderEls {
   backBtn.createSpan({ text: "Library" });
   backBtn.addEventListener("click", () => h.onBack());
   const titleEl = top.createDiv({ cls: "syllabus-title" });
+  const treeBtn = (icon: string, label: string, target: "expanded" | "collapsed") => {
+    const b = top.createDiv({
+      cls: "clickable-icon syllabus-tree-btn",
+      attr: { "aria-label": label, role: "button" },
+    });
+    setIcon(b, icon);
+    b.addEventListener("click", () => h.onSetAll(target));
+    return b;
+  };
+  const expandBtn = treeBtn("chevrons-up-down", "Expand all", "expanded");
+  const collapseBtn = treeBtn("chevrons-down-up", "Collapse all", "collapsed");
   const gear = top.createDiv({
     cls: "clickable-icon syllabus-options-btn",
     attr: { "aria-label": "Book options", role: "button" },
@@ -56,13 +71,15 @@ export function buildHeader(root: HTMLElement, h: HeaderHandlers): HeaderEls {
   });
   clearBtn.addEventListener("pointerdown", (ev) => ev.preventDefault()); // keep input focus
   clearBtn.addEventListener("click", () => h.onClear(true));
-  return { headerEl, backBtn, titleEl, gearBtn: gear, clearBtn, filterInput };
+  return { headerEl, backBtn, titleEl, gearBtn: gear, expandBtn, collapseBtn, clearBtn, filterInput };
 }
 
 export interface HeaderMode {
   title: string;
   showBack: boolean;
   showGear: boolean;
+  /** Show the expand-all / collapse-all icons (a collapsible book). */
+  showTreeActions?: boolean;
   placeholder: string;
 }
 
@@ -71,5 +88,6 @@ export function applyHeaderMode(els: HeaderEls, m: HeaderMode): void {
   els.titleEl.setText(m.title);
   els.backBtn.toggleClass("is-hidden", !m.showBack);
   els.gearBtn.toggleClass("is-hidden", !m.showGear);
+  for (const b of [els.expandBtn, els.collapseBtn]) b.toggleClass("is-hidden", !m.showTreeActions);
   els.filterInput.placeholder = m.placeholder;
 }

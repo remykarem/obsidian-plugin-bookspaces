@@ -13,9 +13,14 @@ export interface EmitCtx {
   rows: Row[];
 }
 
-function defaultCollapsed(book: Book, depth: number): boolean {
-  const e = book.options.expand;
-  return e !== "all" && depth >= e - 1;
+/** Whether an entry at `depth` starts collapsed under `syllabusExpand` (`toggled` flips this). */
+export function defaultCollapsed(expand: "all" | number, depth: number): boolean {
+  return expand !== "all" && depth >= expand - 1;
+}
+
+/** Key of a part; `count` is how many parts precede it in the book. */
+export function partKey(title: string, count: number): string {
+  return `part:${title}${count ? `~${count}` : ""}`;
 }
 
 function shouldReveal(ctx: EmitCtx, containsActive: boolean): boolean {
@@ -24,7 +29,7 @@ function shouldReveal(ctx: EmitCtx, containsActive: boolean): boolean {
 
 /** Collapsed state of an entry; may add/remove its key in `toggled` to reveal the active page. */
 function entryCollapsed(ctx: EmitCtx, b: Built): boolean {
-  const dflt = defaultCollapsed(ctx.book, b.depth);
+  const dflt = defaultCollapsed(ctx.book.options.expand, b.depth);
   const { toggled } = ctx.state;
   if (shouldReveal(ctx, b.containsActive) && b.children.length) {
     // want collapsed === false, i.e. toggled.has(key) === dflt
@@ -85,7 +90,7 @@ function emitPart(ctx: EmitCtx, part: Item, group: Item[], partCount: number): v
   if (part.node.type !== "part") return;
   if (ctx.filter && !group.some((g) => g.built?.subtreeMatches)) return;
   const { title, line } = part.node;
-  const key = `part:${title}${partCount ? `~${partCount}` : ""}`;
+  const key = partKey(title, partCount);
   const collapsed = partCollapsed(ctx, key, group);
   const number = ctx.book.options.numbered ? (ctx.partNumbers.get(line) ?? null) : null;
   ctx.rows.push({ kind: "part", key, title, number, collapsed, line });

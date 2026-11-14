@@ -44,3 +44,12 @@ export function optionMenuEntries(options: Options, set: Setter): MenuEntry[] {
   }
   return out;
 }
+
+/** "Expand all" / "Collapse all", only for a collapsible book. Device state, not frontmatter. */
+export function expandCollapseEntries(options: Options, apply: (t: "expanded" | "collapsed") => void): MenuEntry[] {
+  if (!options.collapsible) return [];
+  return [
+    { title: "Expand all", icon: "chevrons-up-down", onClick: () => apply("expanded") },
+    { title: "Collapse all", icon: "chevrons-down-up", onClick: () => apply("collapsed") },
+  ];
+}
