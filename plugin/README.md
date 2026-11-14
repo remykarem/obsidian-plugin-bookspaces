@@ -4,7 +4,9 @@ An Obsidian plugin that shows each book as a side nav panel, driven by a `SYLLAB
 
 **What this prototype does (M0 + M1, read-only):** parses `SYLLABUS.md`; shows parts, separators, nesting and a fixed order; greys out stubs (plain `- Title` entries, links to missing pages); highlights the current page; groups unlisted pages under "Unsorted"; has a book switcher and a title filter; remembers collapsed branches per device.
 
-**Not built yet:** edit mode, creating a page from a stub (clicking a stub only shows a notice), drag and drop.
+**Editing:** right-click (desktop) or long-press (phone) a row, a part, a separator, an Unsorted page, or empty space. The menu lets you move, indent, add, create a page from a stub, link, make a stub, insert or remove separators and parts, and place Unsorted pages. The gear in the header sets per-book options.
+
+**Not built yet:** drag and drop, and creating a page for a link that points at a missing file.
 
 Requires Obsidian 1.8.7 or newer (for the per-device local storage API).
 

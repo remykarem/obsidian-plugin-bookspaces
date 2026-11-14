@@ -30,6 +30,7 @@ import {
   findManifests,
   makeResolver,
   owningRoot,
+  pageTitle,
   rootOf,
 } from "./vaultIndex";
 
@@ -37,6 +38,12 @@ export const VIEW_TYPE = "syllabus-view";
 const SUPPORTED_VERSION = 1;
 const LS_LAST_ROOT = "syllabus:last-root";
 const lsToggled = (root: string) => `syllabus:toggled:${root}`;
+
+/** Touches already claimed by a row, so the panel background ignores them. */
+const handledTouches = new WeakSet<Event>();
+
+/** A screen position for a context menu. */
+type Pos = { x: number; y: number };
 
 interface LoadedBook {
   manifest: TFile;
@@ -55,9 +62,8 @@ export class SyllabusView extends ItemView {
   private cacheReady = false;
   private shownExpand: string | null = null;
   private revealNext = false;
+  private lastScroll = 0; // when the list last scrolled; a long-press during a scroll is ignored
   private collapsible = false;
-  private editMode = false;
-  private editBtn!: HTMLElement;
 
   private headerEl!: HTMLElement;
   private clearBtn!: HTMLElement;
@@ -89,16 +95,6 @@ export class SyllabusView extends ItemView {
     this.headerEl = root.createDiv({ cls: "syllabus-header" });
     const top = this.headerEl.createDiv({ cls: "syllabus-header-top" });
     this.switcherEl = top.createDiv({ cls: "syllabus-switcher-wrap" });
-    this.editBtn = top.createDiv({
-      cls: "clickable-icon syllabus-edit-btn",
-      attr: { "aria-label": "Edit the nav", role: "button" },
-    });
-    setIcon(this.editBtn, "pencil");
-    this.editBtn.addEventListener("click", () => {
-      this.editMode = !this.editMode;
-      this.editBtn.toggleClass("is-active", this.editMode);
-      this.render();
-    });
     const gear = top.createDiv({
       cls: "clickable-icon syllabus-options-btn",
       attr: { "aria-label": "Book options", role: "button" },
@@ -126,6 +122,9 @@ export class SyllabusView extends ItemView {
     this.clearBtn.addEventListener("pointerdown", (ev) => ev.preventDefault()); // keep input focus
     this.clearBtn.addEventListener("click", () => this.clearFilter(true));
     this.bodyEl = root.createDiv({ cls: "syllabus-body" });
+    // Right-click or long-press on empty space: add to the end of the book.
+    this.attachContext(this.bodyEl, (pos) => this.openBookMenu(pos));
+    this.bodyEl.addEventListener("scroll", () => (this.lastScroll = Date.now()), { passive: true });
 
     const saved = this.app.loadLocalStorage(LS_LAST_ROOT);
     if (typeof saved === "string") this.currentRoot = saved;
@@ -214,6 +213,13 @@ export class SyllabusView extends ItemView {
           .onClick(() => void this.setOption(manifest, { syllabusExpand: value })),
       );
     }
+    menu.addSeparator();
+    menu.addItem((i) =>
+      i.setTitle("Add entry at end…").setIcon("plus").onClick(() => void this.addAtEnd(loaded, "entry")),
+    );
+    menu.addItem((i) =>
+      i.setTitle("Add part at end…").setIcon("heading").onClick(() => void this.addAtEnd(loaded, "part")),
+    );
     menu.addSeparator();
     menu.addItem((i) =>
       i
@@ -395,8 +401,6 @@ export class SyllabusView extends ItemView {
       if (unsorted.length) this.renderUnsorted(unsorted, activeFile);
     }
 
-    if (this.editMode) this.renderFooter();
-
     if (this.scrollActive && activeEl) activeEl.scrollIntoView({ block: "nearest" });
     else this.bodyEl.scrollTop = keepScroll;
     this.scrollActive = false;
@@ -432,10 +436,7 @@ export class SyllabusView extends ItemView {
   private renderRow(parent: HTMLElement, row: Row, manifest: TFile): HTMLElement {
     if (row.kind === "separator") {
       const sep = parent.createDiv({ cls: "syllabus-sep" });
-      if (this.editMode) {
-        sep.addClass("is-editing");
-        this.addMenuButton(sep, (ev) => void this.openStructuralMenu(row, ev));
-      }
+      this.attachContext(sep, (pos) => void this.openStructuralMenu(row, pos));
       return sep;
     }
 
@@ -450,7 +451,7 @@ export class SyllabusView extends ItemView {
       }
       if (row.number) el.createSpan({ cls: "syllabus-number", text: row.number });
       el.createSpan({ cls: "syllabus-part-title", text: row.title });
-      if (this.editMode) this.addMenuButton(el, (ev) => void this.openStructuralMenu(row, ev));
+      this.attachContext(el, (pos) => void this.openStructuralMenu(row, pos));
       return el;
     }
 
@@ -475,7 +476,7 @@ export class SyllabusView extends ItemView {
       warn.setAttr("title", "The linked page doesn't exist");
     }
 
-    if (this.editMode) this.addMenuButton(el, (ev) => void this.openEntryMenu(row, ev));
+    this.attachContext(el, (pos) => void this.openEntryMenu(row, pos));
     el.addEventListener("click", () => this.activateEntry(row, manifest));
     return el;
   }
@@ -491,36 +492,106 @@ export class SyllabusView extends ItemView {
       el.style.setProperty("--syllabus-depth", "0");
       if (active && f.path === active.path) el.addClass("is-active");
       el.createSpan({ cls: "syllabus-chevron" });
-      el.createSpan({ cls: "syllabus-entry-title", text: f.basename });
-      if (this.editMode) this.addMenuButton(el, (ev) => void this.openUnsortedMenu(f, ev));
+      el.createSpan({ cls: "syllabus-entry-title", text: pageTitle(this.app, f) });
+      this.attachContext(el, (pos) => void this.openUnsortedMenu(f, pos));
       el.addEventListener("click", () => void this.openFile(f));
     }
   }
 
   // ------------------------------------------------------------------ edit mode
 
-  private addMenuButton(el: HTMLElement, handler: (ev: MouseEvent) => void): void {
-    const b = el.createSpan({
-      cls: "clickable-icon syllabus-row-menu",
-      attr: { "aria-label": "Edit", role: "button" },
-    });
-    setIcon(b, "more-horizontal");
-    b.addEventListener("click", (ev) => {
+  /**
+   * Right-click (desktop) or long-press (touch) opens a menu. iOS doesn't fire `contextmenu`
+   * for a long press, so touch is handled directly: hold 500 ms without moving, the row
+   * highlights, and the menu opens when the finger lifts (opening it under a finger that is
+   * still down risks the release dismissing it).
+   */
+  private attachContext(el: HTMLElement, open: (pos: Pos) => void): void {
+    let timer: number | undefined;
+    let startX = 0;
+    let startY = 0;
+    let armed = false;
+    let lastOpen = 0;
+    let lastTouch = 0;
+    const cancel = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = undefined;
+      armed = false;
+      el.removeClass("is-pressing");
+    };
+    const fire = (pos: Pos) => {
+      lastOpen = Date.now();
+      open(pos);
+    };
+
+    el.addEventListener("contextmenu", (ev) => {
+      ev.preventDefault();
       ev.stopPropagation();
-      handler(ev);
+      // Android sends this for a long press too. If a touch just happened, our own handling
+      // owns the menu; a mouse right-click is never ignored.
+      if (Date.now() - lastTouch < 2000) {
+        if (Date.now() - lastOpen < 800 || armed) return;
+        cancel();
+        lastOpen = Date.now();
+      }
+      fire({ x: ev.clientX, y: ev.clientY });
     });
+    el.addEventListener(
+      "touchstart",
+      (ev) => {
+        // A row's long-press must not also arm the panel behind it. A flag, not
+        // stopPropagation, so Obsidian's own gestures (drawer swipes) still see the touch.
+        if (handledTouches.has(ev)) return;
+        handledTouches.add(ev);
+        lastTouch = Date.now();
+        cancel();
+        if (ev.touches.length !== 1) return;
+        const t = ev.touches[0];
+        startX = t.clientX;
+        startY = t.clientY;
+        const pressedAt = Date.now();
+        timer = window.setTimeout(() => {
+          timer = undefined;
+          // Skip if the row was re-rendered away, or the list is still scrolling.
+          if (!el.isConnected || this.lastScroll > pressedAt - 300) return;
+          armed = true;
+          el.addClass("is-pressing");
+        }, 500);
+      },
+      { passive: true },
+    );
+    el.addEventListener(
+      "touchmove",
+      (ev) => {
+        const t = ev.touches[0];
+        if (t && Math.hypot(t.clientX - startX, t.clientY - startY) > 10) cancel();
+      },
+      { passive: true },
+    );
+    el.addEventListener("touchend", (ev) => {
+      lastTouch = Date.now();
+      if (armed && el.isConnected) {
+        ev.preventDefault(); // swallow the click that would follow the long-press
+        cancel();
+        fire({ x: startX, y: startY });
+      } else {
+        cancel();
+      }
+    });
+    el.addEventListener("touchcancel", cancel);
   }
 
-  private renderFooter(): void {
-    const loaded = this.books.find((b) => b.root === this.currentRoot);
+  private openBookMenu(pos: Pos): void {
+    const loaded = this.writable();
     if (!loaded) return;
-    const foot = this.bodyEl.createDiv({ cls: "syllabus-footer" });
-    const btn = (label: string, onClick: () => void) => {
-      const b = foot.createEl("button", { text: label, cls: "syllabus-footer-btn" });
-      b.addEventListener("click", onClick);
-    };
-    btn("+ Entry", () => void this.addAtEnd(loaded, "entry"));
-    btn("+ Part", () => void this.addAtEnd(loaded, "part"));
+    const menu = new Menu();
+    menu.addItem((i) =>
+      i.setTitle("Add entry at end…").setIcon("plus").onClick(() => void this.addAtEnd(loaded, "entry")),
+    );
+    menu.addItem((i) =>
+      i.setTitle("Add part at end…").setIcon("heading").onClick(() => void this.addAtEnd(loaded, "part")),
+    );
+    menu.showAtPosition(pos);
   }
 
   private writable(): LoadedBook | null {
@@ -543,7 +614,7 @@ export class SyllabusView extends ItemView {
     this.refreshSoon();
   }
 
-  private async openEntryMenu(row: Extract<Row, { kind: "entry" }>, ev: MouseEvent): Promise<void> {
+  private async openEntryMenu(row: Extract<Row, { kind: "entry" }>, pos: Pos): Promise<void> {
     const loaded = this.writable();
     if (!loaded) return;
     const { manifest, root } = loaded;
@@ -568,7 +639,7 @@ export class SyllabusView extends ItemView {
     add("Indent", "indent", !!indent(text, line), () => run((t) => indent(t, line)));
     add("Outdent", "outdent", !!outdent(text, line), () => run((t) => outdent(t, line)));
     menu.addSeparator();
-    add("Add child…", "corner-down-right", true, () => {
+    add("Add child entry…", "corner-down-right", true, () => {
       void promptText(this.app, `New entry under "${row.title}"`, "Title").then((v) => {
         if (v) run((t) => addEntry(t, v, line, "child"));
       });
@@ -607,12 +678,12 @@ export class SyllabusView extends ItemView {
     });
     menu.addSeparator();
     add("Remove from syllabus", "trash", true, () => run((t) => removeEntry(t, line)), true);
-    menu.showAtMouseEvent(ev);
+    menu.showAtPosition(pos);
   }
 
   private async openStructuralMenu(
     row: Extract<Row, { kind: "part" | "separator" }>,
-    ev: MouseEvent,
+    pos: Pos,
   ): Promise<void> {
     const loaded = this.writable();
     if (!loaded) return;
@@ -665,14 +736,15 @@ export class SyllabusView extends ItemView {
         .setWarning(true)
         .onClick(() => run((t) => removeStructural(t, line))),
     );
-    menu.showAtMouseEvent(ev);
+    menu.showAtPosition(pos);
   }
 
-  private async openUnsortedMenu(file: TFile, ev: MouseEvent): Promise<void> {
+  private async openUnsortedMenu(file: TFile, pos: Pos): Promise<void> {
     const loaded = this.writable();
     if (!loaded) return;
     const { manifest, book } = loaded;
     const text = await this.app.vault.read(manifest);
+    const title = pageTitle(this.app, file); // the entry shows the page's title, not its file name
     const menu = new Menu();
     menu.addItem((i) =>
       i
@@ -684,14 +756,14 @@ export class SyllabusView extends ItemView {
             const expect =
               target.line === null ? null : { type: target.type!, title: target.title, raw: target.raw };
             await applyEdit(this.app, manifest, target.line, expect, (t) =>
-              placeEntry(t, linkTo(this.app, file, manifest), file.basename, target.line, "last"),
+              placeEntry(t, linkTo(this.app, file, manifest, title), title, target.line, "last"),
             );
             this.refreshSoon();
           });
         }),
     );
     menu.addItem((i) => i.setTitle("Open").setIcon("file-text").onClick(() => void this.openFile(file)));
-    menu.showAtMouseEvent(ev);
+    menu.showAtPosition(pos);
   }
 
   private toggle(key: string): void {

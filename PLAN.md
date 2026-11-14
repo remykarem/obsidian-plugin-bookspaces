@@ -99,3 +99,4 @@ None of these reads a `SUMMARY.md` or draws separators, part titles, or greyed-o
 - Try Joplin's nesting and the completed to-do idea for stubs on one existing book.
 - BookStack's "Not SaaS" tick is a judgment call (it is self-host only).
 - Verify the cells marked unverified for the shortlist.
+- Refactor for smaller modules and functions: see [TODO.md](./TODO.md).

@@ -91,3 +91,15 @@ export function bookPages(app: App, root: string, allRoots: string[], exclude: s
     return !folders.some((seg) => exclude.includes(seg));
   });
 }
+
+/**
+ * A page's display title: the `title` property if it has one, else its first level-1 heading,
+ * else the file name. Used wherever a page is shown by name instead of by its slug-like file name.
+ */
+export function pageTitle(app: App, file: TFile): string {
+  const cache = app.metadataCache.getFileCache(file);
+  const fromProperty = cache?.frontmatter?.title;
+  if (typeof fromProperty === "string" && fromProperty.trim()) return fromProperty.trim();
+  const heading = cache?.headings?.find((h) => h.level === 1)?.heading;
+  return heading?.trim() || file.basename;
+}

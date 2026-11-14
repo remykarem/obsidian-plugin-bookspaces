@@ -156,7 +156,7 @@ A left-sidebar view showing one book: book switcher and title, a filter box, the
 
 **Filter box.** It has a clear button. Enter closes the keyboard on a phone, and Escape clears it.
 
-**Edit mode** (pencil in the header) is the normal way to arrange the nav:
+**Editing** is how the nav is normally arranged. Right-click (desktop) or long-press (touch) a row, or empty space, to open a menu:
 
 | Action | How |
 |---|---|
@@ -168,9 +168,9 @@ A left-sidebar view showing one book: book switcher and title, a filter box, the
 | Remove entry | Removes it from the manifest; never deletes the page |
 | Place an Unsorted page | Drag, or "Place under…" |
 
-**Status of edit mode (M3).** Built: the pencil toggle, a `⋯` menu on every entry, part, separator and Unsorted page (move, indent, add, create page, link, make stub, insert, remove, place), and "+ Entry" / "+ Part" at the bottom. Writes are atomic and refuse to apply if the file changed since the panel was drawn. Not built yet: drag and drop, and creating the page for a *missing* link (only plain-text stubs can create a page). The command "Create SYLLABUS.md in this note's folder" starts a new book.
+**Status of editing (M3).** There is no separate edit mode. Right-click (desktop) or long-press (touch) on an entry, part, separator, Unsorted page or empty space opens the menu: move, indent, add, create page, link, make stub, insert, remove, place, and "Add entry/part at end" (also in the gear menu). Writes are atomic and refuse to apply if the file changed since the panel was drawn. Not built yet: drag and drop, and creating the page for a *missing* link (only plain-text stubs can create a page). The command "Create SYLLABUS.md in this note's folder" starts a new book.
 
-**Mobile.** The panel lives in the mobile sidebar drawer, with rows at least 44 px tall. The plugin is not desktop-only and uses no Node or Electron APIs. Edit mode must work entirely by touch.
+**Mobile.** The panel lives in the mobile sidebar drawer, with rows at least 44 px tall. The plugin is not desktop-only and uses no Node or Electron APIs. A 500 ms long-press (cancelled if the finger moves or the list is scrolling) highlights the row, and the menu opens when the finger lifts, so the release can't dismiss it. iOS text selection and callouts are disabled on rows and the empty area so they do not compete.
 
 ## 7. Backward compatibility (uninstall-safe)
 
@@ -183,14 +183,14 @@ Rule: **the plugin is only a view and an editor. Everything that matters is in p
 - **Migrating my existing books** is a one-off job outside the plugin, since the formats are close: rename `SUMMARY.md` to `SYLLABUS.md`, turn `[Title]()` into `- Title`, drop the `# Summary` line, and add `syllabusVersion: 1` and a `syllabusTitle` to the frontmatter. A small script can do this for all 20 books. Duplicates and orphan pages are only reported.
 - **mdBook.** The plugin doesn't read or write `SUMMARY.md`, so building with mdBook is not supported by it. Keeping an old `SUMMARY.md` next to `SYLLABUS.md` is fine, but it won't be kept up to date.
 
-**Lost when the plugin is removed:** the panel, greying for missing or empty pages, the Unsorted group, and edit mode. Nothing else.
+**Lost when the plugin is removed:** the panel, greying for missing or empty pages, the Unsorted group, and the editing menus. Nothing else.
 
 ## 8. Architecture
 
 - **Parser** (pure TypeScript, unit-tested): `parseSyllabus`.
 - **Model:** `Book { root, options, nodes[] }`; `Node` is `Part | Separator | Entry { title, target | null, children[], line }`.
 - **Index:** finds books by scanning for `SYLLABUS.md`; maps files to entries; finds unreferenced pages (Unsorted); rebuilt on file and manifest changes.
-- **View:** an Obsidian `ItemView` for the tree and edit mode.
+- **View:** an Obsidian `ItemView` for the tree and the editing menus.
 - **Edits:** tree operations that produce minimal line patches.
 - **Target:** parse and render 200 entries in under 100 ms on a mid-range phone.
 
@@ -218,7 +218,7 @@ Rule: **the plugin is only a view and an editor. Everything that matters is in p
 | M0 | Parser, with fixtures from cybersecurity-book and number-theory-book (converted by the one-off script) | All section 2 edge cases pass |
 | M1 | Read-only panel on desktop (stubs, highlight, switcher, Unsorted) | Converted cybersecurity-book looks like its mdBook sidebar |
 | M2 | Mobile drawer | Usable on my phone, offline |
-| M3 | Edit mode | I can restructure a book from my phone |
+| M3 | Editing menus | I can restructure a book from my phone |
 | M4 | Drag and drop | Optional |
 
 ## 12. Acceptance test (M0 to M3)

@@ -5,7 +5,7 @@ import type { EditResult } from "./edits";
 import { linkEntry } from "./edits";
 import { planNewPage } from "./newPage";
 import { parseSyllabus, walkEntries, type Book, type Entry } from "./parser";
-import { makeResolver } from "./vaultIndex";
+import { makeResolver, pageTitle } from "./vaultIndex";
 
 // ------------------------------------------------------------------ guarded write
 
@@ -129,7 +129,9 @@ class FilePicker extends FuzzySuggestModal<TFile> {
     return this.files;
   }
   getItemText(f: TFile): string {
-    return f.path;
+    // Search by title as well as by path; show both so similar titles can be told apart.
+    const title = pageTitle(this.app, f);
+    return title === f.basename ? f.path : `${title}  (${f.path})`;
   }
   onChooseItem(f: TFile): void {
     this.chosen = true;
