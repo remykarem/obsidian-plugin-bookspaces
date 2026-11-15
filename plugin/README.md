@@ -55,6 +55,8 @@ npm run dev         # rebuilds main.js on change
 
 Start a book from any folder: right-click it (long-press on mobile) and choose **Make this a Syllabus book**, or run **Create SYLLABUS.md in this note's folder**. Pick *From the folder structure*, *From SUMMARY.md* (mdBook; offered when the folder has one) or *Start empty*. Nothing existing is modified. The one-off script `../scripts/summary_to_syllabus.py` still works for batch conversion.
 
-**Moving parts:** a `# Part` heading moves with everything up to the next part. Drag it (desktop) onto another part heading (lands before it) or empty space (the end), or use "Move up" / "Move down" in its menu.
+**Moving parts:** a `# Part` heading moves with its own entries, up to the first `---` or the next part (separators and the entries after them stay put). Drag it (desktop) onto another part heading (lands before it) or empty space (the end), or use "Move up" / "Move down" in its menu.
+
+**What a part contains:** its entries up to the first `---` or the next `# Part`. Entries after a `---` with no new part are top-level: collapsing the part above never hides them, and numbering counts them as chapters. Delete the `---` to put them back in the part.
 
 **Moving separators:** a `---` row moves alone, by dragging it (desktop) onto a top-level entry or part heading, or with "Move up" / "Move down" in its menu.

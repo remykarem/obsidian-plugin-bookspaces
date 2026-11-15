@@ -14,15 +14,14 @@ export function entryBlockLines(text: string, line: number): Set<number> | null 
   return out;
 }
 
-/** The last top-level entry under a part heading (before the next part), or null if it has none. */
+/** The last top-level entry in a part's scope (before the first separator or next part), or null if it has none. */
 export function lastEntryOfPart(text: string, partLine: number): Entry | null {
   const { nodes } = parseSyllabus(text);
   const start = nodes.findIndex((n) => n.type === "part" && n.line === partLine);
   if (start < 0) return null;
   let last: Entry | null = null;
-  for (let i = start + 1; i < nodes.length && nodes[i].type !== "part"; i++) {
-    const n = nodes[i];
-    if (n.type === "entry") last = n;
+  for (let i = start + 1; i < nodes.length && nodes[i].type === "entry"; i++) {
+    last = nodes[i] as Entry;
   }
   return last;
 }

@@ -83,8 +83,9 @@ export function buildEntry(
 }
 
 /**
- * Numbering: items before the first part are 1, 2, ...; each part takes the next number
- * (a part is a chapter itself); entries under a part are N.1, N.2, ...; children N.1.1.
+ * Numbering: one running chapter counter. Every top-level entry outside any part's scope (before
+ * the first part, or after a separator) is the next number; each part takes the next number
+ * (a part is a chapter itself); entries in a part's scope are N.1, N.2, ...; children N.1.1.
  */
 export function buildItems(ctx: BuildCtx): { items: Item[]; partNumbers: Map<number, string> } {
   let unit = 0;
@@ -98,6 +99,10 @@ export function buildItems(ctx: BuildCtx): { items: Item[]; partNumbers: Map<num
       partNo = String(unit);
       inPart = 0;
       partNumbers.set(node.line, partNo);
+      return { node };
+    }
+    if (node.type === "separator") {
+      partNo = null; // a separator ends the part's scope
       return { node };
     }
     if (node.type !== "entry") return { node };

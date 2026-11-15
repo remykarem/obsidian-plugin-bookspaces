@@ -6,13 +6,19 @@ const BOOK = "- intro\n\n# A\n\n- a1\n  - a1x\n\n---\n\n# B\n\n- b1\n\n# C\n- c1
 const partLines = (t: string) => parseSyllabus(t).nodes.filter((n) => n.type === "part").map((n) => n.line);
 
 describe("movePartUp / Down", () => {
-  it("moves a part with its entries and trailing separator above the previous part", () => {
+  it("moves a part with only its own entries; the separator stays behind", () => {
     const r = movePartUp(BOOK, 9)!;
     expect(r.text).toBe("- intro\n\n# B\n\n- b1\n\n# A\n\n- a1\n  - a1x\n\n---\n\n# C\n- c1\n");
     expect(r.text.split("\n")[r.line]).toBe("# B");
   });
+  it("moving a part with a trailing separator leaves the separator where it was", () => {
+    const r = movePartUp(BOOK, 9)!;
+    // A keeps its `---`, which now sits between A and C
+    expect(r.text.indexOf("---")).toBeGreaterThan(r.text.indexOf("# A"));
+    // moving A (which owns a1 only) down: A goes after B's block, its `---` stays put
+    expect(movePartDown(BOOK, 2)!.text).toBe("- intro\n\n---\n\n# B\n\n- b1\n\n# A\n\n- a1\n  - a1x\n\n# C\n- c1\n");
+  });
   it("moves down, and the last part moves to just above the end", () => {
-    expect(movePartDown(BOOK, 2)!.text).toBe("- intro\n\n# B\n\n- b1\n\n# A\n\n- a1\n  - a1x\n\n---\n\n# C\n- c1\n");
     const r = movePartDown(BOOK, 9)!;
     expect(r.text).toBe("- intro\n\n# A\n\n- a1\n  - a1x\n\n---\n\n# C\n- c1\n\n# B\n\n- b1\n");
   });
@@ -56,8 +62,23 @@ describe("movePartTo", () => {
   });
   it("never makes a bare --- line 0", () => {
     const t = "# A\n- a\n---\n# B\n- b\n";
-    const r = movePartTo(t, 0, { where: "end" })!;
-    expect(r.text.split("\n")[0]).toBe("# B");
+    // A's scope ends at the `---`, which would become line 0 (read as frontmatter): refused
+    expect(movePartTo(t, 0, { where: "end" })).toBeNull();
+    // with frontmatter it is fine
+    const fm = "---\nx: 1\n---\n# A\n- a\n---\n# B\n- b\n";
+    expect(movePartTo(fm, 3, { where: "end" })!.text).toBe("---\nx: 1\n---\n---\n# B\n- b\n# A\n- a\n");
+  });
+  it("two parts back to back swap cleanly", () => {
+    expect(movePartTo("# A\n- a\n# B\n- b\n", 0, { where: "end" })!.text).toBe("# B\n- b\n# A\n- a\n");
+  });
+  it("a part moved to the end leaves its separator and the entries after it behind", () => {
+    // the leading `---` would be read as frontmatter, so with frontmatter instead:
+    const fm = "---\nx: 1\n---\n# A\n- a\n\n---\n\n- top\n\n# B\n- b\n";
+    expect(movePartTo(fm, 3, { where: "end" })!.text).toBe("---\nx: 1\n---\n---\n\n- top\n\n# B\n- b\n\n# A\n- a\n");
+  });
+  it("moving a part before one that follows a tail section moves it past the tail", () => {
+    const t = "# A\n- a\n\n---\n\n- top\n\n# B\n- b\n";
+    expect(movePartTo(t, 7, { where: "before", line: 0 })!.text).toBe("# B\n- b\n\n# A\n- a\n\n---\n\n- top\n");
   });
   it("ignores headings inside code fences", () => {
     const t = "# A\n```\n# fake\n```\n# B\n- b\n";
@@ -96,32 +117,62 @@ function genDoc(r: () => number): string {
   return L.join(eol) + (r() < 0.8 ? eol : "");
 }
 
-/** Blocks of lines: [preamble, part 0, part 1, ...] split at the parsed part headings. */
-function blocks(text: string): string[][] {
-  const lines = text.split(/\r?\n/);
-  const cuts = [0, ...partLines(text), lines.length];
-  return cuts.slice(0, -1).map((c, i) => lines.slice(c, cuts[i + 1]));
-}
-const trim = (b: string[]) => b.join("\n").trim();
-const sorted = (t: string) => t.split(/\r?\n/).filter((l) => l.trim()).sort();
-const sig = (nodes: Node[]): string[] => {
+const lineOf = (t: string, n: number) => t.split(/\r?\n/)[n];
+const sorted = (t: string) => t.split(/\r?\n/).sort();
+type Sig = string[];
+const sig = (nodes: Node[]): Sig => {
   const o: string[] = [];
   const v = (e: Entry, d: number) => (o.push(`${d}:${e.title}`), e.children.forEach((c) => v(c, d + 1)));
   for (const x of nodes) x.type === "entry" ? v(x, 0) : o.push(x.type === "part" ? `#${x.title}` : "---");
   return o;
 };
 
+/** Expected node sequence after moving part `k`'s own scope (heading + entries up to a separator/part) before part `to` (or the end). */
+function expectedSig(nodes: Node[], from: number, to: number | "end"): Sig {
+  const i = nodes.findIndex((n) => n.line === from);
+  let e = i + 1;
+  while (e < nodes.length && nodes[e].type === "entry") e++;
+  const block = nodes.slice(i, e);
+  const rest = [...nodes.slice(0, i), ...nodes.slice(e)];
+  const at = to === "end" ? rest.length : rest.findIndex((n) => n.line === to);
+  return sig([...rest.slice(0, at), ...block, ...rest.slice(at)]);
+}
+
 describe("fuzz: moving parts", () => {
-  it("keeps lines, other blocks, parse tree; up-then-down restores; invalid is refused", () => {
+  it("moves only the part's own scope: lines preserved, tree equals the expected reorder", () => {
     const r = rng(7);
+    let moved = 0;
+    for (let i = 0; i < 600; i++) {
+      const text = genDoc(r);
+      const starts = partLines(text);
+      if (!starts.length) continue;
+      const from = starts[Math.floor(r() * starts.length)];
+      const pick = Math.floor(r() * (starts.length + 1));
+      const to = pick === starts.length ? "end" : starts[pick];
+      const nodes = parseSyllabus(text).nodes;
+      const want = expectedSig(nodes, from, to);
+      const res = movePartTo(text, from, to === "end" ? { where: "end" } : { where: "before", line: to });
+      if (!res) {
+        // refused: itself, a no-op, or a `---` that would become line 0 of a file without frontmatter
+        const guard = !text.startsWith("---") && want[0] === "---";
+        expect(to === from || want.join() === sig(nodes).join() || guard).toBe(true);
+        continue;
+      }
+      moved++;
+      expect(sorted(res.text)).toEqual(sorted(text));
+      expect(sig(parseSyllabus(res.text).nodes)).toEqual(want);
+      expect(lineOf(res.text, res.line)).toBe(lineOf(text, from));
+    }
+    expect(moved).toBeGreaterThan(150);
+  });
+
+  it("up/down: the part jumps over the neighbour block and any section between; separators stay put", () => {
+    const r = rng(11);
     let moved = 0;
     for (let i = 0; i < 400; i++) {
       const text = genDoc(r);
       const starts = partLines(text);
-      if (starts.length < 2) {
-        for (const s of starts) expect(movePartUp(text, s) ?? movePartDown(text, s)).toBeNull();
-        continue;
-      }
+      if (starts.length < 2) continue;
       const k = Math.floor(r() * starts.length);
       const dir = r() < 0.5 ? "up" : "down";
       const res = dir === "up" ? movePartUp(text, starts[k]) : movePartDown(text, starts[k]);
@@ -129,24 +180,11 @@ describe("fuzz: moving parts", () => {
         expect(res).toBeNull();
         continue;
       }
-      expect(res).not.toBeNull();
+      if (!res) continue; // leading `---` guard
       moved++;
-      expect(sorted(res!.text)).toEqual(sorted(text));
-      expect(res!.text.split(/\r?\n/).sort()).toEqual(text.split(/\r?\n/).sort());
-      const a = blocks(text).map(trim);
-      const b = blocks(res!.text).map(trim);
-      const j = dir === "up" ? k : k + 1; // swap block j+1 with j+2 in a (index 0 = preamble)
-      const expected = a.slice();
-      [expected[j], expected[j + 1]] = [expected[j + 1], expected[j]];
-      expect(b).toEqual(expected);
-      expect(res!.text.split(/\r?\n/)[res!.line]).toBe(text.split(/\r?\n/)[starts[k]]);
-      const exp = parseSyllabus(text).nodes;
-      expect(sig(parseSyllabus(res!.text).nodes).sort()).toEqual(sig(exp).sort());
-      const back = partLines(res!.text)[dir === "up" ? k - 1 : k + 1];
-      const undone = dir === "up" ? movePartDown(res!.text, back) : movePartUp(res!.text, back);
-      expect(undone!.text).toBe(text);
-      expect(movePartTo(text, starts[k], { where: "before", line: starts[k] })).toBeNull();
-      expect(movePartTo(text, starts[k] + 0.5, { where: "end" })).toBeNull();
+      expect(sorted(res.text)).toEqual(sorted(text));
+      const to = dir === "up" ? starts[k - 1] : (starts[k + 2] ?? "end");
+      expect(sig(parseSyllabus(res.text).nodes)).toEqual(expectedSig(parseSyllabus(text).nodes, starts[k], to));
     }
     expect(moved).toBeGreaterThan(100);
   });

@@ -27,7 +27,8 @@ export function removeEntry(text: string, line: number): EditResult | null {
 
 /**
  * Delete a top-level separator (`---`) or part heading line. Entries are never touched: after
- * removing a part, its entries simply belong to the previous part. If the removal would leave
+ * removing a part or a separator, the entries that followed it simply join whatever now precedes
+ * them (the previous part, if no separator lies between). If the removal would leave
  * two blank lines in a row, one of them is dropped too.
  */
 export function removeStructural(text: string, line: number): EditResult | null {

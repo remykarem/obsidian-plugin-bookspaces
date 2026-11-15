@@ -1,7 +1,8 @@
 // Turns built items into rows: collapsed state (mode XOR flip), entry rows, part groups. Pure
 // apart from the documented `state.toggled` update when `state.reveal` is set.
 
-import type { Book, Node, Separator } from "./parser";
+import { partScopeEnd } from "./partScope";
+import type { Book, Separator } from "./parser";
 import type { Built, Item } from "./modelBuild";
 import type { Row, ViewState } from "./modelTypes";
 
@@ -70,15 +71,7 @@ function emitItem(ctx: EmitCtx, it: Item): void {
   else if (it.node.type === "separator" && !ctx.filter) pushSeparator(ctx, it.node);
 }
 
-/** The separators at the very end of a part's group, i.e. the ones sitting just before the next part. */
-function trailingSeparators(group: { node: Node }[]): Separator[] {
-  const out: Separator[] = [];
-  for (let k = group.length - 1; k >= 0 && group[k].node.type === "separator"; k--) {
-    out.unshift(group[k].node as Separator);
-  }
-  return out;
-}
-
+/** A part and the entries it owns; they are all hidden when it is collapsed. */
 function emitPart(ctx: EmitCtx, part: Item, group: Item[], partCount: number): void {
   if (part.node.type !== "part") return;
   if (ctx.filter && !group.some((g) => g.built?.subtreeMatches)) return;
@@ -87,29 +80,24 @@ function emitPart(ctx: EmitCtx, part: Item, group: Item[], partCount: number): v
   const collapsed = nodeCollapsed(ctx, key, shouldReveal(ctx, group.some((g) => g.built?.containsActive)));
   const number = ctx.book.options.numbered ? (ctx.partNumbers.get(line) ?? null) : null;
   ctx.rows.push({ kind: "part", key, title, number, collapsed, line });
-  if (!collapsed) {
-    for (const g of group) emitItem(ctx, g);
-    return;
-  }
-  // Collapsing a part hides its entries, but the separator that follows it stays,
-  // so collapsed parts keep the grouping they have when open.
-  for (const sep of trailingSeparators(group)) pushSeparator(ctx, sep);
+  if (!collapsed) for (const g of group) emitItem(ctx, g);
 }
 
-/** Group: a part owns everything until the next part. */
+/**
+ * A part owns its entries up to the first separator or the next part. Everything else (items
+ * before the first part, separators, entries after a separator) is emitted as is, so collapsing
+ * a part never hides a separator or a top-level entry.
+ */
 export function emitItems(ctx: EmitCtx, items: Item[]): void {
-  let i = 0;
+  const nodes = items.map((it) => it.node);
   let partCount = 0;
-  while (i < items.length) {
+  for (let i = 0; i < items.length; ) {
     if (items[i].node.type !== "part") {
-      emitItem(ctx, items[i]);
-      i += 1;
+      emitItem(ctx, items[i++]);
       continue;
     }
-    let j = i + 1;
-    while (j < items.length && items[j].node.type !== "part") j++;
-    emitPart(ctx, items[i], items.slice(i + 1, j), partCount);
-    partCount += 1;
+    const j = partScopeEnd(nodes, i);
+    emitPart(ctx, items[i], items.slice(i + 1, j), partCount++);
     i = j;
   }
 }

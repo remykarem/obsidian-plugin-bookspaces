@@ -169,37 +169,85 @@ describe("syllabusCollapsible: false (static list)", () => {
   });
 });
 
-describe("collapsed parts keep the separator that follows them", () => {
+describe("a part's scope ends at the first separator or the next part", () => {
   const src = "---\nsyllabusCollapsible: true\n---\n# A\n- [[a]]\n---\n# B\n- [[b]]\n- Later\n---\n- [[a]]\n---\n# C\n- [[b]]\n";
   const partKey = (rows: ReturnType<typeof buildRows>, title: string) =>
     (rows.find((r) => r.kind === "part" && r.title === title) as any).key;
 
-  it("shows the separator after a collapsed part, and hides interior ones", () => {
+  it("collapsing a part hides only its own entries; separators and later entries stay", () => {
     const book = parseSyllabus(src);
     const open = buildRows(book, resolver, state());
     expect(titles(open)).toEqual(["# A", "a", "---", "# B", "b", "Later", "---", "a", "---", "# C", "b"]);
-    const keyA = partKey(open, "A");
-    const keyB = partKey(open, "B");
-    // Collapse A: its trailing separator stays.
-    expect(titles(buildRows(book, resolver, state({ toggled: new Set([keyA]) })))).toEqual([
+    expect(titles(buildRows(book, resolver, state({ toggled: new Set([partKey(open, "A")]) })))).toEqual([
       "# A", "---", "# B", "b", "Later", "---", "a", "---", "# C", "b",
     ]);
-    // Collapse B: the separator inside its group, between "Later" and "a", is interior (an entry
-    // follows it) so it goes, but the one right before C stays.
-    expect(titles(buildRows(book, resolver, state({ toggled: new Set([keyB]) })))).toEqual([
-      "# A", "a", "---", "# B", "---", "# C", "b",
+    // B owns b and Later only: the entry after the second `---` is not hidden
+    expect(titles(buildRows(book, resolver, state({ toggled: new Set([partKey(open, "B")]) })))).toEqual([
+      "# A", "a", "---", "# B", "---", "a", "---", "# C", "b",
     ]);
   });
 
-  it("collapsing everything leaves parts with a separator between each", () => {
+  it("collapsing every part leaves separators and post-separator entries", () => {
     const book = parseSyllabus(src);
     const open = buildRows(book, resolver, state());
     const all = new Set(["A", "B", "C"].map((t) => partKey(open, t)));
-    expect(titles(buildRows(book, resolver, state({ toggled: all })))).toEqual(["# A", "---", "# B", "---", "# C"]);
+    expect(titles(buildRows(book, resolver, state({ toggled: all })))).toEqual(["# A", "---", "# B", "---", "a", "---", "# C"]);
+  });
+
+  it("a part with no separator still owns everything up to the next part", () => {
+    const book = parseSyllabus("---\nsyllabusCollapsible: true\n---\n# A\n- [[a]]\n- [[b]]\n# B\n- Later\n");
+    const open = buildRows(book, resolver, state());
+    expect(titles(buildRows(book, resolver, state({ toggled: new Set([partKey(open, "A")]) })))).toEqual(["# A", "# B", "Later"]);
+  });
+
+  it("two parts back to back: collapsing the first hides nothing of the second", () => {
+    const book = parseSyllabus("---\nsyllabusCollapsible: true\n---\n# A\n# B\n- [[b]]\n");
+    const open = buildRows(book, resolver, state());
+    expect(titles(buildRows(book, resolver, state({ toggled: new Set([partKey(open, "A")]) })))).toEqual(["# A", "# B", "b"]);
+  });
+
+  it("separator then no part: later entries render at depth 0 and survive a collapsed part", () => {
+    const book = parseSyllabus("---\nsyllabusCollapsible: true\n---\n# A\n- [[a]]\n---\n- [[b]]\n  - Kid\n");
+    const open = buildRows(book, resolver, state());
+    const rows = buildRows(book, resolver, state({ mode: "collapsed" }));
+    expect(titles(rows)).toEqual(["# A", "---", "b"]);
+    expect(titles(open)).toEqual(["# A", "a", "---", "b", "  Kid"]);
+    expect(open.filter((r) => r.kind === "entry" && r.title === "b").map((r: any) => r.depth)).toEqual([0]);
   });
 
   it("separators stay hidden while filtering, as before", () => {
     expect(titles(buildRows(parseSyllabus(src), resolver, state({ filter: "later" })))).toEqual(["# B", "Later"]);
+  });
+
+  it("reveal opens the part only for an active page inside its scope", () => {
+    const book = parseSyllabus(src);
+    const rows = buildRows(book, resolver, state({ mode: "collapsed", reveal: true, activePath: "b.md" }));
+    // b.md is in B's scope and also after C: both open; the entry after the 2nd `---` (a.md) is top-level
+    expect(titles(rows)).toContain("Later");
+    const rows2 = buildRows(book, resolver, state({ mode: "collapsed", reveal: true, activePath: "a.md" }));
+    expect(titles(rows2)).toContain("a");
+    expect(titles(rows2)).not.toContain("Later");
+  });
+});
+
+describe("numbering with a running counter (syllabusNumbered)", () => {
+  const num = (text: string) =>
+    (buildRows(parseSyllabus("---\nsyllabusNumbered: true\n---\n" + text), resolver, state()) as any[])
+      .filter((r) => r.kind !== "separator")
+      .map((r) => `${r.number} ${r.title}`);
+
+  it("preamble, parts and post-separator entries share one counter", () => {
+    expect(num("- [[a]]\n- [[b]]\n# P\n- p1\n  - p1k\n- p2\n---\n- x\n- y\n# Q\n- q1\n---\n- z\n")).toEqual([
+      "1 a", "2 b", "3 P", "3.1 p1", "3.1.1 p1k", "3.2 p2", "4 x", "5 y", "6 Q", "6.1 q1", "7 z",
+    ]);
+  });
+
+  it("a separator before the first part changes nothing, and entries after a separator in a part-less book count on", () => {
+    expect(num("- a1\n---\n- a2\n")).toEqual(["1 a1", "2 a2"]);
+  });
+
+  it("a part directly after a separator takes the next number and starts its own entries", () => {
+    expect(num("# P\n- p1\n---\n# Q\n- q1\n")).toEqual(["1 P", "1.1 p1", "2 Q", "2.1 q1"]);
   });
 });
 

@@ -79,6 +79,7 @@ function locate(
   };
   for (const n of nodes) {
     if (n.type === "part") part = n.title;
+    else if (n.type === "separator") part = null; // a separator ends the part's scope
     else if (n.type === "entry") {
       const r = find(n, []);
       if (r) return { ...r, part };
