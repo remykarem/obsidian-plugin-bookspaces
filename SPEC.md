@@ -140,16 +140,16 @@ Frontmatter overrides defaults. Every option is prefixed `syllabus` so it can't 
 | `syllabusExclude` | folder names | none |
 | `syllabusNewPages` | `parent` / `root` / `ask` | `parent` |
 
-Stub kinds: `draft` is a plain `- Title`; `missing` is a link to a nonexistent file; `empty` is a file with nothing beyond its title.
+Stub kinds: `draft` is a plain `- Title`; `missing` is a link to a nonexistent file; `empty` is a file with no content (a new page starts this way) or only a heading.
 
 **`syllabusNewPages`** decides where a page created from a stub is saved. It never moves existing files, and moving entries in the nav never moves files.
-- `parent`: in the folder of the nearest ancestor entry that has a page. If none does, in a folder named after the nearest part (`# Principles` gives `principles/`). If the entry is before the first part, in the book root.
+- `parent`: in the folder of the nearest ancestor entry that has a page. If none does, in a folder named after the nearest part (`# Principles` gives `Principles/`). If the entry is before the first part, in the book root.
 - `root`: always in the book root (flat).
 - `ask`: show a folder picker each time.
 
 **`syllabusVersion`** is the version of the file format (currently `1`). A missing value means `1`. The plugin writes it the first time it edits the file. If the number is higher than the plugin supports, the plugin shows the book read-only with a warning and doesn't write. If it is lower, the plugin migrates the file on the next edit. Without the plugin it is just an ignored property.
 
-New folders are created as needed. File names are the slugified title (lowercase, spaces to `-`, punctuation dropped).
+New folders are created as needed. **One title.** A new page has a single title, its file name, and the file starts **empty** (no `# Title` line). The name is the entry's title as typed (`sanitiseFileName`): whitespace collapsed, case kept, and characters that file systems or wikilinks can't take dropped (`\ / : * ? " < > |`, `# ^ [ ]`, control characters), no leading or trailing dots or spaces, at most 100 bytes (cut on a character boundary), `Untitled` if nothing is left. A Windows reserved name (CON, PRN, AUX, NUL, COM1-9, LPT1-9, with or without an extension) gets a trailing `_` (`CON_`). Part folders use the same rule on the part title. If the name is taken (in any letter case) a space and a number is added: `Title 2.md`, `Title 3.md`. The nav title then comes from `pageTitle` (property, else first `# ` heading, else the file name), so it reads the name until the user adds a heading. A bare `[[Title]]` link is therefore exact; a Markdown link uses the title as text and an encoded path (`%20` for spaces). A missing link keeps the file name its link gives, and the file is also created empty.
 
 ## 6. The panel
 

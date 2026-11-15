@@ -18,9 +18,9 @@ describe("pageCreation helpers", () => {
     expect(join("x", "a.md")).toBe("x/a.md");
   });
   it("picks the first free name, case-insensitively when the predicate is", () => {
-    const taken = new Set(["x/a.md", "x/a-2.md"]);
+    const taken = new Set(["x/a.md", "x/a 2.md"]);
     const isTaken = (p: string) => taken.has(p.toLowerCase());
-    expect(firstFreeName(isTaken, "x", "A.md")).toBe("A-3.md");
+    expect(firstFreeName(isTaken, "x", "A.md")).toBe("A 3.md");
     expect(firstFreeName(isTaken, "y", "a.md")).toBe("a.md");
   });
   it("checks root containment", () => {

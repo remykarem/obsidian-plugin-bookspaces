@@ -96,7 +96,7 @@ describe("planNewPage with a fixed file name", () => {
   });
   it("falls back to the part folder, or the root in root mode", () => {
     const r = () => null;
-    expect(planNewPage({ ...base, line: 1, fixedFileName: "Parent.md", resolvedPath: r })?.path).toBe("Book/part-one/Parent.md");
+    expect(planNewPage({ ...base, line: 1, fixedFileName: "Parent.md", resolvedPath: r })?.path).toBe("Book/Part One/Parent.md");
     expect(planNewPage({ ...base, mode: "root", line: 1, fixedFileName: "Parent.md", resolvedPath: r })?.path).toBe("Book/Parent.md");
   });
   it("still refuses linked entries without the option", () => {

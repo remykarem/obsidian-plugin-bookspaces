@@ -15,11 +15,11 @@ export type StubEntry = { line: number; title: string };
 
 export const join = (folder: string, name: string) => (folder ? `${folder}/${name}` : name);
 
-/** `name.md`, or `name-2.md`, `name-3.md`... whichever `isTaken` (given a full path) says is free. */
+/** `name.md`, or `name 2.md`, `name 3.md`... whichever `isTaken` (given a full path) says is free. */
 export function firstFreeName(isTaken: (path: string) => boolean, folder: string, fileName: string): string {
   const base = fileName.replace(/\.md$/i, "");
   for (let n = 1; ; n++) {
-    const name = n === 1 ? fileName : `${base}-${n}.md`;
+    const name = n === 1 ? fileName : `${base} ${n}.md`;
     if (!isTaken(join(folder, name))) return name;
   }
 }
@@ -58,7 +58,7 @@ export async function ensureFolder(app: App, folder: string): Promise<string> {
   return actual;
 }
 
-/** `name.md`, or `name-2.md`, `name-3.md`... whichever is free in `folder` (case-insensitively). */
+/** `name.md`, or `name 2.md`, `name 3.md`... whichever is free in `folder` (case-insensitively). */
 function uniqueName(app: App, folder: string, fileName: string): string {
   const index = pathIndex(app);
   return firstFreeName((p) => index.has(p.toLowerCase()), folder, fileName);
@@ -127,17 +127,17 @@ export function planPath(
 }
 
 /** Create the folder and file. Notifies and returns null on failure. */
-async function createFile(app: App, plan: NewPagePlan, title: string): Promise<TFile | null> {
+async function createFile(app: App, plan: NewPagePlan): Promise<TFile | null> {
   try {
     const folder = await ensureFolder(app, plan.folder);
-    return await app.vault.create(join(folder, uniqueName(app, folder, plan.fileName)), `# ${title}\n`);
+    return await app.vault.create(join(folder, uniqueName(app, folder, plan.fileName)), "");
   } catch (e) {
     new Notice(`Couldn't create the page: ${e instanceof Error ? e.message : String(e)}`);
     return null;
   }
 }
 
-/** The page was only just made and holds nothing but its title, so remove it rather than leave an orphan. */
+/** The page was only just made and is empty, so remove it rather than leave an orphan. */
 export async function rollbackPage(app: App, file: TFile): Promise<void> {
   try {
     await app.vault.delete(file);
@@ -175,7 +175,7 @@ export async function createPageForStub(
     return null;
   }
 
-  const file = await createFile(app, plan, entry.title);
+  const file = await createFile(app, plan);
   if (!file) return null;
 
   const link = linkTo(app, file, manifest, entry.title);

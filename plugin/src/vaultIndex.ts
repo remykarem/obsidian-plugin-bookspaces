@@ -52,7 +52,7 @@ function safeDecode(s: string): string {
   }
 }
 
-/** True when a page has no content beyond its title. */
+/** True when a page has no content (an empty file, or only a heading). */
 function isEmptyPage(app: App, file: TFile): boolean {
   if (file.extension !== "md") return false;
   const cache = app.metadataCache.getFileCache(file);
@@ -94,7 +94,7 @@ export function bookPages(app: App, root: string, allRoots: string[], exclude: s
 
 /**
  * A page's display title: the `title` property if it has one, else its first level-1 heading,
- * else the file name. Used wherever a page is shown by name instead of by its slug-like file name.
+ * else the file name. Used wherever a page is shown by name instead of by its file name.
  */
 export function pageTitle(app: App, file: TFile): string {
   const cache = app.metadataCache.getFileCache(file);

@@ -60,7 +60,7 @@ export async function createPageForMissing(app: App, manifest: TFile, root: stri
   try {
     const slash = path.lastIndexOf("/");
     const folder = await ensureFolder(app, slash < 0 ? "" : path.slice(0, slash));
-    file = await app.vault.create(join(folder, path.slice(slash + 1)), `# ${e.title}\n`);
+    file = await app.vault.create(join(folder, path.slice(slash + 1)), "");
   } catch (err) {
     return fail(`Couldn't create the page: ${err instanceof Error ? err.message : String(err)}`);
   }

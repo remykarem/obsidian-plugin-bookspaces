@@ -2,8 +2,8 @@
 // No Obsidian imports, no Node APIs.
 import type { Entry, Node } from "./parser";
 
-/** File systems cap a name at 255 bytes (less on some phones), so slugs stop well short of that. */
-const MAX_SLUG_BYTES = 100;
+/** File systems cap a name at 255 bytes (less on some phones), so names stop well short of that. */
+const MAX_NAME_BYTES = 100;
 
 function truncateBytes(s: string, max: number): string {
   let bytes = 0;
@@ -17,17 +17,22 @@ function truncateBytes(s: string, max: number): string {
   return out;
 }
 
-export function slugify(title: string): string {
-  const s = truncateBytes(
-    title
-      .toLowerCase()
-      .replace(/\s+/g, "-")
-      .replace(/[^\p{L}\p{N}\p{M}-]/gu, "")
-      .replace(/-+/g, "-")
-      .replace(/^-+|-+$/g, ""),
-    MAX_SLUG_BYTES,
-  ).replace(/-+$/g, "");
-  return s || "untitled";
+const FORBIDDEN = /[\\/:*?"<>|#^[\]\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
+const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
+/**
+ * The file (or folder) name for a title: the title as typed, whitespace collapsed, with characters
+ * that file systems or wikilinks can't take dropped (`\ / : * ? " < > |`, `# ^ [ ]`, control chars),
+ * no leading or trailing dots or spaces, at most 100 bytes. A Windows reserved name (CON, PRN, AUX,
+ * NUL, COM1-9, LPT1-9, with or without an extension) gets a trailing `_`. Empty becomes "Untitled".
+ * Idempotent: sanitising the result changes nothing.
+ */
+export function sanitiseFileName(title: string): string {
+  const tidy = (t: string) => t.replace(/\s+/g, " ").replace(/^[ .]+|[ .]+$/g, "");
+  const cleaned = tidy(title.replace(FORBIDDEN, "").replace(/\s+/g, " "));
+  const s = tidy(truncateBytes(cleaned, MAX_NAME_BYTES));
+  if (s === "") return "Untitled";
+  return RESERVED.test(s) ? `${s}_` : s;
 }
 
 export interface NewPageInput {
@@ -38,7 +43,7 @@ export interface NewPageInput {
   folderOverride?: string;
   resolvedPath(entry: Entry): string | null;
   exists(path: string): boolean;
-  /** For a missing link: plan for an entry that has a target, and use this exact file name (no slug, no `-2`). */
+  /** For a missing link: plan for an entry that has a target, and use this exact file name (as is, no ` 2`). */
   fixedFileName?: string;
 }
 export interface NewPagePlan {
@@ -98,15 +103,15 @@ export function planNewPage(input: NewPageInput): NewPagePlan | null {
       const p = input.resolvedPath(hit.ancestors[i]);
       if (p !== null) found = dirname(trimSlashes(p));
     }
-    folder = found ?? (hit.part !== null ? join(root, slugify(hit.part)) : root);
+    folder = found ?? (hit.part !== null ? join(root, sanitiseFileName(hit.part)) : root);
   }
 
   if (input.fixedFileName !== undefined) {
     const fileName = input.fixedFileName;
     return { path: join(folder, fileName), folder, fileName };
   }
-  const slug = slugify(hit.entry.title);
-  let fileName = `${slug}.md`;
-  for (let n = 2; input.exists(join(folder, fileName)); n++) fileName = `${slug}-${n}.md`;
+  const name = sanitiseFileName(hit.entry.title);
+  let fileName = `${name}.md`;
+  for (let n = 2; input.exists(join(folder, fileName)); n++) fileName = `${name} ${n}.md`;
   return { path: join(folder, fileName), folder, fileName };
 }

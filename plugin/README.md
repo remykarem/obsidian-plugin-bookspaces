@@ -37,6 +37,8 @@ This copies `main.js`, `manifest.json` and `styles.css` to `<vault>/.obsidian/pl
 
 ## Titles
 
+A page made from a stub has one title: its file name, exactly as you typed it (only characters that can't be in file names or wikilinks are dropped; a name already taken gets ` 2`, ` 3`). The new file is empty, with no `# Title` line; add a heading or `title` property later if you want a different display title.
+
 A bare `[[Note]]` entry stays bare in `SYLLABUS.md` and the nav shows that page's current title (its `title` property, first heading or file name), updating as you retitle the page. The plugin never writes `[[Note|Alias]]`. "Refresh titles from pages" (gear menu, empty-space menu or the command) makes the pages the source of truth: it turns older aliased wikilinks into bare ones (`[[a/Note#Intro|X]]` becomes `[[a/Note#Intro]]`; links that don't resolve keep their alias) and refreshes `[Title](page.md)` text. It asks before changing anything, and runs by itself right after "Make this a Syllabus book" imports from SUMMARY.md.
 
 ## Node version
