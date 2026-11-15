@@ -110,7 +110,7 @@ describe("format", () => {
     );
     expect(b.options.version).toBe(2);
     expect(b.options.numbered).toBe(true);
-    expect(b.options.expand).toBe(2);
+    expect("expand" in b.options).toBe(false);
     expect(b.options.stubs).toEqual(["draft", "empty"]);
     expect(b.options.exclude).toEqual(["theme", "build"]);
     expect(b.options.newPages).toBe("parent");
@@ -143,7 +143,6 @@ describe("robustness", () => {
 
   it("yaml: trailing comments, numeric titles, BOM", () => {
     const b = parseSyllabus("﻿---\nsyllabusExpand: all # everything\nsyllabusTitle: 2024\n---\n- A\n");
-    expect(b.options.expand).toBe("all");
     expect(b.options.title).toBe("2024");
     expect(b.warnings).toEqual([]);
     expect(all(b)).toHaveLength(1);

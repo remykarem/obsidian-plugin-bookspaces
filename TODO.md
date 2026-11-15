@@ -51,4 +51,4 @@ Behaviour was checked by two independent reviewers against the original at git H
 
 ## Expand all / Collapse all (done 2026-11-14)
 
-Gear menu and empty-space menu, collapsible books only. Per-device (`toggled` set), never touches `SYLLABUS.md`. Logic is `src/toggleAll.ts` (`toggledFor`, reusing the model's `defaultCollapsed` and `partKey`). Not yet checked in a running Obsidian (menu placement, desktop and mobile).
+Gear menu and empty-space menu, collapsible books only. Per-device, never touches `SYLLABUS.md`. `syllabusExpand` was removed (2026-11-14): the device remembers a collapse mode (`expanded`/`collapsed`) per book plus hand-toggled flips (`{mode, keys}`); a node is collapsed iff mode is collapsed XOR flipped. Expand/Collapse all set the mode and clear flips (`setAll` in `view.ts`; `toggleAll.ts` deleted). Old `{expand, keys}` state loads as expanded, no flips. Not yet checked in a running Obsidian (menu placement, desktop and mobile).

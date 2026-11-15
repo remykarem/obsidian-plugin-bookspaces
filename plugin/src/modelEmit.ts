@@ -1,4 +1,4 @@
-// Turns built items into rows: collapsed state, entry rows, part groups. Pure
+// Turns built items into rows: collapsed state (mode XOR flip), entry rows, part groups. Pure
 // apart from the documented `state.toggled` update when `state.reveal` is set.
 
 import type { Book, Node, Separator } from "./parser";
@@ -13,11 +13,6 @@ export interface EmitCtx {
   rows: Row[];
 }
 
-/** Whether an entry at `depth` starts collapsed under `syllabusExpand` (`toggled` flips this). */
-export function defaultCollapsed(expand: "all" | number, depth: number): boolean {
-  return expand !== "all" && depth >= expand - 1;
-}
-
 /** Key of a part; `count` is how many parts precede it in the book. */
 export function partKey(title: string, count: number): string {
   return `part:${title}${count ? `~${count}` : ""}`;
@@ -27,23 +22,20 @@ function shouldReveal(ctx: EmitCtx, containsActive: boolean): boolean {
   return !!ctx.state.reveal && !ctx.filter && ctx.book.options.collapsible && containsActive;
 }
 
-/** Collapsed state of an entry; may add/remove its key in `toggled` to reveal the active page. */
-function entryCollapsed(ctx: EmitCtx, b: Built): boolean {
-  const dflt = defaultCollapsed(ctx.book.options.expand, b.depth);
+/**
+ * Collapsed state of a node: the mode XOR its flip. When revealing, the flip is set so the
+ * node ends up open (this updates `state.toggled`).
+ */
+function nodeCollapsed(ctx: EmitCtx, key: string, reveal: boolean): boolean {
+  const base = ctx.state.mode === "collapsed";
   const { toggled } = ctx.state;
-  if (shouldReveal(ctx, b.containsActive) && b.children.length) {
-    // want collapsed === false, i.e. toggled.has(key) === dflt
-    if (dflt) toggled.add(b.key);
-    else toggled.delete(b.key);
+  if (reveal) {
+    // want collapsed === false, i.e. toggled.has(key) === base
+    if (base) toggled.add(key);
+    else toggled.delete(key);
   }
   if (ctx.filter || !ctx.book.options.collapsible) return false;
-  return dflt !== toggled.has(b.key);
-}
-
-function partCollapsed(ctx: EmitCtx, key: string, group: Item[]): boolean {
-  if (shouldReveal(ctx, group.some((g) => g.built?.containsActive))) ctx.state.toggled.delete(key);
-  if (ctx.filter || !ctx.book.options.collapsible) return false;
-  return ctx.state.toggled.has(key);
+  return base !== toggled.has(key);
 }
 
 function pushSeparator(ctx: EmitCtx, sep: Separator): void {
@@ -52,7 +44,7 @@ function pushSeparator(ctx: EmitCtx, sep: Separator): void {
 
 function emitEntry(ctx: EmitCtx, b: Built): void {
   if (ctx.filter && !b.subtreeMatches) return;
-  const collapsed = entryCollapsed(ctx, b);
+  const collapsed = nodeCollapsed(ctx, b.key, shouldReveal(ctx, b.containsActive) && b.children.length > 0);
   const target = b.entry.target;
   ctx.rows.push({
     kind: "entry",
@@ -91,7 +83,7 @@ function emitPart(ctx: EmitCtx, part: Item, group: Item[], partCount: number): v
   if (ctx.filter && !group.some((g) => g.built?.subtreeMatches)) return;
   const { title, line } = part.node;
   const key = partKey(title, partCount);
-  const collapsed = partCollapsed(ctx, key, group);
+  const collapsed = nodeCollapsed(ctx, key, shouldReveal(ctx, group.some((g) => g.built?.containsActive)));
   const number = ctx.book.options.numbered ? (ctx.partNumbers.get(line) ?? null) : null;
   ctx.rows.push({ kind: "part", key, title, number, collapsed, line });
   if (!collapsed) {

@@ -11,8 +11,13 @@ export interface Resolver {
   resolve(target: Target): Resolved | null;
 }
 
+/** Everything expanded or everything collapsed, before individual flips. */
+export type CollapseMode = "expanded" | "collapsed";
+
 export interface ViewState {
-  /** Keys whose collapsed state is flipped from the default. */
+  /** Collapse mode chosen by "Expand all" / "Collapse all"; the baseline every node starts from. */
+  mode: CollapseMode;
+  /** Keys whose collapsed state is flipped from the mode (hand toggles, reveal). */
   toggled: Set<string>;
   filter: string;
   activePath: string | null;

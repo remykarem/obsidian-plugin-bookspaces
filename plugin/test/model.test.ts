@@ -16,6 +16,7 @@ const resolver: Resolver = {
   },
 };
 const state = (over: Partial<ViewState> = {}): ViewState => ({
+  mode: "expanded",
   toggled: new Set(),
   filter: "",
   activePath: null,
@@ -70,12 +71,19 @@ describe("buildRows", () => {
     expect(titles(partClosed)).toEqual(["a", "---", "# Part One", "# Part Two", "Later"]);
   });
 
-  it("syllabusExpand limits the initial depth", () => {
-    const rows = buildRows(parseSyllabus("---\nsyllabusCollapsible: true\nsyllabusExpand: 1\n---\n" + SRC), resolver, state());
-    expect(titles(rows)).not.toContain("  Draft child");
-    const two = buildRows(parseSyllabus("---\nsyllabusCollapsible: true\nsyllabusExpand: 2\n---\n" + SRC), resolver, state());
-    expect(titles(two)).toContain("  Draft child");
-    expect(titles(two)).not.toContain("    c");
+  it("mode collapsed starts everything closed; a flip then opens one node", () => {
+    const book = parseSyllabus("---\nsyllabusCollapsible: true\n---\n" + SRC);
+    const closed = buildRows(book, resolver, state({ mode: "collapsed" }));
+    expect(titles(closed)).toEqual(["a", "---", "# Part One", "# Part Two"]);
+    const partKey = (closed.find((r) => r.kind === "part") as any).key;
+    const open = buildRows(book, resolver, state({ mode: "collapsed", toggled: new Set([partKey]) }));
+    expect(titles(open)).toEqual(["a", "---", "# Part One", "b", "Gone", "empty", "# Part Two"]);
+  });
+
+  it("an old syllabusExpand line is ignored without a warning", () => {
+    const book = parseSyllabus("---\nsyllabusCollapsible: true\nsyllabusExpand: 1\n---\n" + SRC);
+    expect(book.warnings).toEqual([]);
+    expect(titles(buildRows(book, resolver, state()))).toContain("  Draft child");
   });
 
   it("numbers parts as chapters, with their entries under them (syllabusNumbered)", () => {
@@ -108,8 +116,8 @@ describe("buildRows", () => {
   });
 
   it("filter expands collapsed branches to reach a match", () => {
-    const book = parseSyllabus("---\nsyllabusCollapsible: true\nsyllabusExpand: 1\n---\n" + SRC);
-    expect(titles(buildRows(book, resolver, state({ filter: "c" })))).toContain("    c");
+    const book = parseSyllabus("---\nsyllabusCollapsible: true\n---\n" + SRC);
+    expect(titles(buildRows(book, resolver, state({ mode: "collapsed", filter: "c" })))).toContain("    c");
   });
 
   it("duplicate titles get distinct keys", () => {
@@ -125,34 +133,35 @@ describe("buildRows", () => {
 });
 
 describe("reveal", () => {
-  const book = () => parseSyllabus("---\nsyllabusCollapsible: true\nsyllabusExpand: 1\n---\n" + SRC);
+  const book = () => parseSyllabus("---\nsyllabusCollapsible: true\n---\n" + SRC);
+  const mode = "collapsed" as const;
   it("opens collapsed ancestors of the active page, then leaves them user-controlled", () => {
     const toggled = new Set<string>();
-    const rows = buildRows(book(), resolver, { toggled, filter: "", activePath: "deep/c.md", reveal: true });
-    expect(titles(rows)).toContain("    c"); // depth-2 page visible although expand=1
+    const rows = buildRows(book(), resolver, { mode, toggled, filter: "", activePath: "deep/c.md", reveal: true });
+    expect(titles(rows)).toContain("    c"); // depth-2 page visible although the mode is collapsed
     expect((rows.find((r) => r.kind === "entry" && r.title === "c") as any).active).toBe(true);
     // a later render without reveal keeps it open...
-    const again = buildRows(book(), resolver, { toggled, filter: "", activePath: "deep/c.md" });
+    const again = buildRows(book(), resolver, { mode, toggled, filter: "", activePath: "deep/c.md" });
     expect(titles(again)).toContain("    c");
     // ...and the user can collapse the ancestor again
     const bKey = (again.find((r) => r.kind === "entry" && r.title === "b") as any).key;
     toggled.has(bKey) ? toggled.delete(bKey) : toggled.add(bKey);
-    expect(titles(buildRows(book(), resolver, { toggled, filter: "", activePath: "deep/c.md" }))).not.toContain("  Draft child");
+    expect(titles(buildRows(book(), resolver, { mode, toggled, filter: "", activePath: "deep/c.md" }))).not.toContain("  Draft child");
   });
 
   it("also opens the part that contains the active page", () => {
     const b = parseSyllabus("---\nsyllabusCollapsible: true\n---\n" + SRC);
     const partKey = (buildRows(b, resolver, state()).find((r) => r.kind === "part") as any).key;
-    const rows = buildRows(b, resolver, { toggled: new Set([partKey]), filter: "", activePath: "b.md", reveal: true });
+    const rows = buildRows(b, resolver, { mode: "expanded", toggled: new Set([partKey]), filter: "", activePath: "b.md", reveal: true });
     expect(titles(rows)).toContain("b");
   });
 });
 
 describe("syllabusCollapsible: false (static list)", () => {
-  it("ignores expand depth and saved toggles: everything is always shown", () => {
-    const b = parseSyllabus("---\nsyllabusCollapsible: false\nsyllabusExpand: 1\n---\n" + SRC);
+  it("ignores the mode and saved toggles: everything is always shown", () => {
+    const b = parseSyllabus("---\nsyllabusCollapsible: false\n---\n" + SRC);
     const partKey = (buildRows(b, resolver, state()).find((r) => r.kind === "part") as any).key;
-    const rows = buildRows(b, resolver, state({ toggled: new Set([partKey, "/b"]) }));
+    const rows = buildRows(b, resolver, state({ mode: "collapsed", toggled: new Set([partKey, "/b"]) }));
     expect(titles(rows)).toEqual([
       "a", "---", "# Part One", "b", "  Draft child", "    c", "Gone", "empty", "# Part Two", "Later",
     ]);

@@ -6,7 +6,7 @@ import { buildItems } from "./modelBuild";
 import { emitItems } from "./modelEmit";
 import type { Resolver, Row, ViewState } from "./modelTypes";
 
-export type { Resolved, Resolver, Row, ViewState } from "./modelTypes";
+export type { CollapseMode, Resolved, Resolver, Row, ViewState } from "./modelTypes";
 
 export function buildRows(book: Book, resolver: Resolver, state: ViewState): Row[] {
   const filter = state.filter.trim().toLowerCase();

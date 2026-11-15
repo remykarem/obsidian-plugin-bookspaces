@@ -12,6 +12,7 @@ import {
   saveLastRoot,
   saveLevel,
   saveToggleState,
+  type CollapseMode,
   type Level,
 } from "./deviceState";
 import { addEntry, insertPart } from "./edits";
@@ -27,7 +28,6 @@ import { buildRows, referencedPaths, type Row, type ViewState } from "./model";
 import { renderRow, renderUnsorted, type DragApi, type EntryRow, type RowHost } from "./rowRenderer";
 import { subtreeLines } from "./dragDrop";
 import { MANIFEST_NAME, bookPages, findManifests, makeResolver, owningRoot, rootOf } from "./vaultIndex";
-import { toggledFor } from "./toggleAll";
 import { renderBanners, setOption } from "./bookChrome";
 import { applyHeaderMode, buildHeader, type HeaderEls } from "./viewHeader";
 
@@ -35,6 +35,7 @@ export const VIEW_TYPE = "syllabus-view";
 
 export class SyllabusView extends ItemView {
   private currentRoot: string | null = null;
+  private mode: CollapseMode = "expanded";
   private toggled = new Set<string>();
   private filter = "";
   private scrollActive = false;
@@ -44,7 +45,6 @@ export class SyllabusView extends ItemView {
   // Before Obsidian has indexed the vault, links can't be resolved yet. Showing them
   // would flash every entry as "missing", so wait for the first 'resolved' event.
   private cacheReady = false;
-  private shownExpand: string | null = null;
   private revealNext = false;
   private lastScroll = 0; // when the list last scrolled; a long-press during a scroll is ignored
   private collapsible = false;
@@ -238,12 +238,12 @@ export class SyllabusView extends ItemView {
     saveLastRoot(this.app, root);
     const state = loadToggleState(this.app, root);
     this.toggled = state.toggled;
-    this.shownExpand = state.expand;
+    this.mode = state.mode;
   }
 
   private saveToggled(): void {
     if (this.currentRoot === null) return;
-    saveToggleState(this.app, this.currentRoot, { expand: this.shownExpand, toggled: this.toggled });
+    saveToggleState(this.app, this.currentRoot, { mode: this.mode, toggled: this.toggled });
   }
 
   async refresh(): Promise<void> {
@@ -282,18 +282,6 @@ export class SyllabusView extends ItemView {
     });
   }
 
-  /**
-   * Saved toggles are flips from the default for this `syllabusExpand`. If the book's
-   * setting changed since they were saved, they would invert, so start fresh.
-   */
-  private syncExpand(expand: unknown): void {
-    const expandNow = String(expand);
-    if (this.shownExpand === expandNow) return;
-    if (this.shownExpand !== null) this.toggled.clear();
-    this.shownExpand = expandNow;
-    this.saveToggled();
-  }
-
   private render(): void {
     const loaded = this.books.find((b) => b.root === this.currentRoot);
     if (!loaded) return;
@@ -301,10 +289,10 @@ export class SyllabusView extends ItemView {
     const resolver = makeResolver(this.app, manifest);
     const activeFile = this.app.workspace.getActiveFile();
     this.collapsible = book.options.collapsible;
-    this.syncExpand(book.options.expand);
 
     const filterText = this.filter.trim();
     const state: ViewState = {
+      mode: this.mode,
       toggled: this.toggled,
       filter: filterText,
       activePath: activeFile?.path ?? null,
@@ -385,9 +373,8 @@ export class SyllabusView extends ItemView {
 
   /** Expand/collapse all. Clears revealNext so the active page doesn't re-open its ancestors. */
   private setAll(target: "expanded" | "collapsed"): void {
-    const book = this.books.find((b) => b.root === this.currentRoot)?.book;
-    if (!book) return;
-    this.toggled = toggledFor(book, book.options, target);
+    this.mode = target;
+    this.toggled = new Set();
     this.revealNext = false;
     this.saveToggled();
     this.render();

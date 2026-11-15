@@ -8,7 +8,6 @@ export interface Options {
   numbered: boolean;
   /** false (default): a static list. No chevrons, everything always expanded. */
   collapsible: boolean;
-  expand: "all" | number;
   stubs: StubKind[];
   unsorted: "show" | "hide";
   exclude: string[];
@@ -18,7 +17,6 @@ export interface Options {
 export type OptionKind =
   | "boolean"
   | "enum"
-  | "positiveIntOrAll"
   | "positiveInt"
   | "text"
   | "stringList"
@@ -64,18 +62,6 @@ export const OPTION_SCHEMA: readonly OptionSpec[] = [
     label: "Numbered", description: "Number parts and chapters.",
     why: "expected true or false",
     menu: { type: "toggle", title: "Numbered chapters" } },
-  { key: "syllabusExpand", field: "expand", kind: "positiveIntOrAll", default: "all",
-    label: "Expand levels", description: "How many levels start expanded, or all.",
-    why: "expected 'all' or a number of levels",
-    menu: {
-      type: "choice",
-      choices: [
-        { title: "Start fully expanded", value: "all" },
-        { title: "Start at 1 level", value: 1 },
-        { title: "Start at 2 levels", value: 2 },
-        { title: "Start at 3 levels", value: 3 },
-      ],
-    } },
   { key: "syllabusStubs", field: "stubs", kind: "enumList",
     values: ["draft", "missing", "empty"], default: ["draft", "missing"],
     label: "Stub kinds", description: "Which kinds of entry are styled as stubs.",
@@ -121,7 +107,6 @@ const VALIDATORS: Record<OptionKind, Validator> = {
   boolean: (v) => (typeof v === "boolean" ? v : NO_MATCH),
   enum: (v, s) => (typeof v === "string" && s.values!.includes(v) ? v : NO_MATCH),
   positiveInt: (v) => (isNum(v) && v >= 1 ? v : NO_MATCH),
-  positiveIntOrAll: (v) => (v === "all" || (isNum(v) && v >= 1) ? v : NO_MATCH),
   text: (v) => {
     const scalar = typeof v === "string" || isNum(v) || typeof v === "boolean";
     return scalar && String(v) ? String(v) : NO_MATCH;
@@ -133,7 +118,10 @@ const VALIDATORS: Record<OptionKind, Validator> = {
       : NO_MATCH,
 };
 
-/** Validate raw frontmatter against the schema; bad values warn and keep the default. */
+/**
+ * Validate raw frontmatter against the schema; bad values warn and keep the default.
+ * Keys not in the schema (e.g. a retired `syllabusExpand`) are ignored silently.
+ */
 export function toOptions(raw: Record<string, unknown>, warnings: string[]): Options {
   const o = buildDefaults() as unknown as Record<string, unknown>;
   for (const spec of OPTION_SCHEMA) {

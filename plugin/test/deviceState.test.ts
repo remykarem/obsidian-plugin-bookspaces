@@ -23,27 +23,35 @@ describe("deviceState", () => {
     expect(loadLastRoot(fakeStore({ "syllabus:last-root": 5 }))).toBeNull();
   });
 
-  it("saves toggles as {expand, keys} JSON per root", () => {
+  it("saves {mode, keys} JSON per root and round-trips it", () => {
     const s = fakeStore();
-    saveToggleState(s, "A", { expand: "all", toggled: new Set(["x", "y"]) });
-    expect(JSON.parse(s.data["syllabus:toggled:A"] as string)).toEqual({ expand: "all", keys: ["x", "y"] });
+    saveToggleState(s, "A", { mode: "collapsed", toggled: new Set(["x", "y"]) });
+    expect(JSON.parse(s.data["syllabus:toggled:A"] as string)).toEqual({ mode: "collapsed", keys: ["x", "y"] });
     const back = loadToggleState(s, "A");
-    expect(back.expand).toBe("all");
+    expect(back.mode).toBe("collapsed");
     expect([...back.toggled]).toEqual(["x", "y"]);
   });
 
-  it("returns empty state for missing, partial or corrupt data", () => {
-    expect(loadToggleState(fakeStore(), "A")).toEqual({ toggled: new Set(), expand: null });
-    const partial = fakeStore({ "syllabus:toggled:A": "{}" });
-    expect(loadToggleState(partial, "A")).toEqual({ toggled: new Set(), expand: null });
-    const bad = fakeStore({ "syllabus:toggled:A": "{nope" });
-    expect(loadToggleState(bad, "A")).toEqual({ toggled: new Set(), expand: null });
+  const empty = { mode: "expanded", toggled: new Set() };
+  it("returns expanded with no flips for missing, partial or corrupt data", () => {
+    expect(loadToggleState(fakeStore(), "A")).toEqual(empty);
+    for (const raw of ["{}", "{nope", "null", "[]", '"x"', 5, '{"mode":"sideways","keys":["a"]}']) {
+      expect(loadToggleState(fakeStore({ "syllabus:toggled:A": raw }), "A")).toEqual(empty);
+    }
   });
 
-  it("saves a null expand as null", () => {
-    const s = fakeStore();
-    saveToggleState(s, "", { expand: null, toggled: new Set() });
-    expect(s.data["syllabus:toggled:"]).toBe('{"expand":null,"keys":[]}');
+  it("migrates old {expand, keys} state to expanded with no flips (old keys are discarded)", () => {
+    for (const expand of ["all", "2", null]) {
+      const raw = JSON.stringify({ expand, keys: ["/a", "part:B"] });
+      expect(loadToggleState(fakeStore({ "syllabus:toggled:A": raw }), "A")).toEqual(empty);
+    }
+  });
+
+  it("keeps only string keys of a new-format state", () => {
+    const raw = JSON.stringify({ mode: "expanded", keys: ["a", 3, null] });
+    expect([...loadToggleState(fakeStore({ "syllabus:toggled:A": raw }), "A").toggled]).toEqual(["a"]);
+    const noKeys = JSON.stringify({ mode: "collapsed" });
+    expect(loadToggleState(fakeStore({ "syllabus:toggled:A": noKeys }), "A")).toEqual({ mode: "collapsed", toggled: new Set() });
   });
 });
 

@@ -2,7 +2,7 @@
 
 An Obsidian plugin that shows each book as a side nav panel, driven by a `SYLLABUS.md` file in the book's folder. See [../SPEC.md](../SPEC.md).
 
-**What this prototype does (M0 + M1, read-only):** parses `SYLLABUS.md`; shows parts, separators, nesting and a fixed order; greys out stubs (plain `- Title` entries, links to missing pages); highlights the current page; groups unlisted pages under "Unsorted"; has a Library (searchable list of books, grouped by the parent folder of each book, alphabetical) with a back control from each book, "Open book…" and "Show library" commands, and a title filter; remembers collapsed branches per device (collapsible books also get "Expand all" / "Collapse all" in the gear and empty-space menus).
+**What this prototype does (M0 + M1, read-only):** parses `SYLLABUS.md`; shows parts, separators, nesting and a fixed order; greys out stubs (plain `- Title` entries, links to missing pages); highlights the current page; groups unlisted pages under "Unsorted"; has a Library (searchable list of books, grouped by the parent folder of each book, alphabetical) with a back control from each book, "Open book…" and "Show library" commands, and a title filter; remembers per device whether each book is fully expanded or collapsed, plus branches you toggled by hand (collapsible books also get "Expand all" / "Collapse all" in the gear and empty-space menus).
 
 **Editing:** right-click (desktop) or long-press (phone) a row, a part, a separator, an Unsorted page, or empty space. The menu lets you move, indent, add, create a page from a stub, link, make a stub, insert or remove separators and parts, and place Unsorted pages. The gear in the header sets per-book options.
 

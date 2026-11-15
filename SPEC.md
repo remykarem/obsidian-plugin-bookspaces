@@ -49,7 +49,6 @@ Plain Markdown in the book's folder. That folder is the book root. The file name
 ---
 syllabusVersion: 1
 syllabusTitle: Cybersecurity Book
-syllabusExpand: all
 ---
 
 - [[Preface]]
@@ -121,7 +120,6 @@ Frontmatter overrides defaults. Every option is prefixed `syllabus` so it can't 
 | `syllabusTitle` | text | Folder name (new books omit it, so renaming the folder renames the book) |
 | `syllabusNumbered` | `true` / `false` | `false`. When on, a part is a chapter itself: items before the first part are 1, 2, …; each part takes the next number; entries under a part are 2.1, 2.2, …; their children 2.1.1. |
 | `syllabusCollapsible` | `true` / `false` | `false` |
-| `syllabusExpand` | `all` or a number of levels | `all` |
 | `syllabusStubs` | any of `draft`, `missing`, `empty` | `[draft, missing]` |
 | `syllabusUnsorted` | `show` / `hide` | `show` |
 | `syllabusExclude` | folder names | none |
@@ -145,16 +143,16 @@ A left-sidebar view showing one book: book switcher and title, a filter box, the
 | Behaviour | Rule |
 |---|---|
 | Which book | The one containing the active file; otherwise the last book. The panel has two levels: a **Library** (a searchable list of every book found by its `SYLLABUS.md`, grouped under a header for the parent folder of each book's root, nested parents shown as "A / B"; books with no parent folder come first with no header; groups and books alphabetical, case-insensitive; each book has a hint such as "34 pages"; the last-opened book keeps its place and gets a pin icon; the filter also matches the header) and the **Book** nav, which has a "‹ Library" back control in place of a dropdown. The panel reopens on the last book and level (per device). The Library is shown even with one book, so the control is always there. Commands: "Show library" and "Open book…". |
-| Expansion | `syllabusExpand` sets the start state; each parent has a toggle. |
+| Expansion | Each parent has a toggle. The start state is the per-device collapse mode (see below), fully expanded by default. |
 | You are here | The active page is highlighted and scrolled into view; collapsed ancestors expand. Duplicate entries all highlight. |
 | Click a page / a stub | Open it / offer to create it. |
 | Parts | Not clickable; can collapse their chapters. |
 | Filter box | Filters the nav by title, keeping ancestors of matches. Not full-text search. |
 | Scoped search | A command opens Obsidian search with the book's path prefilled. |
 
-**Options button.** A gear in the panel header opens a menu for the current book: collapsible branches, numbered chapters, show Unsorted, and how many levels start expanded, plus "Open SYLLABUS.md". Each choice is written to that book's frontmatter (and adds `syllabusVersion: 1` if missing), so it follows the book to every device. By default the nav is a static list: no chevrons, parts are plain headings, and everything is always expanded. Turning on `syllabusCollapsible: true` adds chevrons so branches can be collapsed, and `syllabusExpand` then sets how many levels start open (it is ignored in static mode).
+**Options button.** A gear in the panel header opens a menu for the current book: collapsible branches, numbered chapters, show Unsorted, plus "Open SYLLABUS.md". Each choice is written to that book's frontmatter (and adds `syllabusVersion: 1` if missing), so it follows the book to every device. By default the nav is a static list: no chevrons, parts are plain headings, and everything is always expanded. Turning on `syllabusCollapsible: true` adds chevrons so branches can be collapsed. (The old `syllabusExpand` option is gone; a leftover `syllabusExpand:` line in a `SYLLABUS.md` is ignored silently.)
 
-**Expand all / Collapse all.** In a collapsible book the gear menu and the empty-space context menu also offer "Expand all" and "Collapse all". They only change this device's collapsed state (never `SYLLABUS.md`). Collapse all stays collapsed even when the active page is inside a branch; the active page re-opens its ancestors only when you next navigate to a page.
+**Expand all / Collapse all.** In a collapsible book the gear menu and the empty-space context menu also offer "Expand all" and "Collapse all". They only change this device's collapsed state (never `SYLLABUS.md`). The device remembers, per book, the collapse **mode** (fully expanded or fully collapsed, default expanded) plus the individual nodes you flipped by hand since: "Expand all" / "Collapse all" set the mode and clear those flips, and each hand toggle flips one node from the mode. Both survive a reload. Saved state from the older format (`{expand, keys}`) loads as fully expanded with no flips. Collapse all stays collapsed even when the active page is inside a branch; the active page re-opens its ancestors only when you next navigate to a page.
 
 **Filter box.** It has a clear button. Enter closes the keyboard on a phone, and Escape clears it.
 
