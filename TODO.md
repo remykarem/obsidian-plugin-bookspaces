@@ -40,6 +40,8 @@ Behaviour was checked by two independent reviewers against the original at git H
 
 - [x] Library view: searchable book list (`library.ts` pure, `libraryView.ts` DOM), "‹ Library" back control replacing the dropdown, "Open book…" and "Show library" commands, per-device level.
 - [x] Library grouped by parent folder (deep parents as "A / B"), alphabetical, no stub count, last-opened marked in place.
+- [x] "Reveal in Files" (Library row menu) and "Reveal in Syllabus" (file-menu + command); pure logic tested.
+- [ ] Reveal: verify in real Obsidian (desktop + phone) that the explorer leaf `revealInFolder` highlights the folder.
 - [ ] Library: check on a real phone (tap sizes, keyboard behaviour); add a DOM-level test.
 
 ### Still over the guidelines

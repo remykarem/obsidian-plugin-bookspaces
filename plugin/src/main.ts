@@ -2,6 +2,7 @@ import { Notice, Plugin, TFolder } from "obsidian";
 import { makeBook } from "./makeBook";
 import { pickBook } from "./bookPicker";
 import { MANIFEST_NAME } from "./vaultIndex";
+import { registerRevealInSyllabus } from "./revealActions";
 import { SyllabusView, VIEW_TYPE } from "./view";
 
 export default class SyllabusPlugin extends Plugin {
@@ -31,6 +32,8 @@ export default class SyllabusPlugin extends Plugin {
       name: `Create ${MANIFEST_NAME} in this note's folder`,
       callback: () => this.createManifest(),
     });
+
+    registerRevealInSyllabus(this, () => this.activateView());
 
     // Folder right-click, and the long-press menu in the mobile file explorer.
     this.registerEvent(

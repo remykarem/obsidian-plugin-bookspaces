@@ -2,6 +2,7 @@ import { ItemView, Notice, Platform, TFile, WorkspaceLeaf, debounce } from "obsi
 import { applyEdit, promptText } from "./actions";
 import { bookLabel, loadBooks, writableBook, type LoadedBook } from "./books";
 import { libraryGroups } from "./library";
+import { openLibraryMenu } from "./libraryMenu";
 import { renderLibrary } from "./libraryView";
 import { DragWiring } from "./dragWiring";
 import { attachPanelGestures } from "./panelGestures";
@@ -46,6 +47,7 @@ export class SyllabusView extends ItemView {
   // would flash every entry as "missing", so wait for the first 'resolved' event.
   private cacheReady = false;
   private revealNext = false;
+  private revealPath: string | null = null; // a page to highlight on the next render (Reveal in Syllabus)
   private lastScroll = 0; // when the list last scrolled; a long-press during a scroll is ignored
   private collapsible = false;
 
@@ -202,8 +204,9 @@ export class SyllabusView extends ItemView {
   }
 
   /** Open a book's nav (used by the Library rows and the "Open book…" command). */
-  showBook(root: string): void {
+  showBook(root: string, page?: string): void {
     this.selectRoot(root);
+    this.revealPath = page ?? null;
     this.revealNext = true;
     this.scrollActive = true;
     this.setLevel("book");
@@ -295,7 +298,7 @@ export class SyllabusView extends ItemView {
       mode: this.mode,
       toggled: this.toggled,
       filter: filterText,
-      activePath: activeFile?.path ?? null,
+      activePath: this.revealPath ?? activeFile?.path ?? null,
       reveal: this.revealNext,
     };
 
@@ -311,6 +314,7 @@ export class SyllabusView extends ItemView {
     const rows = buildRows(book, resolver, state);
     if (this.revealNext && [...this.toggled].sort().join("\n") !== before) this.saveToggled();
     this.revealNext = false;
+    this.revealPath = null;
     const keepScroll = this.bodyEl.scrollTop;
     this.bodyEl.empty();
 
@@ -354,7 +358,10 @@ export class SyllabusView extends ItemView {
     const query = this.filter.trim();
     const items = libraryGroups(infos, query, this.currentRoot);
     this.collapsible = false;
-    renderLibrary(this.bodyEl, items, !!query, (root) => this.showBook(root));
+    renderLibrary(this.bodyEl, items, !!query, (root) => this.showBook(root), {
+      lastScroll: () => this.lastScroll,
+      onMenu: (root, pos) => openLibraryMenu(this.menuHost, root, pos, () => this.showBook(root)),
+    });
   }
 
   private writable(): LoadedBook | null {
