@@ -6,6 +6,7 @@ import { linkEntry } from "./edits";
 import { applyEdit, describeAt, type Expect } from "./guardedWrite";
 import { planNewPage, type NewPagePlan } from "./newPage";
 import { parseSyllabus, type Book } from "./parser";
+import { aliasSafe } from "./refreshTitles";
 import { makeResolver } from "./vaultIndex";
 
 export type StubEntry = { line: number; title: string };
@@ -63,10 +64,15 @@ function uniqueName(app: App, folder: string, fileName: string): string {
   return firstFreeName((p) => index.has(p.toLowerCase()), folder, fileName);
 }
 
-/** A link to `file` in the user's own link style. The alias keeps the entry's title. */
+/**
+ * A link to `file` in the user's own link style. A wikilink stays bare (the nav shows the page's
+ * live title); a Markdown link needs text, so it gets the entry's title.
+ */
 export function linkTo(app: App, file: TFile, manifest: TFile, title?: string): string {
   // `[`, `]` and `|` would break the link syntax, so they are dropped from the shown title.
-  const clean = title?.replace(/[\[\]|]/g, "").replace(/\s+/g, " ").trim();
+  const clean = title === undefined ? undefined : aliasSafe(title);
+  const bare = app.fileManager.generateMarkdownLink(file, manifest.path);
+  if (bare.startsWith("[[")) return bare;
   const alias = clean && clean !== file.basename ? clean : undefined;
   return app.fileManager.generateMarkdownLink(file, manifest.path, undefined, alias);
 }

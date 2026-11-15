@@ -1,6 +1,7 @@
 // Small modal dialogs: text prompt, file / target / folder pickers. Each returns a promise.
 
 import { FuzzySuggestModal, Modal, Setting, SuggestModal, type App, type TFile, type TFolder } from "obsidian";
+import type { DisplayTitle } from "./model";
 import type { Book, Entry } from "./parser";
 import { pageTitle } from "./vaultIndex";
 
@@ -153,11 +154,11 @@ class TargetPicker extends SuggestModal<PlaceTarget> {
 }
 
 /** Parts and entries of a book, as places a page can be put under. */
-export function placeTargets(book: Book, text: string): PlaceTarget[] {
+export function placeTargets(book: Book, text: string, display?: DisplayTitle): PlaceTarget[] {
   const lines = text.split(/\r?\n/);
   const out: PlaceTarget[] = [{ label: "(end of book)", line: null }];
   const visit = (e: Entry, depth: number) => {
-    out.push({ label: `${"  ".repeat(depth + 1)}${e.title}`, line: e.line, type: "entry", title: e.title, raw: lines[e.line] });
+    out.push({ label: `${"  ".repeat(depth + 1)}${(!e.titled && display?.(e)) || e.title}`, line: e.line, type: "entry", title: e.title, raw: lines[e.line] });
     e.children.forEach((c) => visit(c, depth + 1));
   };
   for (const n of book.nodes) {
@@ -173,8 +174,9 @@ export function pickTarget(
   book: Book,
   text: string,
   exclude: ReadonlySet<number> = new Set(),
+  display?: DisplayTitle,
 ): Promise<PlaceTarget | null> {
-  const targets = placeTargets(book, text).filter((t) => t.line === null || !exclude.has(t.line));
+  const targets = placeTargets(book, text, display).filter((t) => t.line === null || !exclude.has(t.line));
   return new Promise((resolve) => new TargetPicker(app, targets, resolve).open());
 }
 

@@ -165,3 +165,11 @@ describe("quoted YAML scalars", () => {
     expect(parseSyllabus('---\nsyllabusTitle: "say \\"hi\\""\n---\n').options.title).toBe('say "hi"');
   });
 });
+
+describe("titled flag", () => {
+  it("is false only for bare wikilinks (including an empty alias)", () => {
+    const { nodes } = parseSyllabus("- [[A]]\n- [[B|]]\n- [[C|Shown]]\n- [D](d.md)\n- Stub\n");
+    const flags = nodes.map((n: any) => [n.title, n.titled]);
+    expect(flags).toEqual([["A", false], ["B", false], ["Shown", true], ["D", true], ["Stub", true]]);
+  });
+});

@@ -35,6 +35,10 @@ node install.mjs /path/to/your/vault
 
 This copies `main.js`, `manifest.json` and `styles.css` to `<vault>/.obsidian/plugins/syllabus/`. Then enable the plugin as above. The vault syncs it to your phone the same way it syncs everything else.
 
+## Titles
+
+A bare `[[Note]]` entry stays bare in `SYLLABUS.md` and the nav shows that page's current title (its `title` property, first heading or file name), updating as you retitle the page. The plugin never writes `[[Note|Alias]]`. "Refresh titles from pages" (gear menu, empty-space menu or the command) makes the pages the source of truth: it turns older aliased wikilinks into bare ones (`[[a/Note#Intro|X]]` becomes `[[a/Note#Intro]]`; links that don't resolve keep their alias) and refreshes `[Title](page.md)` text. It asks before changing anything, and runs by itself right after "Make this a Syllabus book" imports from SUMMARY.md.
+
 ## Node version
 
 Node 22 (tested on 22.20.0; vitest and vite need 22.12 or newer). With nvm, run `nvm use` in this folder: it reads `.nvmrc`.

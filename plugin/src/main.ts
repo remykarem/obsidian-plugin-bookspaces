@@ -22,6 +22,11 @@ export default class SyllabusPlugin extends Plugin {
       callback: () => void this.activateView().then((v) => v?.showLibrary()),
     });
     this.addCommand({
+      id: "refresh-titles",
+      name: "Refresh titles from pages",
+      callback: () => void this.activateView().then((v) => v?.refreshTitles()),
+    });
+    this.addCommand({
       id: "open-book",
       name: "Open book…",
       callback: () => void this.openBook(),

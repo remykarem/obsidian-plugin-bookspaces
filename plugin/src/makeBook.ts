@@ -5,6 +5,7 @@ import { Notice, TFile, TFolder, normalizePath, type App } from "obsidian";
 import { convertSummary } from "./convertSummary";
 import { askStart, type StartChoice } from "./makeBookModal";
 import { SUMMARY_NAME, syllabusHeader } from "./newBook";
+import { refreshTitles, whenIndexed } from "./refreshActions";
 import { seedFromFolder } from "./seedFromFolder";
 import { MANIFEST_NAME } from "./vaultIndex";
 
@@ -48,6 +49,19 @@ async function buildText(app: App, folder: TFolder, choice: StartChoice): Promis
   return { text: r.text, note: `Converted ${r.entries} entries from ${SUMMARY_NAME}.${problems}` };
 }
 
+/** After an import: once the pages are indexed, set the titles from them. Returns a sentence for the Notice. */
+async function refreshAfterImport(app: App, folder: TFolder, manifest: TFile): Promise<string> {
+  const pages = filesUnder(folder)
+    .filter((p) => p.endsWith(".md") && p !== manifest.path)
+    .map((p) => app.vault.getAbstractFileByPath(p))
+    .filter((f): f is TFile => f instanceof TFile);
+  const later = "Run Refresh titles from the menu once indexing finishes.";
+  if (!(await whenIndexed(app, pages))) return later;
+  const n = await refreshTitles(app, manifest, "silent");
+  if (n === null) return later;
+  return n === 0 ? "Titles already match the pages." : `Refreshed ${n} ${n === 1 ? "title" : "titles"} from the pages.`;
+}
+
 /** The whole flow, from a folder. Never throws; reports with Notices. */
 export async function makeBook(app: App, folder: TFolder): Promise<void> {
   const dir = dirOf(folder);
@@ -61,8 +75,9 @@ export async function makeBook(app: App, folder: TFolder): Promise<void> {
   if (!choice) return;
   try {
     const { text, note } = await buildText(app, folder, choice);
-    await app.vault.create(path, text);
-    new Notice(`Created ${path}. ${note}`, 12000);
+    const manifest = await app.vault.create(path, text);
+    const refreshed = choice === "empty" ? "" : ` ${await refreshAfterImport(app, folder, manifest)}`;
+    new Notice(`Created ${path}. ${note}${refreshed}`, 12000);
   } catch (e) {
     new Notice(`Could not create ${path}: ${e instanceof Error ? e.message : String(e)}`);
   }

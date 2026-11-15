@@ -15,6 +15,8 @@ export type Target =
 export interface Entry {
   type: "entry";
   title: string;
+  /** false for a bare `[[Note]]` (or `[[Note|]]`): `title` is then only the file name, and the nav shows the page's live title. */
+  titled: boolean;
   target: Target | null;
   children: Entry[];
   line: number; // 0-based line in the source
@@ -71,6 +73,7 @@ function parseItemContent(content: string, line: number, warnings: string[]): En
     return {
       type: "entry",
       title: display || basename(link),
+      titled: !!display,
       target: { kind: "wikilink", link },
       children: [],
       line,
@@ -81,11 +84,11 @@ function parseItemContent(content: string, line: number, warnings: string[]): En
     let path = stripLinkTitle(m[2].trim());
     if (path.startsWith("<") && path.endsWith(">")) path = path.slice(1, -1);
     const title = m[1].trim();
-    if (!path) return { type: "entry", title, target: null, children: [], line };
+    if (!path) return { type: "entry", title, titled: true, target: null, children: [], line };
     if (/^[a-z][a-z0-9+.-]*:\/\//i.test(path)) {
-      return { type: "entry", title, target: { kind: "external", url: path }, children: [], line };
+      return { type: "entry", title, titled: true, target: { kind: "external", url: path }, children: [], line };
     }
-    return { type: "entry", title, target: { kind: "md", path }, children: [], line };
+    return { type: "entry", title, titled: true, target: { kind: "md", path }, children: [], line };
   }
   // Plain text: a draft stub. A leading link with trailing text is almost certainly a mistake.
   if (/^\[\[|^\[[^\]]*\]\(/.test(content)) {
@@ -93,7 +96,7 @@ function parseItemContent(content: string, line: number, warnings: string[]): En
       `line ${line + 1}: link followed by other text is treated as a stub: ${content.slice(0, 60)}`,
     );
   }
-  return { type: "entry", title: content, target: null, children: [], line };
+  return { type: "entry", title: content, titled: true, target: null, children: [], line };
 }
 
 type Stack = { indent: number; entry: Entry }[];

@@ -19,7 +19,7 @@ import { parseSyllabus } from "./parser";
 import { item, type MenuEntry } from "./menuSpec";
 import { promptThenRun, type MenuHost } from "./menuHost";
 import type { EntryRow } from "./rowRenderer";
-import { MANIFEST_NAME } from "./vaultIndex";
+import { MANIFEST_NAME, makeDisplayTitle } from "./vaultIndex";
 
 export interface EntryMenuCtx {
   host: MenuHost;
@@ -56,7 +56,7 @@ function placementForPick(t: PlaceTarget, text: string): Placement {
 function moveTo(c: EntryMenuCtx): void {
   const { host, row, manifest, text, line } = c;
   const blocked = entryBlockLines(text, line) ?? new Set([line]);
-  void pickTarget(host.app, parseSyllabus(text), text, blocked).then((t) => {
+  void pickTarget(host.app, parseSyllabus(text), text, blocked, makeDisplayTitle(host.app, manifest)).then((t) => {
     if (!t) return;
     const placement = placementForPick(t, text);
     const from = { line, title: row.title, raw: text.split(/\r?\n/)[line] };
@@ -79,10 +79,10 @@ function addSection(c: EntryMenuCtx): MenuEntry[] {
   const { host, row, line, run } = c;
   return [
     item("Add child entry…", "corner-down-right", true, () =>
-      promptThenRun(host.app, run, `New entry under "${row.title}"`, (v) => (t) => addEntry(t, v, line, "child")),
+      promptThenRun(host.app, run, `New entry under "${row.label}"`, (v) => (t) => addEntry(t, v, line, "child")),
     ),
     item("Add entry below…", "plus", true, () =>
-      promptThenRun(host.app, run, `New entry after "${row.title}"`, (v) => (t) =>
+      promptThenRun(host.app, run, `New entry after "${row.label}"`, (v) => (t) =>
         addEntry(t, v, line, "sibling-after"),
       ),
     ),

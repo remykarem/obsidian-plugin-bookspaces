@@ -15,7 +15,7 @@ import { entryBlockLines, lastEntryOfPart } from "../src/moveTargets";
 import type { Row } from "../src/model";
 
 const entry = (line: number, depth: number, title = `e${line}`): Row => ({
-  kind: "entry", key: `k${line}`, line, title, depth, number: null, path: null, href: null,
+  kind: "entry", key: `k${line}`, line, title, label: title, depth, number: null, path: null, href: null,
   stub: null, hasChildren: false, collapsed: false, active: false,
 });
 

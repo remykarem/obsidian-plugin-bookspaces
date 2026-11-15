@@ -102,6 +102,21 @@ Unsorted is virtual so new notes don't cause file writes, sync conflicts or nois
 
 **Write safety.** Each edit is one atomic read-modify-write through Obsidian's file API. It changes only the lines it needs, and keeps indent width, bullets, blank lines and unknown lines.
 
+## 4a. Titles
+
+`SYLLABUS.md` is the source of truth for the structure, and for any title written as text. Display text comes in two kinds:
+
+- **Bare wikilinks** (`[[Note]]`, also `[[Note|]]`) carry no title. They stay bare forever, and the nav shows the page's **current** title live (`pageTitle`: the `title` property, else the first `# ` heading, else the file name). It updates when the page's heading or title changes (Obsidian's metadata `changed` event, debounced, only for a page in the open book and only when its title differs from the last one seen). If the page isn't resolved or indexed yet, the file name is shown, never blank. The live title is used in rows, the filter, notices, the "Move to…" / "Place under…" pickers and drag text. Keys (and so collapsed state), stale-line guards and saved state keep using the parsed file name (`Entry.titled` is false, `Entry.title` is the basename), so retitling a page loses nothing. The pure model gets the live title through an optional `displayTitle(entry)` lookup, like the resolver.
+- **Explicit text** (`[Title](path.md)`, or an aliased wikilink `[[Note|Alias]]` from older files) keeps showing that text until "Refresh titles from pages" is run. The plugin never writes an alias itself. New entries from "Place under…", drag from Unsorted and creating a page from a stub write a bare wikilink (or, in Markdown-link style, a link whose text is the title).
+
+**Refresh titles from pages** makes the pages the source of truth: it refreshes Markdown link text and removes aliases from wikilinks. It is in the gear menu and the empty-space menu (writable books only) and is the command "Refresh titles from pages" (for the book on show).
+- `[Old](p.md "tip")` changes its text only (`[`, `]` and `\` in the title are escaped; path and `"tip"` kept). Every aliased wikilink whose target resolves to a Markdown page becomes bare: `[[Note|Old]]` to `[[Note]]`, `[[a/Note#Intro|X]]` to `[[a/Note#Intro]]` (target text, folder path, `#heading` and `^block` kept exactly), and `[[Note|]]` to `[[Note]]`. An aliased wikilink that does not resolve (missing or not yet indexed) keeps its alias. Bare links are never touched. In Markdown link text, whitespace and newlines collapse to single spaces and an empty title is skipped. Each change has a kind, `retitle` (Markdown text) or `dropAlias`.
+- Only entries whose shown title would change are touched, so a second run changes nothing. Stubs, external links, missing links, pages not yet indexed, parts, separators, frontmatter, fenced code and comments are never touched; indentation, bullets and line endings are kept byte for byte.
+- It reads `SYLLABUS.md`, plans the change, asks to confirm (text that titles come from the pages, counts per kind and up to 8 "old to new" examples; Apply / Cancel) only if something would change, then writes once with `vault.process`; if the file changed in between, nothing is written. Notices: "Titles are already up to date." / "Updated N titles, removed M aliases." (either part omitted when zero)
+- **After an import** ("Make this a Syllabus book" from SUMMARY.md or from the folder structure) it runs automatically without the confirmation, once the pages are in Obsidian's metadata cache (Markdown-link entries, i.e. SUMMARY imports, and any aliased wikilinks, follow the same rules; folder imports write bare wikilinks) (waits for the cache's `changed` / `resolved` events, up to 5 seconds). The import Notice then includes "Refreshed N titles from the pages." If the cache isn't ready in time, titles are left alone and the Notice says "Run Refresh titles from the menu once indexing finishes." "Start empty" does not refresh.
+
+Code: `refreshTitles.ts` (pure, tested), `refreshSummary.ts` (wording), `titleWatch.ts` (live-update trigger), `vaultIndex.makeDisplayTitle`, `refreshActions.ts` (glue and cache wait), `refreshModal.ts`.
+
 ## 5. Configuration
 
 There is no separate layout config file. **The tree's structure is `SYLLABUS.md` itself.** Display options come in three layers:

@@ -2,7 +2,7 @@
 // files, and works out which pages are "Unsorted".
 
 import { App, TFile, normalizePath } from "obsidian";
-import type { Resolver, Resolved } from "./model";
+import type { DisplayTitle, Resolver, Resolved } from "./model";
 import type { Target } from "./parser";
 
 export const MANIFEST_NAME = "SYLLABUS.md";
@@ -102,4 +102,16 @@ export function pageTitle(app: App, file: TFile): string {
   if (typeof fromProperty === "string" && fromProperty.trim()) return fromProperty.trim();
   const heading = cache?.headings?.find((h) => h.level === 1)?.heading;
   return heading?.trim() || file.basename;
+}
+
+/** Live page title for a resolved, indexed Markdown page; null otherwise (the caller shows the basename). */
+export function makeDisplayTitle(app: App, manifest: TFile): DisplayTitle {
+  const resolver = makeResolver(app, manifest);
+  return (entry) => {
+    if (entry.titled || !entry.target || entry.target.kind === "external") return null;
+    const hit = resolver.resolve(entry.target);
+    const file = hit && app.vault.getAbstractFileByPath(hit.path);
+    if (!(file instanceof TFile) || file.extension !== "md") return null;
+    return app.metadataCache.getFileCache(file) ? pageTitle(app, file) : null;
+  };
 }

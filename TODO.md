@@ -41,6 +41,11 @@ Behaviour was checked by two independent reviewers against the original at git H
 - [x] Library view: searchable book list (`library.ts` pure, `libraryView.ts` DOM), "‹ Library" back control replacing the dropdown, "Open book…" and "Show library" commands, per-device level.
 - [x] Library grouped by parent folder (deep parents as "A / B"), alphabetical, no stub count, last-opened marked in place.
 - [x] "Reveal in Files" (Library row menu) and "Reveal in Syllabus" (file-menu + command); pure logic tested.
+- [x] "Refresh titles from pages": pure `refreshTitles.ts` (19 tests incl. a 300-document fuzz), glue `refreshActions.ts`, modal `refreshModal.ts`; gear menu, empty-space menu, command, and automatic after import.
+- [x] Titles: bare `[[Note]]` stays bare and shows the page's live title (`Entry.titled`, `displayTitle` lookup in `buildRows`, `Row.label`, `TitleWatch` on metadata `changed`); refresh no longer touches bare links; `linkTo` no longer writes aliases for wikilinks.
+- [ ] Live titles: verify in real Obsidian that retitling a page updates the nav without losing scroll, collapse state or the filter text, and that the file name shows (not blank) before indexing.
+- [x] Refresh titles now also drops aliases from resolved wikilinks (`kind: "retitle" | "dropAlias"`, `refreshSummary.ts` wording, modal explains titles come from pages); tests updated (380 total).
+- [ ] Refresh titles: verify in real Obsidian that after an import the cache wait (`changed` / `resolved`, 5 s timeout) lets titles refresh, that the Notice reads well, and that the confirm modal is comfortable on a phone.
 - [ ] Reveal: verify in real Obsidian (desktop + phone) that the explorer leaf `revealInFolder` highlights the folder.
 - [ ] Library: check on a real phone (tap sizes, keyboard behaviour); add a DOM-level test.
 

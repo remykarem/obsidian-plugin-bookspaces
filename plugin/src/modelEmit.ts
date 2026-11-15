@@ -51,6 +51,7 @@ function emitEntry(ctx: EmitCtx, b: Built): void {
     key: b.key,
     line: b.entry.line,
     title: b.entry.title,
+    label: b.label,
     depth: b.depth,
     number: b.number,
     path: b.resolved?.path ?? null,

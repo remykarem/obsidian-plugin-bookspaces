@@ -1,10 +1,13 @@
-import type { StubKind, Target } from "./parser";
+import type { Entry, StubKind, Target } from "./parser";
 
 export interface Resolved {
   path: string;
   /** true when the file has nothing beyond its title */
   empty: boolean;
 }
+
+/** The live page title of a bare-wikilink entry; null when its page isn't resolved/indexed (then the basename shows). */
+export type DisplayTitle = (entry: Entry) => string | null;
 
 export interface Resolver {
   /** Returns null when the target doesn't exist. */
@@ -36,7 +39,10 @@ export type Row =
       key: string;
       /** 0-based source line in SYLLABUS.md, used by edit mode */
       line: number;
+      /** the entry's raw parsed title: used for keys and stale-line guards */
       title: string;
+      /** what the nav shows: the page's live title for a bare wikilink, else `title` */
+      label: string;
       depth: number;
       number: string | null;
       /** vault path to open, when the entry points at a real file */

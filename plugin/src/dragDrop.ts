@@ -5,7 +5,7 @@ import type { Row } from "./model";
 
 /** What is being dragged. */
 export type DragSource =
-  | { kind: "entry"; line: number; title: string; raw?: string }
+  | { kind: "entry"; line: number; title: string; label?: string; raw?: string }
   | { kind: "page"; path: string; title: string }
   | { kind: "separator"; line: number; raw?: string }
   | { kind: "part"; line: number; title: string; raw?: string };
@@ -93,7 +93,7 @@ export function attachDragSource(
     state.current = source;
     state.blocked = blocked;
     el.addClass("is-dragging");
-    ev.dataTransfer?.setData("text/plain", "title" in source ? source.title : "---"); // harmless if dropped in a note
+    ev.dataTransfer?.setData("text/plain", "title" in source ? (("label" in source && source.label) || source.title) : "---"); // harmless if dropped in a note
     if (ev.dataTransfer) ev.dataTransfer.effectAllowed = "move";
   });
   el.addEventListener("dragend", () => {

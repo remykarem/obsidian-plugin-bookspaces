@@ -1,13 +1,14 @@
 // Builds the entry tree (keys, numbering, stub kinds, filter matches). Pure.
 
 import type { Book, Entry, Node, StubKind } from "./parser";
-import type { Resolved, Resolver } from "./modelTypes";
+import type { DisplayTitle, Resolved, Resolver } from "./modelTypes";
 
 export interface Built {
   entry: Entry;
   key: string;
   depth: number;
   number: string | null;
+  label: string; // shown title (live page title for bare wikilinks)
   resolved: Resolved | null; // null for draft stubs and for missing targets
   stub: StubKind | null;
   children: Built[];
@@ -22,6 +23,7 @@ export type Item = { node: Node; built?: undefined } | { node: Entry; built: Bui
 export interface BuildCtx {
   book: Book;
   resolver: Resolver;
+  displayTitle?: DisplayTitle;
   filter: string;
   activePath: string | null;
 }
@@ -42,6 +44,11 @@ function entryKey(parentKey: string, title: string, siblingTitles: Map<string, n
   return `${parentKey}/${title}${n ? `~${n}` : ""}`;
 }
 
+/** Keys use the raw title; only what is drawn and matched uses the live one. */
+export function labelOf(ctx: BuildCtx, entry: Entry): string {
+  return (!entry.titled && ctx.displayTitle?.(entry)) || entry.title;
+}
+
 export function buildEntry(
   ctx: BuildCtx,
   entry: Entry,
@@ -57,10 +64,12 @@ export function buildEntry(
   const children = entry.children.map((c, i) =>
     buildEntry(ctx, c, key, depth + 1, number ? `${number}.${i + 1}` : null, childTitles),
   );
-  const matches = !!ctx.filter && entry.title.toLowerCase().includes(ctx.filter);
+  const label = labelOf(ctx, entry);
+  const matches = !!ctx.filter && label.toLowerCase().includes(ctx.filter);
   return {
     entry,
     key,
+    label,
     depth,
     number,
     resolved,

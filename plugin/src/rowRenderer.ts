@@ -76,7 +76,7 @@ function renderEntryChevron(el: HTMLElement, row: EntryRow, host: RowHost): void
 /** Make an entry row draggable, and a drop target. `blocked`: lines it must not be dropped onto. */
 function attachEntryDrag(el: HTMLElement, row: EntryRow, blocked: Set<number>, drag: DragApi): void {
   const raw = drag.rawAt(row.line);
-  attachDragSource(el, { kind: "entry", line: row.line, title: row.title, raw }, blocked, drag.state);
+  attachDragSource(el, { kind: "entry", line: row.line, title: row.title, label: row.label, raw }, blocked, drag.state);
   const info: DropInfo = { kind: "entry", line: row.line, title: row.title, raw, depth: row.depth };
   attachDropTarget(el, info, { state: drag.state, onDrop: drag.onDrop });
 }
@@ -95,7 +95,7 @@ function renderEntry(
 
   renderEntryChevron(el, row, host);
   if (row.number) el.createSpan({ cls: "syllabus-number", text: row.number });
-  el.createSpan({ cls: "syllabus-entry-title", text: row.title });
+  el.createSpan({ cls: "syllabus-entry-title", text: row.label });
   if (row.stub === "missing") {
     const warn = el.createSpan({ cls: "syllabus-warn" });
     setIcon(warn, "alert-triangle");

@@ -17,7 +17,8 @@ import { promptThenRun, type MenuHost, type Run } from "./menuHost";
 import { buildMenu, item, showAt, type MenuEntry } from "./menuSpec";
 import { expandCollapseEntries, optionMenuEntries } from "./optionsMenu";
 import { DEFAULT_OPTIONS } from "./options";
-import { MANIFEST_NAME, pageTitle } from "./vaultIndex";
+import { MANIFEST_NAME, makeDisplayTitle, pageTitle } from "./vaultIndex";
+import { refreshTitles } from "./refreshActions";
 import { entryMenuEntries } from "./entryMenu";
 import type { EntryRow, StructuralRow } from "./rowRenderer";
 
@@ -25,6 +26,12 @@ const addAtEndEntries = (host: MenuHost, loaded: LoadedBook): MenuEntry[] => [
   { title: "Add entry at end…", icon: "plus", onClick: () => void host.addAtEnd(loaded, "entry") },
   { title: "Add part at end…", icon: "heading", onClick: () => void host.addAtEnd(loaded, "part") },
 ];
+
+const refreshEntry = (host: MenuHost, loaded: LoadedBook): MenuEntry => ({
+  title: "Refresh titles from pages",
+  icon: "refresh-cw",
+  onClick: () => void refreshTitles(host.app, loaded.manifest, "interactive").then(() => host.refreshSoon()),
+});
 
 const withRule = (es: MenuEntry[]): MenuEntry[] => (es.length ? ["separator", ...es] : []);
 
@@ -36,11 +43,13 @@ export function openOptionsMenu(host: MenuHost, ev: MouseEvent): void {
   const o = book.options;
   const set = (values: Record<string, string | number | boolean>) => () =>
     void host.setOption(manifest, values);
+  const writable = host.writable();
   const entries: MenuEntry[] = [
     ...optionMenuEntries(o, set),
     ...withRule(expandCollapseEntries(o, (t) => host.setAll(t))),
     "separator",
     ...addAtEndEntries(host, loaded),
+    ...(writable ? [refreshEntry(host, writable)] : []),
     "separator",
     { title: `Open ${MANIFEST_NAME}`, icon: "file-text", onClick: () => void host.openFile(manifest) },
   ];
@@ -51,7 +60,7 @@ export function openOptionsMenu(host: MenuHost, ev: MouseEvent): void {
 export function openBookMenu(host: MenuHost, pos: Pos): void {
   const all = expandCollapseEntries(host.currentBook()?.book.options ?? DEFAULT_OPTIONS, (t) => host.setAll(t));
   const loaded = host.writable();
-  const add = loaded ? addAtEndEntries(host, loaded) : [];
+  const add = loaded ? [...addAtEndEntries(host, loaded), refreshEntry(host, loaded)] : [];
   const sep: MenuEntry[] = add.length && all.length ? ["separator"] : [];
   if (add.length || all.length) showAt([...add, ...sep, ...all], pos);
 }
@@ -135,7 +144,7 @@ export async function openUnsortedMenu(host: MenuHost, file: TFile, pos: Pos): P
   const text = await host.app.vault.read(manifest);
   const title = pageTitle(host.app, file); // the entry shows the page's title, not its file name
   const placeUnder = () => {
-    void pickTarget(host.app, book, text).then(async (target) => {
+    void pickTarget(host.app, book, text, undefined, makeDisplayTitle(host.app, manifest)).then(async (target) => {
       if (!target) return;
       const expect = target.line === null ? null : { type: target.type!, title: target.title, raw: target.raw };
       await applyEdit(host.app, manifest, target.line, expect, (t) =>

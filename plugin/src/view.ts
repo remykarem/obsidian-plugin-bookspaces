@@ -24,11 +24,13 @@ import {
   openStructuralMenu,
   openUnsortedMenu,
 } from "./menus";
+import { refreshTitles } from "./refreshActions";
 import type { MenuHost } from "./menuHost";
 import { buildRows, referencedPaths, type Row, type ViewState } from "./model";
 import { renderRow, renderUnsorted, type DragApi, type EntryRow, type RowHost } from "./rowRenderer";
+import { TitleWatch } from "./titleWatch";
 import { subtreeLines } from "./dragDrop";
-import { MANIFEST_NAME, bookPages, findManifests, makeResolver, owningRoot, rootOf } from "./vaultIndex";
+import { MANIFEST_NAME, bookPages, findManifests, makeDisplayTitle, makeResolver, owningRoot, rootOf } from "./vaultIndex";
 import { renderBanners, setOption } from "./bookChrome";
 import { applyHeaderMode, buildHeader, type HeaderEls } from "./viewHeader";
 
@@ -50,6 +52,7 @@ export class SyllabusView extends ItemView {
   private revealPath: string | null = null; // a page to highlight on the next render (Reveal in Syllabus)
   private lastScroll = 0; // when the list last scrolled; a long-press during a scroll is ignored
   private collapsible = false;
+  private titles = new TitleWatch(this.app);
 
   private header!: HeaderEls;
   private clearBtn!: HTMLElement;
@@ -175,6 +178,11 @@ export class SyllabusView extends ItemView {
     this.registerEvent(
       this.app.vault.on("modify", (f) => {
         if (f.name === MANIFEST_NAME) this.refreshSoon();
+      }),
+    );
+    this.registerEvent(
+      this.app.metadataCache.on("changed", (f) => {
+        if (this.titles.changed(f, this.level === "book" ? this.currentRoot : null)) this.refreshSoon(); // no reveal or scroll
       }),
     );
     this.registerEvent(
@@ -311,7 +319,7 @@ export class SyllabusView extends ItemView {
     });
 
     const before = this.revealNext ? [...this.toggled].sort().join("\n") : "";
-    const rows = buildRows(book, resolver, state);
+    const rows = buildRows(book, resolver, state, makeDisplayTitle(this.app, manifest));
     if (this.revealNext && [...this.toggled].sort().join("\n") !== before) this.saveToggled();
     this.revealNext = false;
     this.revealPath = null;
@@ -364,6 +372,12 @@ export class SyllabusView extends ItemView {
     });
   }
 
+  /** The "Refresh titles from pages" command: the book on show, if writable. */
+  refreshTitles(): void {
+    const loaded = this.writable();
+    if (loaded) void refreshTitles(this.app, loaded.manifest, "interactive").then(() => this.refreshSoon());
+  }
+
   private writable(): LoadedBook | null {
     return writableBook(this.books.find((b) => b.root === this.currentRoot));
   }
@@ -405,9 +419,9 @@ export class SyllabusView extends ItemView {
       return;
     }
     if (row.stub === "missing") {
-      new Notice(`"${row.title}" links to a page that doesn't exist. Fix the link in ${manifest.name}.`);
+      new Notice(`"${row.label}" links to a page that doesn't exist. Fix the link in ${manifest.name}.`);
     } else {
-      new Notice(`"${row.title}" is a stub. Creating pages from stubs comes with edit mode.`);
+      new Notice(`"${row.label}" is a stub. Creating pages from stubs comes with edit mode.`);
     }
   }
 
