@@ -1,45 +1,27 @@
-import { ItemView, Notice, Platform, TFile, WorkspaceLeaf, debounce } from "obsidian";
-import { applyEdit, promptText } from "./actions";
-import { bookLabel, loadBooks, writableBook, type LoadedBook } from "./books";
-import { libraryGroups } from "./library";
-import { openLibraryMenu } from "./libraryMenu";
-import { renderLibrary } from "./libraryView";
+import { ItemView, TFile, WorkspaceLeaf, debounce } from "obsidian";
+import { writableBook, loadBooks, type LoadedBook } from "./books";
+import { loadLastRoot, loadLevel, saveLevel, type Level } from "./deviceState";
+import { BookState } from "./collapseState";
 import { DragWiring } from "./dragWiring";
 import { attachPanelGestures } from "./panelGestures";
-import {
-  loadLastRoot,
-  loadLevel,
-  loadToggleState,
-  saveLastRoot,
-  saveLevel,
-  saveToggleState,
-  type CollapseMode,
-  type Level,
-} from "./deviceState";
-import { addEntry, insertPart } from "./edits";
-import {
-  openBookMenu,
-  openEntryMenu,
-  openOptionsMenu,
-  openStructuralMenu,
-  openUnsortedMenu,
-} from "./menus";
+import { openBookMenu, openOptionsMenu } from "./menus";
 import { refreshTitles } from "./refreshActions";
 import type { MenuHost } from "./menuHost";
-import { buildRows, referencedPaths, type Row, type ViewState } from "./model";
-import { renderRow, renderUnsorted, type DragApi, type EntryRow, type RowHost } from "./rowRenderer";
+import type { ViewState } from "./model";
+import type { RowHost } from "./rowRenderer";
 import { TitleWatch } from "./titleWatch";
-import { subtreeLines } from "./dragDrop";
-import { MANIFEST_NAME, bookPages, findManifests, makeDisplayTitle, makeResolver, owningRoot, rootOf } from "./vaultIndex";
-import { renderBanners, setOption } from "./bookChrome";
-import { applyHeaderMode, buildHeader, type HeaderEls } from "./viewHeader";
+import { findManifests, owningRoot, rootOf } from "./vaultIndex";
+import { makeMenuHost, makeRowHost, type ViewOps } from "./viewHosts";
+import { buildHeader, type HeaderEls } from "./viewHeader";
+import { renderBook, renderEmptyPanel, renderIndexing } from "./bookRender";
+import { renderLibraryLevel } from "./libraryLevel";
+import { registerVaultEvents } from "./vaultEvents";
+import { addAtEnd } from "./entryOpen";
 
 export const VIEW_TYPE = "syllabus-view";
 
 export class SyllabusView extends ItemView {
-  private currentRoot: string | null = null;
-  private mode: CollapseMode = "expanded";
-  private toggled = new Set<string>();
+  private book = new BookState(this.app);
   private filter = "";
   private scrollActive = false;
   private books: LoadedBook[] = [];
@@ -55,20 +37,18 @@ export class SyllabusView extends ItemView {
   private titles = new TitleWatch(this.app);
 
   private header!: HeaderEls;
-  private clearBtn!: HTMLElement;
   private bodyEl!: HTMLElement;
-  private filterInput!: HTMLInputElement;
 
   private menuHost: MenuHost;
   private rowHost: RowHost;
 
   constructor(leaf: WorkspaceLeaf) {
     super(leaf);
-    this.menuHost = this.makeMenuHost();
-    this.rowHost = this.makeRowHost();
+    this.menuHost = makeMenuHost(this.ops());
+    this.rowHost = makeRowHost(this.ops(), this.menuHost);
     this.drag = new DragWiring({
       app: this.app,
-      currentBook: () => this.books.find((b) => b.root === this.currentRoot),
+      currentBook: () => this.current(),
       isFiltered: () => !!this.filter.trim(),
       refreshSoon: () => this.refreshSoon(),
     });
@@ -86,44 +66,31 @@ export class SyllabusView extends ItemView {
 
   private refreshSoon = debounce(() => void this.refresh(), 150, true);
 
-  /** What the menu builders need from this view. */
-  private makeMenuHost(): MenuHost {
-    const view = this;
+  /** The live view the menu and row hosts delegate to. */
+  private ops(): ViewOps {
+    const v = this;
     return {
       get app() {
-        return view.app; // read live: don't rely on it being set when the constructor runs
+        return v.app;
       },
-      currentBook: () => this.books.find((b) => b.root === this.currentRoot),
-      writable: () => this.writable(),
-      setAll: (t) => this.setAll(t),
-      refreshSoon: () => this.refreshSoon(),
-      openFile: (f) => this.openFile(f),
-      activateEntry: (row, manifest) => this.activateEntry(row, manifest),
-      addAtEnd: (loaded, what) => this.addAtEnd(loaded, what),
-      setOption: (manifest, values) => setOption(this.app, this.books, manifest, values),
-    };
-  }
-
-  /** What the row builders need from this view (`collapsible` is read live). */
-  private makeRowHost(): RowHost {
-    const view = this;
-    return {
-      get app() {
-        return view.app;
+      get books() {
+        return v.books;
       },
       get collapsible() {
-        return view.collapsible;
+        return v.collapsible;
       },
       get drag() {
-        return view.drag.api();
+        return v.drag;
       },
-      lastScroll: () => this.lastScroll,
-      toggle: (key) => this.toggle(key),
-      activateEntry: (row, manifest) => this.activateEntry(row, manifest),
-      openFile: (f) => this.openFile(f),
-      openEntryMenu: (row, pos) => openEntryMenu(this.menuHost, row, pos),
-      openStructuralMenu: (row, pos) => openStructuralMenu(this.menuHost, row, pos),
-      openUnsortedMenu: (f, pos) => openUnsortedMenu(this.menuHost, f, pos),
+      get lastScroll() {
+        return v.lastScroll;
+      },
+      current: () => v.current(),
+      writable: () => v.writable(),
+      setAll: (t) => v.setAll(t),
+      toggle: (key) => v.toggle(key),
+      refreshSoon: () => v.refreshSoon(),
+      addAtEnd: (loaded, what) => v.addAtEndAndRefresh(loaded, what),
     };
   }
 
@@ -131,16 +98,13 @@ export class SyllabusView extends ItemView {
     const root = this.contentEl;
     root.empty();
     root.addClass("syllabus-view");
-    const els = buildHeader(root, {
+    this.header = buildHeader(root, {
       onGear: (ev) => openOptionsMenu(this.menuHost, ev),
       onSetAll: (t) => this.setAll(t),
       onBack: () => this.showLibrary(),
       onFilter: (value) => this.setFilter(value),
       onClear: (refocus) => this.clearFilter(refocus),
     });
-    this.header = els;
-    this.clearBtn = els.clearBtn;
-    this.filterInput = els.filterInput;
     this.bodyEl = root.createDiv({ cls: "syllabus-body" });
     attachPanelGestures(root, this.bodyEl, {
       lastScroll: () => this.lastScroll,
@@ -149,12 +113,8 @@ export class SyllabusView extends ItemView {
       onBackSwipe: () => this.level === "book" && this.showLibrary(),
     });
     this.drag.attachEnd(this.bodyEl);
-
-    const saved = loadLastRoot(this.app);
-    if (saved !== null) this.currentRoot = saved;
-    this.level = loadLevel(this.app);
-
-    this.registerVaultEvents();
+    this.restoreDeviceState();
+    this.registerEvents();
 
     this.cacheReady = this.app.workspace.layoutReady;
     this.followActiveFile(this.app.workspace.getActiveFile());
@@ -163,47 +123,41 @@ export class SyllabusView extends ItemView {
     await this.refresh();
   }
 
-  private registerVaultEvents(): void {
-    this.registerEvent(
-      this.app.workspace.on("file-open", (file) => {
+  /** The book and level the panel was last on, with that book's collapse state. */
+  private restoreDeviceState(): void {
+    const saved = loadLastRoot(this.app);
+    if (saved !== null) this.book.select(saved);
+    this.level = loadLevel(this.app);
+  }
+
+  private registerEvents(): void {
+    registerVaultEvents(this.app, (ref) => this.registerEvent(ref), {
+      onFileOpen: (file) => {
         this.followActiveFile(file);
         this.scrollActive = true;
         this.revealNext = true;
         void this.refresh();
-      }),
-    );
-    this.registerEvent(this.app.vault.on("create", () => this.refreshSoon()));
-    this.registerEvent(this.app.vault.on("delete", () => this.refreshSoon()));
-    this.registerEvent(this.app.vault.on("rename", () => this.refreshSoon()));
-    this.registerEvent(
-      this.app.vault.on("modify", (f) => {
-        if (f.name === MANIFEST_NAME) this.refreshSoon();
-      }),
-    );
-    this.registerEvent(
-      this.app.metadataCache.on("changed", (f) => {
-        if (this.titles.changed(f, this.level === "book" ? this.currentRoot : null)) this.refreshSoon(); // no reveal or scroll
-      }),
-    );
-    this.registerEvent(
-      this.app.metadataCache.on("resolved", () => {
+      },
+      refreshSoon: () => this.refreshSoon(),
+      titleChanged: (f) => this.titles.changed(f, this.level === "book" ? this.book.root : null),
+      onResolved: () => {
         this.cacheReady = true;
         this.refreshSoon();
-      }),
-    );
+      },
+    });
   }
 
   private setFilter(value: string): void {
     this.filter = value;
-    this.clearBtn?.toggleClass("is-visible", value.length > 0);
-    this.render();
+    this.header.clearBtn.toggleClass("is-visible", value.length > 0);
+    if (this.books.length) this.renderLevel(); // with none, keep the empty / indexing panel as is
   }
 
   /** Drop the filter text (each level has its own filter). */
   private resetFilter(): void {
     this.filter = "";
-    this.filterInput.value = "";
-    this.clearBtn.removeClass("is-visible");
+    this.header.filterInput.value = "";
+    this.header.clearBtn.removeClass("is-visible");
   }
 
   /** Go up to the Library (only meaningful with several books). */
@@ -213,7 +167,7 @@ export class SyllabusView extends ItemView {
 
   /** Open a book's nav (used by the Library rows and the "Open book…" command). */
   showBook(root: string, page?: string): void {
-    this.selectRoot(root);
+    this.book.select(root);
     this.revealPath = page ?? null;
     this.revealNext = true;
     this.scrollActive = true;
@@ -228,9 +182,9 @@ export class SyllabusView extends ItemView {
   }
 
   private clearFilter(refocus: boolean): void {
-    this.filterInput.value = "";
+    this.header.filterInput.value = "";
     this.setFilter("");
-    if (refocus) this.filterInput.focus();
+    if (refocus) this.header.filterInput.focus();
   }
 
   /** Switch to the book that owns the file being viewed (only when it belongs to one). */
@@ -238,137 +192,87 @@ export class SyllabusView extends ItemView {
     if (!file) return;
     const roots = findManifests(this.app).map(rootOf);
     const owner = owningRoot(roots, file.path);
-    if (owner !== null && owner !== this.currentRoot) {
-      this.selectRoot(owner);
-      if (this.filterInput) this.resetFilter();
+    if (owner !== null && owner !== this.book.root) {
+      this.book.select(owner);
+      if (this.header) this.resetFilter();
     }
-  }
-
-  private selectRoot(root: string): void {
-    this.currentRoot = root;
-    saveLastRoot(this.app, root);
-    const state = loadToggleState(this.app, root);
-    this.toggled = state.toggled;
-    this.mode = state.mode;
-  }
-
-  private saveToggled(): void {
-    if (this.currentRoot === null) return;
-    saveToggleState(this.app, this.currentRoot, { mode: this.mode, toggled: this.toggled });
   }
 
   async refresh(): Promise<void> {
-    if (!this.cacheReady) {
-      // Wait for Obsidian to finish indexing (the 'resolved' event), with a fallback.
-      this.bodyEl.empty();
-      this.bodyEl.createDiv({ cls: "syllabus-hint", text: "Indexing…" });
-      window.setTimeout(() => {
-        if (!this.cacheReady) {
-          this.cacheReady = true;
-          this.refreshSoon();
-        }
-      }, 3000);
-      return;
-    }
+    if (!this.cacheReady) return this.waitForIndex();
     this.books = await loadBooks(this.app);
-    if (!this.books.length) {
-      this.renderEmpty();
-      return;
+    if (!this.books.length) return renderEmptyPanel(this.header, this.bodyEl);
+    if (this.book.root === null || !this.books.some((b) => b.root === this.book.root)) {
+      this.book.select(this.books[0].root);
     }
-    if (this.currentRoot === null || !this.books.some((b) => b.root === this.currentRoot)) {
-      this.selectRoot(this.books[0].root);
-    }
+    this.renderLevel();
+  }
+
+  /** Wait for Obsidian to finish indexing (the 'resolved' event), with a fallback. */
+  private waitForIndex(): void {
+    renderIndexing(this.bodyEl);
+    window.setTimeout(() => {
+      if (!this.cacheReady) {
+        this.cacheReady = true;
+        this.refreshSoon();
+      }
+    }, 3000);
+  }
+
+  /** Draw whichever level is showing. Both leave the filter input alone. */
+  private renderLevel(): void {
     if (this.level === "library") this.renderLibraryLevel();
     else this.render();
   }
 
-  private renderEmpty(): void {
-    applyHeaderMode(this.header, { title: "Syllabus", showBack: false, showGear: false, placeholder: "Filter…" });
-    this.bodyEl.empty();
-    const p = this.bodyEl.createDiv({ cls: "syllabus-empty" });
-    p.createEl("p", { text: `No ${MANIFEST_NAME} found in this vault.` });
-    p.createEl("p", {
-      text: `Add a ${MANIFEST_NAME} to a folder to turn it into a book.`,
-      cls: "syllabus-hint",
-    });
+  private current(): LoadedBook | undefined {
+    return this.books.find((b) => b.root === this.book.root);
+  }
+
+  private viewState(): ViewState {
+    return {
+      mode: this.book.mode,
+      toggled: this.book.toggled,
+      filter: this.filter.trim(),
+      activePath: this.revealPath ?? this.app.workspace.getActiveFile()?.path ?? null,
+      reveal: this.revealNext,
+    };
   }
 
   private render(): void {
-    const loaded = this.books.find((b) => b.root === this.currentRoot);
+    const loaded = this.current();
     if (!loaded) return;
-    const { manifest, book } = loaded;
-    const resolver = makeResolver(this.app, manifest);
-    const activeFile = this.app.workspace.getActiveFile();
-    this.collapsible = book.options.collapsible;
-
-    const filterText = this.filter.trim();
-    const state: ViewState = {
-      mode: this.mode,
-      toggled: this.toggled,
-      filter: filterText,
-      activePath: this.revealPath ?? activeFile?.path ?? null,
-      reveal: this.revealNext,
-    };
-
-    applyHeaderMode(this.header, {
-      title: bookLabel(this.app, loaded),
-      showBack: true,
-      showGear: true,
-      showTreeActions: book.options.collapsible,
-      placeholder: "Filter…",
+    this.collapsible = loaded.book.options.collapsible;
+    const revealing = this.revealNext;
+    const changed = renderBook({
+      app: this.app,
+      loaded,
+      books: this.books,
+      state: this.viewState(),
+      header: this.header,
+      body: this.bodyEl,
+      drag: this.drag,
+      rowHost: this.rowHost,
+      scrollActive: this.scrollActive,
     });
-
-    const before = this.revealNext ? [...this.toggled].sort().join("\n") : "";
-    const rows = buildRows(book, resolver, state, makeDisplayTitle(this.app, manifest));
-    if (this.revealNext && [...this.toggled].sort().join("\n") !== before) this.saveToggled();
+    if (revealing && changed) this.book.save();
     this.revealNext = false;
     this.revealPath = null;
-    const keepScroll = this.bodyEl.scrollTop;
-    this.bodyEl.empty();
-
-    renderBanners(this.bodyEl, loaded);
-    const activeEl = this.renderList(rows, manifest, filterText);
-    if (book.options.unsorted === "show" && !filterText) this.renderUnsortedGroup(loaded, activeFile);
-
-    if (this.scrollActive && activeEl) activeEl.scrollIntoView({ block: "nearest" });
-    else this.bodyEl.scrollTop = keepScroll;
     this.scrollActive = false;
   }
 
-  private renderList(rows: Row[], manifest: TFile, filterText: string): HTMLElement | null {
-    this.drag.reset();
-    this.bodyEl.toggleClass("syllabus-flat", !this.collapsible);
-    const list = this.bodyEl.createDiv({ cls: "syllabus-list" });
-    let activeEl: HTMLElement | null = null;
-    rows.forEach((row, i) => {
-      const blocked = row.kind === "entry" ? subtreeLines(rows, i) : undefined;
-      const el = renderRow(list, row, manifest, this.rowHost, blocked);
-      if (row.kind === "entry" && row.active && !activeEl) activeEl = el;
-    });
-    if (!rows.length && filterText) {
-      list.createDiv({ cls: "syllabus-hint", text: "No matches." });
-    }
-    return activeEl;
-  }
-
-  private renderUnsortedGroup({ manifest, root, book }: LoadedBook, activeFile: TFile | null): void {
-    const refs = referencedPaths(book, makeResolver(this.app, manifest));
-    const roots = this.books.map((b) => b.root);
-    const unsorted = bookPages(this.app, root, roots, book.options.exclude)
-      .filter((f) => !refs.has(f.path))
-      .sort((a, b) => a.path.localeCompare(b.path));
-    if (unsorted.length) renderUnsorted(this.bodyEl, unsorted, activeFile, this.rowHost);
-  }
-
   private renderLibraryLevel(): void {
-    applyHeaderMode(this.header, { title: "Library", showBack: false, showGear: false, placeholder: "Filter books…" });
-    const infos = this.books.map((b) => ({ root: b.root, title: bookLabel(this.app, b), book: b.book }));
-    const query = this.filter.trim();
-    const items = libraryGroups(infos, query, this.currentRoot);
     this.collapsible = false;
-    renderLibrary(this.bodyEl, items, !!query, (root) => this.showBook(root), {
+    renderLibraryLevel({
+      app: this.app,
+      books: this.books,
+      currentRoot: this.book.root,
+      filter: this.filter,
+      header: this.header,
+      body: this.bodyEl,
+      menuHost: this.menuHost,
       lastScroll: () => this.lastScroll,
-      onMenu: (root, pos) => openLibraryMenu(this.menuHost, root, pos, () => this.showBook(root)),
+      onOpen: (root) => this.showBook(root),
     });
   }
 
@@ -379,54 +283,23 @@ export class SyllabusView extends ItemView {
   }
 
   private writable(): LoadedBook | null {
-    return writableBook(this.books.find((b) => b.root === this.currentRoot));
+    return writableBook(this.current());
   }
 
-  private async addAtEnd(loaded: LoadedBook, what: "entry" | "part"): Promise<void> {
+  private async addAtEndAndRefresh(loaded: LoadedBook, what: "entry" | "part"): Promise<void> {
     if (!this.writable()) return;
-    const title = await promptText(this.app, what === "entry" ? "New entry" : "New part", "Title");
-    if (!title) return;
-    await applyEdit(this.app, loaded.manifest, null, null, (t) =>
-      what === "entry" ? addEntry(t, title, null, "sibling-after") : insertPart(t, title, Number.MAX_SAFE_INTEGER),
-    );
-    this.refreshSoon();
+    if (await addAtEnd(this.app, loaded, what)) this.refreshSoon();
   }
 
   /** Expand/collapse all. Clears revealNext so the active page doesn't re-open its ancestors. */
   private setAll(target: "expanded" | "collapsed"): void {
-    this.mode = target;
-    this.toggled = new Set();
+    this.book.setAll(target);
     this.revealNext = false;
-    this.saveToggled();
     this.render();
   }
 
   private toggle(key: string): void {
-    if (this.toggled.has(key)) this.toggled.delete(key);
-    else this.toggled.add(key);
-    this.saveToggled();
+    this.book.flip(key);
     this.render();
-  }
-
-  private activateEntry(row: EntryRow, manifest: TFile): void {
-    if (row.href) {
-      window.open(row.href, "_blank");
-      return;
-    }
-    if (row.path) {
-      const f = this.app.vault.getAbstractFileByPath(row.path);
-      if (f instanceof TFile) void this.openFile(f);
-      return;
-    }
-    if (row.stub === "missing") {
-      new Notice(`"${row.label}" links to a page that doesn't exist. Fix the link in ${manifest.name}.`);
-    } else {
-      new Notice(`"${row.label}" is a stub. Creating pages from stubs comes with edit mode.`);
-    }
-  }
-
-  private async openFile(file: TFile): Promise<void> {
-    await this.app.workspace.getLeaf(false).openFile(file);
-    if (Platform.isPhone) this.app.workspace.leftSplit.collapse();
   }
 }

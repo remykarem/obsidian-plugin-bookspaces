@@ -255,28 +255,28 @@ describe("display titles (live page titles for bare wikilinks)", () => {
   let live: Record<string, string> = { a: "Alpha Page" };
   const display = (e: any) => (e.target?.kind === "wikilink" ? live[e.target.link] ?? null : (live[e.title] ?? null));
   const src = "- [[a]]\n- [[b|Beta alias]]\n- [Gamma](./deep/c.md)\n- [[deep/c]]\n";
-  const entries = (rows: any[], filter = "") => buildRows(parseSyllabus(src), resolver, state({ filter }), display).filter((r) => r.kind === "entry") as any[];
+  const entries = (filter = "") => buildRows(parseSyllabus(src), resolver, state({ filter }), display).filter((r) => r.kind === "entry") as any[];
 
   it("bare shows the page title; alias and markdown keep their text", () => {
     live = { a: "Alpha Page", b: "IGNORED", "deep/c": "Ignored too" };
-    const rows = entries([]);
+    const rows = entries();
     expect(rows.map((r) => r.label)).toEqual(["Alpha Page", "Beta alias", "Gamma", "Ignored too"]);
     expect(rows.map((r) => r.title)).toEqual(["a", "Beta alias", "Gamma", "c"]);
   });
   it("falls back to the basename when the page is not resolved or has no title yet", () => {
     live = {};
-    expect(entries([]).map((r) => r.label)).toEqual(["a", "Beta alias", "Gamma", "c"]);
+    expect(entries().map((r) => r.label)).toEqual(["a", "Beta alias", "Gamma", "c"]);
     expect(buildRows(parseSyllabus(src), resolver, state()).map((r: any) => r.label).filter(Boolean)).toEqual(["a", "Beta alias", "Gamma", "c"]);
   });
   it("keys do not change when the title does, so toggle state survives", () => {
     live = { a: "One" };
-    const k1 = entries([]).map((r) => r.key);
+    const k1 = entries().map((r) => r.key);
     live = { a: "Two" };
-    expect(entries([]).map((r) => r.key)).toEqual(k1);
+    expect(entries().map((r) => r.key)).toEqual(k1);
   });
   it("the filter matches the displayed title, not the file name", () => {
     live = { a: "Alpha Page" };
-    expect(entries([], "alpha page").map((r) => r.title)).toEqual(["a"]);
-    expect(entries([], "beta").map((r) => r.title)).toEqual(["Beta alias"]);
+    expect(entries("alpha page").map((r) => r.title)).toEqual(["a"]);
+    expect(entries("beta").map((r) => r.title)).toEqual(["Beta alias"]);
   });
 });

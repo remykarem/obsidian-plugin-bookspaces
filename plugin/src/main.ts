@@ -8,39 +8,32 @@ import { SyllabusView, VIEW_TYPE } from "./view";
 export default class SyllabusPlugin extends Plugin {
   async onload(): Promise<void> {
     this.registerView(VIEW_TYPE, (leaf) => new SyllabusView(leaf));
-
     this.addRibbonIcon("book-open", "Open Syllabus", () => void this.activateView());
-    this.addCommand({
-      id: "open-panel",
-      name: "Open panel",
-      callback: () => void this.activateView(),
-    });
+    this.registerCommands();
+    registerRevealInSyllabus(this, () => this.activateView());
+    this.registerFolderMenu();
+    this.placePanel();
+  }
 
-    this.addCommand({
-      id: "show-library",
-      name: "Show library",
-      callback: () => void this.activateView().then((v) => v?.showLibrary()),
-    });
+  private registerCommands(): void {
+    const onView = (use: (v: SyllabusView) => void) => () => void this.activateView().then((v) => v && use(v));
+    this.addCommand({ id: "open-panel", name: "Open panel", callback: () => void this.activateView() });
+    this.addCommand({ id: "show-library", name: "Show library", callback: onView((v) => v.showLibrary()) });
     this.addCommand({
       id: "refresh-titles",
       name: "Refresh titles from pages",
-      callback: () => void this.activateView().then((v) => v?.refreshTitles()),
+      callback: onView((v) => v.refreshTitles()),
     });
-    this.addCommand({
-      id: "open-book",
-      name: "Open book…",
-      callback: () => void this.openBook(),
-    });
-
+    this.addCommand({ id: "open-book", name: "Open book…", callback: () => void this.openBook() });
     this.addCommand({
       id: "create-syllabus",
       name: `Create ${MANIFEST_NAME} in this note's folder`,
       callback: () => this.createManifest(),
     });
+  }
 
-    registerRevealInSyllabus(this, () => this.activateView());
-
-    // Folder right-click, and the long-press menu in the mobile file explorer.
+  /** Folder right-click, and the long-press menu in the mobile file explorer. */
+  private registerFolderMenu(): void {
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
         if (!(file instanceof TFolder)) return;
@@ -49,8 +42,10 @@ export default class SyllabusPlugin extends Plugin {
         );
       }),
     );
+  }
 
-    // Put the panel in the left sidebar (and so in the mobile drawer) without stealing focus.
+  /** Put the panel in the left sidebar (and so in the mobile drawer) without stealing focus. */
+  private placePanel(): void {
     this.app.workspace.onLayoutReady(() => {
       if (!this.app.workspace.getLeavesOfType(VIEW_TYPE).length) {
         void this.app.workspace.getLeftLeaf(false)?.setViewState({ type: VIEW_TYPE });

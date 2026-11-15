@@ -76,35 +76,35 @@ export async function openEntryMenu(host: MenuHost, row: EntryRow, pos: Pos): Pr
   showAt(entryMenuEntries({ host, row, manifest, root, text, line, run }), pos);
 }
 
-function structuralEntries(
-  host: MenuHost,
-  row: StructuralRow,
-  text: string,
-  run: Run,
-): MenuEntry[] {
+const addEntryHere = (host: MenuHost, row: StructuralRow, run: Run): MenuEntry[] =>
+  row.kind === "part"
+    ? [
+        {
+          title: "Add entry here…",
+          icon: "plus",
+          onClick: () =>
+            promptThenRun(host.app, run, `New entry in "${row.title}"`, (v) => (t) =>
+              addEntry(t, v, row.line, "child"),
+            ),
+        },
+      ]
+    : [];
+
+function moveEntries(row: StructuralRow, text: string, run: Run): MenuEntry[] {
   const line = row.line;
-  const addHere: MenuEntry[] =
-    row.kind === "part"
-      ? [
-          {
-            title: "Add entry here…",
-            icon: "plus",
-            onClick: () =>
-              promptThenRun(host.app, run, `New entry in "${row.title}"`, (v) => (t) =>
-                addEntry(t, v, line, "child"),
-              ),
-          },
-        ]
-      : [];
   const [up, down] = row.kind === "part" ? [movePartUp, movePartDown] : [moveSeparatorUp, moveSeparatorDown];
-  const moves: MenuEntry[] = [
+  return [
     item("Move up", "arrow-up", !!up(text, line), () => run((t) => up(t, line))),
     item("Move down", "arrow-down", !!down(text, line), () => run((t) => down(t, line))),
     "separator",
   ];
+}
+
+function structuralEntries(host: MenuHost, row: StructuralRow, text: string, run: Run): MenuEntry[] {
+  const line = row.line;
   return [
-    ...moves,
-    ...addHere,
+    ...moveEntries(row, text, run),
+    ...addEntryHere(host, row, run),
     item("Insert separator above", "minus", !!insertSeparator(text, line), () =>
       run((t) => insertSeparator(t, line)),
     ),

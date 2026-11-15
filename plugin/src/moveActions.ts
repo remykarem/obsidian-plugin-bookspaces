@@ -44,7 +44,7 @@ export function moveEntryGuarded(
 }
 
 /** Move a `---` row. Refused, with a notice, if it or the target row changed meanwhile. */
-export function moveSeparatorGuarded(app: App, manifest: TFile, from: { line: number; raw?: string }, p: Placement) {
+function moveSeparatorGuarded(app: App, manifest: TFile, from: { line: number; raw?: string }, p: Placement) {
   const expect: Expect = { type: "separator", raw: from.raw };
   const t = p.target;
   // Only before/after/end make sense for a separator; a "child" drop is refused by canDropOn.
@@ -55,7 +55,7 @@ export function moveSeparatorGuarded(app: App, manifest: TFile, from: { line: nu
 }
 
 /** Move a whole part (heading and its block) before another part, or to the end of the book. */
-export function movePartGuarded(app: App, manifest: TFile, from: { line: number; title: string; raw?: string }, p: Placement) {
+function movePartGuarded(app: App, manifest: TFile, from: { line: number; title: string; raw?: string }, p: Placement) {
   const expect: Expect = { type: "part", title: from.title, raw: from.raw };
   const t = p.target;
   const target = t.where === "end" ? t : t.where === "before" ? { where: "before" as const, line: t.line } : null;
@@ -65,7 +65,7 @@ export function movePartGuarded(app: App, manifest: TFile, from: { line: number;
 }
 
 /** Add an Unsorted page to the nav at a chosen position. */
-export function insertPageGuarded(app: App, manifest: TFile, file: TFile, title: string, p: Placement) {
+function insertPageGuarded(app: App, manifest: TFile, file: TFile, title: string, p: Placement) {
   const line = p.target.where === "end" ? null : p.target.line;
   const link = linkTo(app, file, manifest, title);
   return applyEdit(app, manifest, line, p.ref ?? null, (t) => insertEntryAt(t, link, title, p.target));

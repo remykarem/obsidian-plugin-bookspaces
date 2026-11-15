@@ -41,6 +41,12 @@ A page made from a stub has one title: its file name, exactly as you typed it (o
 
 A bare `[[Note]]` entry stays bare in `SYLLABUS.md` and the nav shows that page's current title (its `title` property, first heading or file name), updating as you retitle the page. The plugin never writes `[[Note|Alias]]`. "Refresh titles from pages" (gear menu, empty-space menu or the command) makes the pages the source of truth: it turns older aliased wikilinks into bare ones (`[[a/Note#Intro|X]]` becomes `[[a/Note#Intro]]`; links that don't resolve keep their alias) and refreshes `[Title](page.md)` text. It asks before changing anything, and runs by itself right after "Make this a Syllabus book" imports from SUMMARY.md.
 
+## Behaviour notes
+
+- A part's scope ends at the first `---` (or the next `# Part`). Entries after a separator are top-level: they don't collapse, number or move with the part above.
+- A new page uses the entry's title as its file name and starts empty (no `# Title` line).
+- A bare `[[Note]]` shows the page's live title and follows it when the page is retitled.
+
 ## Node version
 
 Node 22 (tested on 22.20.0; vitest and vite need 22.12 or newer). With nvm, run `nvm use` in this folder: it reads `.nvmrc`.

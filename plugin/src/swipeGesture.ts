@@ -23,7 +23,6 @@ export interface SwipeGesture {
   touchEnd(ev: any): void;
   cancel(): void;
 }
-/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
  * Pure horizontal-swipe recogniser. A swipe is a single finger that travels at least
@@ -32,59 +31,71 @@ export interface SwipeGesture {
  * never prevented.
  */
 export function createSwipe(onSwipe: (dir: SwipeDirection) => void, deps: SwipeDeps): SwipeGesture {
-  const now = deps.now ?? (() => Date.now());
-  let tracking = false;
-  let startX = 0;
-  let startY = 0;
-  let startAt = 0;
-  let lastX = 0;
-  let lastY = 0;
-  let moved = false;
-
-  const cancel = () => {
-    tracking = false;
-  };
-
-  return {
-    cancel,
-    touchStart(ev) {
-      if (ev.touches.length !== 1) return cancel();
-      const t = ev.touches[0];
-      tracking = true;
-      moved = false;
-      startX = lastX = t.clientX;
-      startY = lastY = t.clientY;
-      startAt = now();
-    },
-    touchMove(ev) {
-      if (!tracking) return;
-      if (ev.touches.length !== 1) return cancel();
-      const t = ev.touches[0];
-      lastX = t.clientX;
-      lastY = t.clientY;
-      const dx = Math.abs(lastX - startX);
-      const dy = Math.abs(lastY - startY);
-      if (dx <= SCROLL_LOCK_PX && dy <= SCROLL_LOCK_PX) return; // still within the tap/press tolerance
-      // Rested first: a long-press (which the move has just cancelled), not a swipe.
-      if (!moved && now() - startAt > MAX_REST_MS) return cancel();
-      moved = true;
-      // Mostly vertical early on: the finger is scrolling, not swiping.
-      if (dy > SCROLL_LOCK_PX && dx <= DOMINANCE * dy) cancel();
-    },
-    touchEnd() {
-      if (!tracking) return;
-      cancel();
-      const t = now();
-      if (t - startAt > MAX_DURATION_MS) return;
-      if (deps.lastScroll() >= startAt) return;
-      if (deps.busy?.(t)) return;
-      const dx = lastX - startX;
-      const dy = lastY - startY;
-      if (Math.abs(dx) < MIN_TRAVEL_PX || Math.abs(dx) <= DOMINANCE * Math.abs(dy)) return;
-      onSwipe(dx < 0 ? "left" : "right");
-    },
-  };
+  return new Swipe(onSwipe, deps);
 }
+
+class Swipe implements SwipeGesture {
+  private now: () => number;
+  private tracking = false;
+  private moved = false;
+  private startX = 0;
+  private startY = 0;
+  private startAt = 0;
+  private lastX = 0;
+  private lastY = 0;
+
+  constructor(
+    private onSwipe: (dir: SwipeDirection) => void,
+    private deps: SwipeDeps,
+  ) {
+    this.now = deps.now ?? (() => Date.now());
+  }
+
+  cancel = (): void => {
+    this.tracking = false;
+  };
+
+  touchStart(ev: any): void {
+    if (ev.touches.length !== 1) return this.cancel();
+    const t = ev.touches[0];
+    this.tracking = true;
+    this.moved = false;
+    this.startX = this.lastX = t.clientX;
+    this.startY = this.lastY = t.clientY;
+    this.startAt = this.now();
+  }
+
+  touchMove(ev: any): void {
+    if (!this.tracking) return;
+    if (ev.touches.length !== 1) return this.cancel();
+    const t = ev.touches[0];
+    this.lastX = t.clientX;
+    this.lastY = t.clientY;
+    const dx = Math.abs(this.lastX - this.startX);
+    const dy = Math.abs(this.lastY - this.startY);
+    if (dx <= SCROLL_LOCK_PX && dy <= SCROLL_LOCK_PX) return; // still within the tap/press tolerance
+    // Rested first: a long-press (which the move has just cancelled), not a swipe.
+    if (!this.moved && this.now() - this.startAt > MAX_REST_MS) return this.cancel();
+    this.moved = true;
+    // Mostly vertical early on: the finger is scrolling, not swiping.
+    if (dy > SCROLL_LOCK_PX && dx <= DOMINANCE * dy) this.cancel();
+  }
+
+  touchEnd(): void {
+    if (!this.tracking) return;
+    this.cancel();
+    const t = this.now();
+    if (t - this.startAt > MAX_DURATION_MS) return;
+    if (this.deps.lastScroll() >= this.startAt) return;
+    if (this.deps.busy?.(t)) return;
+    const dx = this.lastX - this.startX;
+    const dy = this.lastY - this.startY;
+    if (Math.abs(dx) < MIN_TRAVEL_PX || Math.abs(dx) <= DOMINANCE * Math.abs(dy)) return;
+    this.onSwipe(dx < 0 ? "left" : "right");
+  }
+}
+
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /** Listen for swipes on `el`. Listeners are passive so scrolling is never blocked. */
 export function attachSwipe(el: GestureTarget, onSwipe: (dir: SwipeDirection) => void, deps: SwipeDeps): void {

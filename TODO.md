@@ -49,15 +49,25 @@ Behaviour was checked by two independent reviewers against the original at git H
 - [x] Refresh titles now also drops aliases from resolved wikilinks (`kind: "retitle" | "dropAlias"`, `refreshSummary.ts` wording, modal explains titles come from pages); tests updated (380 total).
 - [ ] Refresh titles: verify in real Obsidian that after an import the cache wait (`changed` / `resolved`, 5 s timeout) lets titles refresh, that the Notice reads well, and that the confirm modal is comfortable on a phone.
 - [ ] Reveal: verify in real Obsidian (desktop + phone) that the explorer leaf `revealInFolder` highlights the folder.
-- [ ] Library: check on a real phone (tap sizes, keyboard behaviour); add a DOM-level test.
+- [ ] Library: check on a real phone (tap sizes, keyboard behaviour). (The DOM-level test is done: see "Panel tests".)
 
-### Still over the guidelines
+### Still over the guidelines (re-measured 2026-11-15)
 
-- [ ] `view.ts` is about 413 lines (target about 300). Drag wiring (`dragWiring.ts`), `setOption` and banners (`bookChrome.ts`) are already out; split further if it grows.
-- [ ] `createGesture` in `contextGesture.ts` is 77 lines: one closure holding the gesture state, each handler under 15 lines. Could become a small class.
-- [ ] `render` (35) and `buildHeader` (32) are a few lines over 30; `parseItemContent` (32) is one linear classification.
-- [ ] Add a DOM-level test for the panel (fake `obsidian` module plus a DOM) so view changes aren't checked only by review.
+Done: `view.ts` went from 432 to 305 lines. Moved out: `bookRender.ts` (Book render pipeline), `libraryLevel.ts`, `vaultEvents.ts`, `entryOpen.ts` (open, activate, add at end), `viewHosts.ts` (menu and row hosts), `collapseState.ts` (`BookState`). `createGesture` (79) is now the `ContextGesture` class and `createSwipe` (54) the `Swipe` class, with handlers under 20 lines. `buildHeader` (50) is split into helpers, `structuralEntries` (45) into `moveEntries` and `addEntryHere`, and `onload` (51) into `registerCommands`, `registerFolderMenu` and `placePanel`. Dead code from `tsc --noUnusedLocals --noUnusedParameters` is removed (it is clean), and exports used only inside their own file are no longer exported.
+
+- [x] No function over 40 lines. The longest is `createPageForStub` (35), then `parseItemContent` (33, one linear classification), `buildEntry` and `buildItems` (32 each).
+- [ ] Optional: bring those four to about 30 lines; `view.ts` is 305, about on target.
+- [x] Add a DOM-level test for the panel (fake `obsidian` module plus a DOM) so view changes aren't checked only by review. See "Panel tests" below.
 
 ## Expand all / Collapse all (done 2026-11-14)
 
 Gear menu and empty-space menu, collapsible books only. Per-device, never touches `SYLLABUS.md`. `syllabusExpand` was removed (2026-11-14): the device remembers a collapse mode (`expanded`/`collapsed`) per book plus hand-toggled flips (`{mode, keys}`); a node is collapsed iff mode is collapsed XOR flipped. Expand/Collapse all set the mode and clear flips (`setAll` in `view.ts`; `toggleAll.ts` deleted). Old `{expand, keys}` state loads as expanded, no flips. Not yet checked in a running Obsidian (menu placement, desktop and mobile).
+
+## Panel tests
+
+DOM-level tests mount the real `SyllabusView` on a fake Obsidian (`test/helpers/`) under happy-dom (`test/panel/*.test.ts`, each file opts in with `// @vitest-environment happy-dom`). Run the refactor of `view.ts` against them; they pin Library, Book, collapse, filter, context and gear menus, mobile gestures, and desktop drag and drop.
+
+- `vitest.config.mts` aliases `obsidian` to `test/helpers/obsidian.ts` (Menu records items, Notice records messages, `setPlatform("phone" | "desktop")`, the `createDiv`/`addClass`/... helpers on `HTMLElement`). `test/helpers/fakeApp.ts` is the in-memory vault, metadata cache (computed live from the file text; fire `metadataCache.trigger("changed", file)` yourself), workspace and per-device storage. `fixtures.ts` is the small vault; `panel.ts`/`events.ts` mount and drive it.
+- Fake timers are always on; call `settle()` after an action to run the debounced refresh and pending promises.
+- Not covered by the fake: real layout (happy-dom reports no sizes; drop zones use a stubbed `getBoundingClientRect`), scroll position and `scrollIntoView`, CSS, real `Modal`/suggest dialogs (Add entry, Link to existing page, Place under and the Refresh confirm are only checked up to the point the dialog opens), and Obsidian's own indexing timing.
+- Two bugs found while writing them were fixed (2026-11-15) and their `it.fails` dropped: the Library filter re-rendered the Book (`setFilter` now draws the level on show, leaving the filter input alone), and reopening the panel did not restore the saved collapse mode and flips (`onOpen` now goes through `select`).

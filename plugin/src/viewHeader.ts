@@ -22,38 +22,21 @@ export interface HeaderHandlers {
   onClear(refocus: boolean): void;
 }
 
-/** Build the header: back control, title, expand/collapse and gear buttons, and filter box. */
-export function buildHeader(root: HTMLElement, h: HeaderHandlers): HeaderEls {
-  const headerEl = root.createDiv({ cls: "syllabus-header" });
-  const top = headerEl.createDiv({ cls: "syllabus-header-top" });
-  const backBtn = top.createDiv({
-    cls: "syllabus-back",
-    attr: { "aria-label": "Back to Library", role: "button" },
-  });
-  setIcon(backBtn, "chevron-left");
-  backBtn.createSpan({ text: "Library" });
-  backBtn.addEventListener("click", () => h.onBack());
-  const titleEl = top.createDiv({ cls: "syllabus-title" });
-  const treeBtn = (icon: string, label: string, target: "expanded" | "collapsed") => {
-    const b = top.createDiv({
-      cls: "clickable-icon syllabus-tree-btn",
-      attr: { "aria-label": label, role: "button" },
-    });
-    setIcon(b, icon);
-    b.addEventListener("click", () => h.onSetAll(target));
-    return b;
-  };
-  const expandBtn = treeBtn("chevrons-up-down", "Expand all", "expanded");
-  const collapseBtn = treeBtn("chevrons-down-up", "Collapse all", "collapsed");
-  const gear = top.createDiv({
-    cls: "clickable-icon syllabus-options-btn",
-    attr: { "aria-label": "Book options", role: "button" },
-  });
-  setIcon(gear, "settings");
-  gear.addEventListener("click", (ev) => h.onGear(ev));
+const iconButton = (parent: HTMLElement, cls: string, label: string, icon: string, onClick: (ev: MouseEvent) => void) => {
+  const b = parent.createDiv({ cls, attr: { "aria-label": label, role: "button" } });
+  setIcon(b, icon);
+  b.addEventListener("click", onClick);
+  return b;
+};
 
-  // The filter input is created once. Rebuilding it while typing would drop focus
-  // (and dismiss the phone keyboard).
+function buildBack(top: HTMLElement, h: HeaderHandlers): HTMLElement {
+  const back = iconButton(top, "syllabus-back", "Back to Library", "chevron-left", () => h.onBack());
+  back.createSpan({ text: "Library" });
+  return back;
+}
+
+/** The filter box is created once. Rebuilding it while typing would drop focus (and dismiss the phone keyboard). */
+function buildFilter(headerEl: HTMLElement, h: HeaderHandlers) {
   const wrap = headerEl.createDiv({ cls: "syllabus-filter-wrap" });
   const filterInput = wrap.createEl("input", {
     cls: "syllabus-filter",
@@ -71,7 +54,20 @@ export function buildHeader(root: HTMLElement, h: HeaderHandlers): HeaderEls {
   });
   clearBtn.addEventListener("pointerdown", (ev) => ev.preventDefault()); // keep input focus
   clearBtn.addEventListener("click", () => h.onClear(true));
-  return { headerEl, backBtn, titleEl, gearBtn: gear, expandBtn, collapseBtn, clearBtn, filterInput };
+  return { filterInput, clearBtn };
+}
+
+/** Build the header: back control, title, expand/collapse and gear buttons, and filter box. */
+export function buildHeader(root: HTMLElement, h: HeaderHandlers): HeaderEls {
+  const headerEl = root.createDiv({ cls: "syllabus-header" });
+  const top = headerEl.createDiv({ cls: "syllabus-header-top" });
+  const backBtn = buildBack(top, h);
+  const titleEl = top.createDiv({ cls: "syllabus-title" });
+  const tree = "clickable-icon syllabus-tree-btn";
+  const expandBtn = iconButton(top, tree, "Expand all", "chevrons-up-down", () => h.onSetAll("expanded"));
+  const collapseBtn = iconButton(top, tree, "Collapse all", "chevrons-down-up", () => h.onSetAll("collapsed"));
+  const gearBtn = iconButton(top, "clickable-icon syllabus-options-btn", "Book options", "settings", (ev) => h.onGear(ev));
+  return { headerEl, backBtn, titleEl, gearBtn, expandBtn, collapseBtn, ...buildFilter(headerEl, h) };
 }
 
 export interface HeaderMode {

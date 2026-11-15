@@ -45,11 +45,11 @@ function entryKey(parentKey: string, title: string, siblingTitles: Map<string, n
 }
 
 /** Keys use the raw title; only what is drawn and matched uses the live one. */
-export function labelOf(ctx: BuildCtx, entry: Entry): string {
+function labelOf(ctx: BuildCtx, entry: Entry): string {
   return (!entry.titled && ctx.displayTitle?.(entry)) || entry.title;
 }
 
-export function buildEntry(
+function buildEntry(
   ctx: BuildCtx,
   entry: Entry,
   parentKey: string,

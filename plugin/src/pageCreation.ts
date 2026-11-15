@@ -32,7 +32,7 @@ export function isInsideRoot(path: string, root: string): boolean {
 // ------------------------------------------------------------------ vault helpers
 
 /** Lower-cased path -> file, so existence checks match case-insensitive volumes (macOS, iOS). */
-export function pathIndex(app: App): Map<string, TAbstractFile> {
+function pathIndex(app: App): Map<string, TAbstractFile> {
   const m = new Map<string, TAbstractFile>();
   for (const f of app.vault.getAllLoadedFiles()) m.set(f.path.toLowerCase(), f);
   return m;

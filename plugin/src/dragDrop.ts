@@ -77,7 +77,7 @@ export interface DragEl {
 
 const DROP_CLASSES = ["is-drop-before", "is-drop-after", "is-drop-child"];
 
-export function clearDropClasses(el: Pick<DragEl, "removeClass">): void {
+function clearDropClasses(el: Pick<DragEl, "removeClass">): void {
   el.removeClass(...DROP_CLASSES);
 }
 

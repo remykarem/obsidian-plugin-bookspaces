@@ -1,0 +1,226 @@
+// A fake `obsidian` module for DOM-level tests (vitest aliases "obsidian" to this file).
+// It implements only what src/ imports, and records side effects so tests can assert on them.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+// ------------------------------------------------------------------ HTMLElement helpers Obsidian adds
+type ElInfo = string | { cls?: string | string[]; text?: string; attr?: Record<string, string>; type?: string; value?: string };
+
+function applyInfo(el: HTMLElement, info?: ElInfo): void {
+  if (info === undefined) return;
+  if (typeof info === "string") return void (el.className = info);
+  if (info.cls) el.className = Array.isArray(info.cls) ? info.cls.join(" ") : info.cls;
+  if (info.text !== undefined) el.textContent = info.text;
+  if (info.type !== undefined) el.setAttribute("type", info.type);
+  if (info.value !== undefined) (el as HTMLInputElement).value = info.value;
+  for (const [k, v] of Object.entries(info.attr ?? {})) el.setAttribute(k, v);
+}
+
+const helpers: Record<string, (this: HTMLElement, ...a: any[]) => any> = {
+  createEl(tag: string, info?: ElInfo) {
+    const el = (this.ownerDocument ?? document).createElement(tag);
+    applyInfo(el, info);
+    this.appendChild(el);
+    return el;
+  },
+  createDiv(info?: ElInfo) {
+    return (this as any).createEl("div", info);
+  },
+  createSpan(info?: ElInfo) {
+    return (this as any).createEl("span", info);
+  },
+  empty() {
+    while (this.firstChild) this.removeChild(this.firstChild);
+  },
+  addClass(...c: string[]) {
+    this.classList.add(...c);
+  },
+  removeClass(...c: string[]) {
+    this.classList.remove(...c);
+  },
+  toggleClass(c: string, on: boolean) {
+    this.classList.toggle(c, on);
+  },
+  hasClass(c: string) {
+    return this.classList.contains(c);
+  },
+  setText(t: string) {
+    this.textContent = t;
+  },
+  setAttr(k: string, v: string) {
+    this.setAttribute(k, v);
+  },
+  getAttr(k: string) {
+    return this.getAttribute(k);
+  },
+};
+
+if (typeof HTMLElement !== "undefined") {
+  for (const [name, fn] of Object.entries(helpers)) {
+    Object.defineProperty(HTMLElement.prototype, name, { value: fn, configurable: true, writable: true });
+  }
+  if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
+}
+
+// ------------------------------------------------------------------ small utilities
+export function debounce<T extends (...a: any[]) => any>(fn: T, timeout = 0, resetTimer = false) {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  let last: any[] = [];
+  const run = (...a: any[]) => {
+    last = a;
+    if (t !== undefined && resetTimer) clearTimeout(t);
+    if (t === undefined || resetTimer) {
+      t = setTimeout(() => {
+        t = undefined;
+        fn(...last);
+      }, timeout);
+    }
+  };
+  return Object.assign(run, { cancel: () => (t !== undefined && clearTimeout(t), (t = undefined)), run: run });
+}
+
+export const normalizePath = (p: string): string => p.replace(/[\\/]+/g, "/").replace(/^\/+|\/+$/g, "");
+
+export function setIcon(el: HTMLElement, name: string): void {
+  el.setAttribute("data-icon", name);
+}
+
+/** Settable from tests. Defaults: desktop. */
+export const Platform = { isMobile: false, isPhone: false, isDesktop: true, isTablet: false };
+export function setPlatform(kind: "desktop" | "phone"): void {
+  Platform.isDesktop = kind === "desktop";
+  Platform.isMobile = Platform.isPhone = kind === "phone";
+}
+
+export class Notice {
+  static messages: string[] = [];
+  constructor(public message: string) {
+    Notice.messages.push(message);
+  }
+  setMessage(): this {
+    return this;
+  }
+  hide(): void {}
+}
+
+// ------------------------------------------------------------------ menu
+export class MenuItem {
+  title = "";
+  icon: string | null = null;
+  checked: boolean | null = null;
+  disabled = false;
+  warning = false;
+  callback: (() => unknown) | null = null;
+  setTitle(t: string) { this.title = t; return this; }
+  setIcon(i: string | null) { this.icon = i; return this; }
+  setChecked(c: boolean | null) { this.checked = c; return this; }
+  setDisabled(d: boolean) { this.disabled = d; return this; }
+  setWarning(w: boolean) { this.warning = w; return this; }
+  onClick(cb: () => unknown) { this.callback = cb; return this; }
+}
+
+export class Menu {
+  /** Every menu shown since the last `Menu.reset()`. */
+  static shown: Menu[] = [];
+  static reset(): void { Menu.shown = []; }
+  static get last(): Menu | undefined { return Menu.shown[Menu.shown.length - 1]; }
+  items: (MenuItem | "separator")[] = [];
+  at: { x: number; y: number } | null = null;
+  addItem(cb: (i: MenuItem) => void): this {
+    const i = new MenuItem();
+    cb(i);
+    this.items.push(i);
+    return this;
+  }
+  addSeparator(): this { this.items.push("separator"); return this; }
+  showAtMouseEvent(ev: MouseEvent): this {
+    this.at = { x: ev.clientX, y: ev.clientY };
+    Menu.shown.push(this);
+    return this;
+  }
+  showAtPosition(pos: { x: number; y: number }): this {
+    this.at = pos;
+    Menu.shown.push(this);
+    return this;
+  }
+  hide(): void {}
+  get entries(): MenuItem[] { return this.items.filter((i): i is MenuItem => i !== "separator"); }
+  get titles(): string[] { return this.entries.map((i) => i.title); }
+  find(title: string): MenuItem {
+    const hit = this.entries.find((i) => i.title === title);
+    if (!hit) throw new Error(`No menu item "${title}"; have: ${this.titles.join(" | ")}`);
+    return hit;
+  }
+  /** Click an item (does nothing when disabled, like the real menu). */
+  click(title: string): unknown {
+    const i = this.find(title);
+    return i.disabled ? undefined : i.callback?.();
+  }
+}
+
+// ------------------------------------------------------------------ files
+export class TAbstractFile {
+  parent: TFolder | null = null;
+  constructor(public path: string, public vault: any) {}
+  get name(): string { return this.path.split("/").pop() ?? ""; }
+}
+export class TFile extends TAbstractFile {
+  get basename(): string { return this.name.replace(/\.[^.]+$/, ""); }
+  get extension(): string { const m = this.name.match(/\.([^.]+)$/); return m ? m[1] : ""; }
+}
+export class TFolder extends TAbstractFile {
+  children: TAbstractFile[] = [];
+  isRoot(): boolean { return this.path === ""; }
+}
+
+// ------------------------------------------------------------------ modals and plugin shells
+export class Modal {
+  contentEl: HTMLElement;
+  titleEl: HTMLElement;
+  opened = false;
+  constructor(public app: any) {
+    this.contentEl = document.createElement("div");
+    this.titleEl = document.createElement("div");
+  }
+  open(): void { this.opened = true; (this as any).onOpen?.(); }
+  close(): void { this.opened = false; (this as any).onClose?.(); }
+}
+export class SuggestModal extends Modal {
+  inputEl = document.createElement("input");
+  setPlaceholder(): void {}
+}
+export class FuzzySuggestModal extends SuggestModal {}
+export class Setting {
+  constructor(public el: HTMLElement) {}
+  private chain(cb: (b: any) => void) {
+    const b: any = new Proxy({}, { get: (_t, _k) => (..._a: any[]) => b });
+    cb(b);
+    return this;
+  }
+  setName() { return this; }
+  setDesc() { return this; }
+  addButton(cb: (b: any) => void) { return this.chain(cb); }
+  addText(cb: (b: any) => void) { return this.chain(cb); }
+}
+export class Plugin {}
+
+export class WorkspaceLeaf {
+  view: any = null;
+  constructor(public app: any) {}
+}
+
+export class ItemView {
+  app: any;
+  contentEl: HTMLElement = document.createElement("div");
+  containerEl: HTMLElement = document.createElement("div");
+  private refs: { off(): void }[] = [];
+  constructor(public leaf: WorkspaceLeaf) {
+    this.app = leaf.app;
+    this.containerEl.appendChild(this.contentEl);
+  }
+  registerEvent(ref: { off(): void }): void { this.refs.push(ref); }
+  async close(): Promise<void> {
+    await (this as any).onClose?.();
+    this.refs.forEach((r) => r.off());
+    this.refs = [];
+  }
+}

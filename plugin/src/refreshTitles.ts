@@ -25,7 +25,7 @@ const MD_LINK = /^\[(.*)\](\(((?:[^()]|\([^()]*\))*)\))$/;
 const WIKI = /^(\[\[[^\]|]+)(?:\|([^\]]*))?\]\]$/;
 
 /** One line of text, trimmed, with every run of whitespace (and newlines) a single space. */
-export const collapseSpaces = (s: string): string => s.replace(/\s+/g, " ").trim();
+const collapseSpaces = (s: string): string => s.replace(/\s+/g, " ").trim();
 
 /** A title that is safe as a wikilink alias: no `[`, `]` or `|`, one line. */
 export function aliasSafe(title: string): string {

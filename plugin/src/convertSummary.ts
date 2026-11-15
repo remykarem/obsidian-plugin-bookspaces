@@ -48,7 +48,7 @@ function decode(s: string): string {
 }
 
 /** Normalised page path a link target points at, or null for URLs and empty targets. */
-export function targetPath(target: string): string | null {
+function targetPath(target: string): string | null {
   let t = target.trim();
   const titled = t.match(/^(\S+)\s+(?:"[^"]*"|'[^']*')$/);
   if (titled) t = titled[1];

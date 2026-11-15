@@ -3,8 +3,6 @@ import { moveSeparatorDown, moveSeparatorTo, moveSeparatorUp } from "../src/edit
 import { parseSyllabus, type Entry, type Node } from "../src/parser";
 
 const BOOK = "# A\n\n- a1\n  - a1x\n- a2\n\n---\n\n# B\n\n- b1\n- b2\n";
-const lineOf = (text: string, nth = 0) =>
-  text.split("\n").map((l, i) => (/^-{3,}$/.test(l) ? i : -1)).filter((i) => i >= 0)[nth];
 
 describe("moveSeparatorUp / Down", () => {
   it("moves up past one top-level entry, with its subtree", () => {

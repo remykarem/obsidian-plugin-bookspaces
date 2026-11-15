@@ -7,7 +7,7 @@ function stripQuotes(v: string): string {
   return m[1] === "'" ? m[2].replace(/''/g, "'") : m[2].replace(/\\(["\\])/g, "$1");
 }
 
-export function parseScalar(v: string): string | number | boolean {
+function parseScalar(v: string): string | number | boolean {
   let t = v.trim();
   // A trailing " # comment" on an unquoted value is not part of the value.
   if (!/^["']/.test(t)) t = t.replace(/\s+#.*$/, "");
