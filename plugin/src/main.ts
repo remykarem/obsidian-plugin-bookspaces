@@ -1,13 +1,17 @@
 import { Notice, Plugin, TFolder } from "obsidian";
 import { makeBook } from "./makeBook";
 import { pickBook } from "./bookPicker";
-import { MANIFEST_NAME } from "./vaultIndex";
+import { MANIFEST_NAME, findManifests, owningRoot, rootOf } from "./vaultIndex";
 import { registerRevealInSyllabus } from "./revealActions";
+import { GlossaryView } from "./glossaryView";
+import { VIEW_TYPE_GLOSSARY, openGlossary } from "./glossaryOpen";
+import { loadLastRoot } from "./deviceState";
 import { SyllabusView, VIEW_TYPE } from "./view";
 
 export default class SyllabusPlugin extends Plugin {
   async onload(): Promise<void> {
     this.registerView(VIEW_TYPE, (leaf) => new SyllabusView(leaf));
+    this.registerView(VIEW_TYPE_GLOSSARY, (leaf) => new GlossaryView(leaf));
     this.addRibbonIcon("book-open", "Open Syllabus", () => void this.activateView());
     this.registerCommands();
     registerRevealInSyllabus(this, () => this.activateView());
@@ -24,6 +28,7 @@ export default class SyllabusPlugin extends Plugin {
       name: "Refresh titles from pages",
       callback: onView((v) => v.refreshTitles()),
     });
+    this.addCommand({ id: "open-glossary", name: "Open glossary", callback: () => void this.openGlossaryOfBook() });
     this.addCommand({ id: "open-book", name: "Open book…", callback: () => void this.openBook() });
     this.addCommand({
       id: "create-syllabus",
@@ -61,6 +66,18 @@ export default class SyllabusPlugin extends Plugin {
       return;
     }
     void makeBook(this.app, folder);
+  }
+
+  /** The glossary of the book owning the active page, else the last book shown. */
+  private async openGlossaryOfBook(): Promise<void> {
+    const roots = findManifests(this.app).map(rootOf);
+    const active = this.app.workspace.getActiveFile();
+    const root = (active && owningRoot(roots, active.path)) ?? loadLastRoot(this.app);
+    if (root === null || !roots.includes(root)) {
+      new Notice("Open a page of a book first.");
+      return;
+    }
+    await openGlossary(this.app, root);
   }
 
   private async openBook(): Promise<void> {

@@ -1,6 +1,9 @@
 // An in-memory stand-in for Obsidian's `App`: vault, metadata cache, workspace, file manager.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { TAbstractFile, TFile, TFolder, normalizePath } from "./obsidian";
+
+let clock = 1000;
+const stamp = (f: TFile, data: string) => void (f.stat = { mtime: ++clock, ctime: clock, size: data.length });
 import { parseSimpleYaml } from "../../src/frontmatter";
 
 type Cb = (...a: any[]) => void;
@@ -60,6 +63,7 @@ export class FakeVault extends Emitter {
     const f = new TFile(p, this);
     this.link(f);
     this.text.set(p, data);
+    stamp(f, data);
     this.trigger("create", f);
     return f;
   }
@@ -67,6 +71,7 @@ export class FakeVault extends Emitter {
   async cachedRead(f: TFile): Promise<string> { return this.read(f); }
   async modify(f: TFile, data: string): Promise<void> {
     this.text.set(f.path, data);
+    stamp(f, data);
     this.trigger("modify", f);
   }
   async process(f: TFile, fn: (data: string) => string): Promise<string> {
@@ -96,6 +101,7 @@ export class FakeVault extends Emitter {
     const f = new TFile(normalizePath(path), this);
     this.link(f);
     this.text.set(f.path, data);
+    stamp(f, data);
     return f;
   }
   content(path: string): string | undefined { return this.text.get(path); }
@@ -150,10 +156,22 @@ export class FakeWorkspace extends Emitter {
   }
   getLeavesOfType(t: string): any[] { return this.leaves.get(t) ?? []; }
   async revealLeaf(l: any): Promise<void> { this.revealed.push(l); }
+  /** What was opened with which options, and which view states were set. */
+  openOpts: any[] = [];
+  viewStates: any[] = [];
+  activeView: any = null;
+  activated: any[] = [];
   /** Recorded only: opening does not change the active file (call `open` for that). */
-  getLeaf(_new?: boolean) {
-    return { openFile: async (f: TFile) => void this.opened.push(f) };
+  getLeaf(how?: boolean | string) {
+    const leaf: any = {
+      how,
+      openFile: async (f: TFile, opts?: any) => void (this.opened.push(f), this.openOpts.push(opts)),
+      setViewState: async (s: any) => void this.viewStates.push(s),
+    };
+    return leaf;
   }
+  getActiveViewOfType(cls: any): any { return this.activeView instanceof cls ? this.activeView : null; }
+  setActiveLeaf(leaf: any): void { this.activated.push(leaf); }
 }
 
 export class FakeApp {

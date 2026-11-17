@@ -4,6 +4,8 @@ An Obsidian plugin that shows each book as a side nav panel, driven by a `SYLLAB
 
 **What this prototype does (M0 + M1, read-only):** parses `SYLLABUS.md`; shows parts, separators, nesting and a fixed order; greys out stubs (plain `- Title` entries, links to missing pages); highlights the current page; groups unlisted pages under "Unsorted"; has a Library (searchable list of books, grouped by the parent folder of each book, alphabetical) with a back control from each book, "Open book…" and "Show library" commands, and a title filter; remembers per device whether each book is fully expanded or collapsed, plus branches you toggled by hand (collapsible books also get "Expand all" / "Collapse all" in the gear and empty-space menus).
 
+**Glossary:** a "Glossary" row above Unsorted opens a generated, read-only page listing every boldfaced term of the book alphabetically with its sentence (like a printed glossary). Click an entry to jump to the page and highlight the term. Turn it off with `syllabusGlossary: false` or "Show glossary" in the gear menu; command "Open glossary".
+
 **Editing:** right-click (desktop) or long-press (phone) a row, a part, a separator, an Unsorted page, or empty space. The menu lets you move, indent, add, create a page from a stub, link, make a stub, insert or remove separators and parts, and place Unsorted pages. The gear in the header sets per-book options.
 
 **Reveal:** right-click or long-press a Library row for "Open book" / "Reveal in Files"; in the Files explorer, book folders and pages get "Reveal in Syllabus" (also a command for the active file).

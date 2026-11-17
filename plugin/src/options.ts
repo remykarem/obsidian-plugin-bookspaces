@@ -10,6 +10,8 @@ export interface Options {
   collapsible: boolean;
   stubs: StubKind[];
   unsorted: "show" | "hide";
+  /** Show the generated Glossary of boldfaced terms above Unsorted. */
+  glossary: boolean;
   exclude: string[];
   newPages: "parent" | "root" | "ask";
 }
@@ -71,6 +73,10 @@ export const OPTION_SCHEMA: readonly OptionSpec[] = [
     label: "Unsorted notes", description: "Show or hide notes not listed in the syllabus.",
     why: "expected show or hide",
     menu: { type: "toggle", title: "Show unsorted pages", on: "show", off: "hide" } },
+  { key: "syllabusGlossary", field: "glossary", kind: "boolean", default: true,
+    label: "Glossary", description: "List every boldfaced term of the book's pages above Unsorted, like a printed glossary.",
+    why: "expected true or false",
+    menu: { type: "toggle", title: "Show glossary" } },
   { key: "syllabusExclude", field: "exclude", kind: "stringList", default: [],
     label: "Excluded folders", description: "Folder names to leave out of the unsorted list.",
     why: "expected a list of folder names" },

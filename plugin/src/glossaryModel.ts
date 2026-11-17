@@ -1,0 +1,61 @@
+// The Glossary's data for one book: its pages, their terms (scanned lazily), the sorted entries.
+
+import { TFile, type App, type TAbstractFile } from "obsidian";
+import type { LoadedBook } from "./books";
+import { buildGlossary, filterGlossary, type GlossaryEntry } from "./glossary";
+import { indexFor } from "./glossaryIndex";
+import { referencedPaths } from "./model";
+import { MANIFEST_NAME, bookPages, makeResolver, pageTitle } from "./vaultIndex";
+
+export interface GlossaryData {
+  /** The entries, already filtered. */
+  entries: GlossaryEntry[];
+  /** Some page has not been scanned yet. */
+  loading: boolean;
+}
+
+const isSummary = (f: TFile) => f.name.toLowerCase() === "summary.md";
+
+/** The book's pages in book order: listed pages first (as the list shows them), then the rest by path. */
+export function glossaryFiles(app: App, loaded: LoadedBook, roots: string[]): TFile[] {
+  const { manifest, root, book } = loaded;
+  const inBook = bookPages(app, root, roots, book.options.exclude);
+  const byPath = new Map(inBook.map((f) => [f.path, f]));
+  const listed: TFile[] = [];
+  for (const p of referencedPaths(book, makeResolver(app, manifest))) {
+    const f = byPath.get(p) ?? app.vault.getAbstractFileByPath(p);
+    if (f instanceof TFile && f.extension === "md" && !listed.includes(f)) listed.push(f);
+  }
+  const seen = new Set(listed.map((f) => f.path));
+  const rest = inBook.filter((f) => !seen.has(f.path)).sort((a, b) => a.path.localeCompare(b.path));
+  return [...listed, ...rest].filter((f) => f.name !== MANIFEST_NAME && !isSummary(f));
+}
+
+export class GlossaryModel {
+  private memo: { sig: string; entries: GlossaryEntry[] } | null = null;
+  private index = indexFor(this.app);
+
+  constructor(private app: App) {}
+
+  subscribe(cb: () => void): () => void {
+    return this.index.subscribe(cb);
+  }
+
+  /** Follow a vault event. Redrawing is up to the caller. */
+  fileEvent(kind: "create" | "modify" | "rename" | "delete", f: TAbstractFile, oldPath?: string): void {
+    if (kind === "rename" && oldPath) this.index.moved(oldPath, f.path);
+    else if (kind === "delete") this.index.removed(f.path);
+    else if (kind === "modify" && f instanceof TFile && f.extension === "md") this.index.modified(f);
+  }
+
+  /** The entries of a book (starting or continuing the scan). Empty when the option is off. */
+  data(loaded: LoadedBook, books: LoadedBook[], filter = ""): GlossaryData {
+    if (!loaded.book.options.glossary) return { entries: [], loading: false };
+    const files = glossaryFiles(this.app, loaded, books.map((b) => b.root));
+    const { terms, loading } = this.index.collect(files);
+    const pages = files.map((f) => ({ path: f.path, title: pageTitle(this.app, f), terms: terms.get(f.path) ?? [] }));
+    const sig = `${this.index.version}\n` + pages.map((p) => `${p.path}|${p.title}`).join("\n");
+    if (this.memo?.sig !== sig) this.memo = { sig, entries: buildGlossary(pages) };
+    return { entries: filterGlossary(this.memo.entries, filter), loading };
+  }
+}

@@ -136,3 +136,16 @@ body.is-mobile .syllabus-library-header { min-height: 44px; padding-top: 18px; }
 .syllabus-book-pin { display: inline-flex; color: var(--text-accent); }
 .syllabus-book-pin .svg-icon { width: 14px; height: 14px; }
 body.is-mobile .syllabus-book { min-height: 52px; }
+
+/* Glossary page (generated view) */
+.syllabus-glossary-view .syllabus-glossary-page { max-width: 46rem; margin: 0 auto; padding: 8px 4px 48px; }
+.syllabus-glossary-filter { width: 100%; margin-bottom: 8px; }
+body.is-mobile .syllabus-glossary-filter { min-height: 44px; }
+.syllabus-glossary-letter {
+  font-size: var(--font-ui-small); color: var(--text-muted); text-transform: none;
+  margin: 18px 0 4px; padding-bottom: 2px; border-bottom: 1px solid var(--background-modifier-border);
+}
+.syllabus-glossary-lone { color: var(--text-muted); font-style: italic; }
+.syllabus-glossary-entry { padding: 6px 8px; border-radius: 4px; cursor: pointer; line-height: 1.5; }
+.syllabus-glossary-entry:hover { background: var(--background-modifier-hover); }
+body.is-mobile .syllabus-glossary-entry { min-height: 44px; padding: 10px 8px; }

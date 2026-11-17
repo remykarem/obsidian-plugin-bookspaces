@@ -164,6 +164,7 @@ export class TAbstractFile {
   get name(): string { return this.path.split("/").pop() ?? ""; }
 }
 export class TFile extends TAbstractFile {
+  stat = { mtime: 0, ctime: 0, size: 0 };
   get basename(): string { return this.name.replace(/\.[^.]+$/, ""); }
   get extension(): string { const m = this.name.match(/\.([^.]+)$/); return m ? m[1] : ""; }
 }
@@ -218,9 +219,37 @@ export class ItemView {
     this.containerEl.appendChild(this.contentEl);
   }
   registerEvent(ref: { off(): void }): void { this.refs.push(ref); }
+  register(cb: () => void): void { this.refs.push({ off: cb }); }
   async close(): Promise<void> {
     await (this as any).onClose?.();
     this.refs.forEach((r) => r.off());
     this.refs = [];
   }
+}
+
+/** An editor that records what the glossary does to it. */
+export class FakeEditor {
+  selection: { from: any; to: any } | null = null;
+  scrolled: { range: any; center: boolean } | null = null;
+  focused = false;
+  constructor(public text: string) {}
+  getValue(): string { return this.text; }
+  offsetToPos(o: number): { line: number; ch: number } {
+    const before = this.text.slice(0, o).split("\n");
+    return { line: before.length - 1, ch: before[before.length - 1].length };
+  }
+  setSelection(from: any, to: any): void { this.selection = { from, to }; }
+  scrollIntoView(range: any, center = false): void { this.scrolled = { range, center }; }
+  focus(): void { this.focused = true; }
+}
+
+/** A Markdown view on `file`; `mode` "source" is editing, "preview" is reading. */
+export class MarkdownView {
+  ephemeral: any[] = [];
+  editor: FakeEditor;
+  constructor(public file: TFile, public mode: "source" | "preview" = "source", text = "") {
+    this.editor = new FakeEditor(text);
+  }
+  getMode(): string { return this.mode; }
+  setEphemeralState(s: any): void { this.ephemeral.push(s); }
 }

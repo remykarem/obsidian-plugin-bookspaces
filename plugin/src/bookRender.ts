@@ -6,6 +6,7 @@ import { buildRows, referencedPaths, type Row, type ViewState } from "./model";
 import { renderRow, renderUnsorted, type RowHost } from "./rowRenderer";
 import { MANIFEST_NAME, bookPages, makeDisplayTitle, makeResolver } from "./vaultIndex";
 import { renderBanners } from "./bookChrome";
+import type { GlossaryPanel } from "./glossaryPanel";
 import { applyHeaderMode, type HeaderEls } from "./viewHeader";
 
 /** Everything the Book renderer reads; the view owns the state and passes it in. */
@@ -18,6 +19,7 @@ export interface BookRenderIn {
   body: HTMLElement;
   drag: DragWiring;
   rowHost: RowHost;
+  glossary: GlossaryPanel;
   /** Scroll the active row into view (otherwise the old scroll position is kept). */
   scrollActive: boolean;
 }
@@ -45,7 +47,9 @@ export function renderBook(i: BookRenderIn): boolean {
   body.empty();
 
   renderBanners(body, loaded);
-  const activeEl = renderList(i, rows);
+  const g = i.glossary.show(loaded, i.books, state.filter);
+  const activeEl = renderList(i, rows, g.visible);
+  i.glossary.render(body, loaded.root, g, rows[rows.length - 1]?.kind !== "separator");
   if (book.options.unsorted === "show" && !state.filter) renderUnsortedGroup(i);
 
   if (i.scrollActive && activeEl) activeEl.scrollIntoView({ block: "nearest" });
@@ -53,7 +57,7 @@ export function renderBook(i: BookRenderIn): boolean {
   return changed;
 }
 
-function renderList(i: BookRenderIn, rows: Row[]): HTMLElement | null {
+function renderList(i: BookRenderIn, rows: Row[], hasGlossary: boolean): HTMLElement | null {
   i.drag.reset();
   i.body.toggleClass("syllabus-flat", !i.loaded.book.options.collapsible);
   const list = i.body.createDiv({ cls: "syllabus-list" });
@@ -63,7 +67,7 @@ function renderList(i: BookRenderIn, rows: Row[]): HTMLElement | null {
     const el = renderRow(list, row, i.loaded.manifest, i.rowHost, blocked);
     if (row.kind === "entry" && row.active && !activeEl) activeEl = el;
   });
-  if (!rows.length && i.state.filter) list.createDiv({ cls: "syllabus-hint", text: "No matches." });
+  if (!rows.length && i.state.filter && !hasGlossary) list.createDiv({ cls: "syllabus-hint", text: "No matches." });
   return activeEl;
 }
 
@@ -81,6 +85,12 @@ function renderUnsortedGroup(i: BookRenderIn): void {
 export function renderIndexing(body: HTMLElement): void {
   body.empty();
   body.createDiv({ cls: "syllabus-hint", text: "Indexing…" });
+}
+
+/** Show "Indexing…" and, if Obsidian never reports the vault as resolved, give up waiting after 3 s. */
+export function waitForIndex(body: HTMLElement, isReady: () => boolean, giveUp: () => void): void {
+  renderIndexing(body);
+  window.setTimeout(() => !isReady() && giveUp(), 3000);
 }
 
 /** No book in the vault: say how to make one. */

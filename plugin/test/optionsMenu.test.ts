@@ -19,6 +19,7 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
       "[ ] Collapsible branches",
       "[ ] Numbered chapters",
       "[x] Show unsorted pages",
+      "[x] Show glossary",
       "---",
       "[x] New pages go next to the parent",
       "[ ] New pages go in the book root",
@@ -32,6 +33,7 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
       "[x] Collapsible branches",
       "[x] Numbered chapters",
       "[ ] Show unsorted pages",
+      "[x] Show glossary",
       "---",
       "[ ] New pages go next to the parent",
       "[ ] New pages go in the book root",
@@ -49,11 +51,13 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
     click("Collapsible branches");
     click("Numbered chapters");
     click("Show unsorted pages");
+    click("Show glossary");
     click("Ask where new pages go");
     expect(clicks).toEqual([
       { syllabusCollapsible: true },
       { syllabusNumbered: true },
       { syllabusUnsorted: "hide" },
+      { syllabusGlossary: false },
       { syllabusNewPages: "ask" },
     ]);
   });

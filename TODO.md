@@ -31,6 +31,10 @@ Behaviour was checked by two independent reviewers against the original at git H
 
 ## Features not built yet
 
+- [x] Glossary: generated read-only page (`syllabus-glossary` view) of every boldfaced term, opened from a plain row above Unsorted; option `syllabusGlossary` (default on); pure extractor `glossaryExtract.ts`, cache `glossaryIndex.ts`. See SPEC section 6a.
+- [ ] Glossary: verify in real Obsidian (not possible in tests): the click jump (editing mode `setSelection` + `scrollIntoView`, reading mode `setEphemeralState` with `match`, `eState` on open), the leaf choice (most recent Markdown tab, new tab if none), the view restoring after a restart, the row's active state on `active-leaf-change`, focus not raising the keyboard on a phone, and scan smoothness on a large book on a phone (chunks of 8 files / 8 ms).
+- [ ] Glossary: tune noise on real books (bold that is a whole sentence ending in a full stop, short acronyms such as `CA`, bold with a trailing dash definition `**term** \u2014 ...`).
+
 - [x] "Make this a Syllabus book": folder context menu (`file-menu`, also the mobile long-press menu) and the existing command share one flow with a start modal (folder structure, SUMMARY.md, empty). Pure: `seedFromFolder.ts`, `convertSummary.ts`, `newBook.ts`; glue: `makeBook.ts`, `makeBookModal.ts`. Output of `convertSummary` is identical to `summary_to_syllabus.py` on all 20 real SUMMARY.md bodies. Differences: frontmatter title is the folder name (the script reads `book.toml`); an empty stub title `[]()` becomes `- Untitled`; link targets with one level of parentheses are recognised; stray lines (such as `## Goals`) are reported.
 - [ ] Make-book: check on a real phone and in real Obsidian (menu item appears for folders only, modal tap sizes, Notice length, `file-menu` on the vault root).
 

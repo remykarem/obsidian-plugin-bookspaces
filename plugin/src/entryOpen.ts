@@ -5,8 +5,8 @@ import type { LoadedBook } from "./books";
 import type { EntryRow } from "./rowRenderer";
 
 /** Open a page in the main pane (and close the drawer on a phone). */
-export async function openFile(app: App, file: TFile): Promise<void> {
-  await app.workspace.getLeaf(false).openFile(file);
+export async function openFile(app: App, file: TFile, eState?: Record<string, unknown>): Promise<void> {
+  await app.workspace.getLeaf(false).openFile(file, eState ? { eState } : undefined);
   if (Platform.isPhone) app.workspace.leftSplit.collapse();
 }
 

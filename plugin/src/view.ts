@@ -9,11 +9,12 @@ import { refreshTitles } from "./refreshActions";
 import type { MenuHost } from "./menuHost";
 import type { ViewState } from "./model";
 import type { RowHost } from "./rowRenderer";
+import { GlossaryPanel } from "./glossaryPanel";
 import { TitleWatch } from "./titleWatch";
 import { findManifests, owningRoot, rootOf } from "./vaultIndex";
 import { makeMenuHost, makeRowHost, type ViewOps } from "./viewHosts";
 import { buildHeader, type HeaderEls } from "./viewHeader";
-import { renderBook, renderEmptyPanel, renderIndexing } from "./bookRender";
+import { renderBook, renderEmptyPanel, waitForIndex } from "./bookRender";
 import { renderLibraryLevel } from "./libraryLevel";
 import { registerVaultEvents } from "./vaultEvents";
 import { addAtEnd } from "./entryOpen";
@@ -35,6 +36,7 @@ export class SyllabusView extends ItemView {
   private lastScroll = 0; // when the list last scrolled; a long-press during a scroll is ignored
   private collapsible = false;
   private titles = new TitleWatch(this.app);
+  private glossary = new GlossaryPanel(this.app, this);
 
   private header!: HeaderEls;
   private bodyEl!: HTMLElement;
@@ -64,7 +66,7 @@ export class SyllabusView extends ItemView {
     return "book-open";
   }
 
-  private refreshSoon = debounce(() => void this.refresh(), 150, true);
+  refreshSoon = debounce(() => void this.refresh(), 150, true);
 
   /** The live view the menu and row hosts delegate to. */
   private ops(): ViewOps {
@@ -139,11 +141,9 @@ export class SyllabusView extends ItemView {
         void this.refresh();
       },
       refreshSoon: () => this.refreshSoon(),
+      fileChanged: (kind, f, old) => this.glossary.fileEvent(kind, f, old),
       titleChanged: (f) => this.titles.changed(f, this.level === "book" ? this.book.root : null),
-      onResolved: () => {
-        this.cacheReady = true;
-        this.refreshSoon();
-      },
+      onResolved: () => this.indexReady(),
     });
   }
 
@@ -199,7 +199,7 @@ export class SyllabusView extends ItemView {
   }
 
   async refresh(): Promise<void> {
-    if (!this.cacheReady) return this.waitForIndex();
+    if (!this.cacheReady) return waitForIndex(this.bodyEl, () => this.cacheReady, () => this.indexReady());
     this.books = await loadBooks(this.app);
     if (!this.books.length) return renderEmptyPanel(this.header, this.bodyEl);
     if (this.book.root === null || !this.books.some((b) => b.root === this.book.root)) {
@@ -208,15 +208,9 @@ export class SyllabusView extends ItemView {
     this.renderLevel();
   }
 
-  /** Wait for Obsidian to finish indexing (the 'resolved' event), with a fallback. */
-  private waitForIndex(): void {
-    renderIndexing(this.bodyEl);
-    window.setTimeout(() => {
-      if (!this.cacheReady) {
-        this.cacheReady = true;
-        this.refreshSoon();
-      }
-    }, 3000);
+  private indexReady(): void {
+    this.cacheReady = true;
+    this.refreshSoon();
   }
 
   /** Draw whichever level is showing. Both leave the filter input alone. */
@@ -253,6 +247,7 @@ export class SyllabusView extends ItemView {
       body: this.bodyEl,
       drag: this.drag,
       rowHost: this.rowHost,
+      glossary: this.glossary,
       scrollActive: this.scrollActive,
     });
     if (revealing && changed) this.book.save();
