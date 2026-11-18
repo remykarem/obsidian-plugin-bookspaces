@@ -1,4 +1,4 @@
-// Pure text-edit layer for SYLLABUS.md (see SPEC.md sections 3, 4, 6).
+// Pure text-edit layer for BOOKSPACE.md (see SPEC.md sections 3, 4, 6).
 // Facade: the implementation lives in ./editOps (doc model, locate, indentation, move,
 // padding, add, link, remove, structural). Every function takes the full file text and returns
 // the new text plus the affected 0-based line, or null when the edit is a no-op or invalid.

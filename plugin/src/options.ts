@@ -1,4 +1,4 @@
-// Syllabus options: one schema table drives defaults, validation, and (later) settings UI/docs.
+// Bookspaces options: one schema table drives defaults, validation, and (later) settings UI/docs.
 
 export type StubKind = "draft" | "missing" | "empty";
 
@@ -32,7 +32,7 @@ export type OptionMenu =
   | { type: "choice"; choices: { title: string; value: string | number }[] };
 
 export interface OptionSpec {
-  /** Frontmatter key, e.g. `syllabusCollapsible`. */
+  /** Frontmatter key, e.g. `bookspaceCollapsible`. */
   key: string;
   /** Field name on `Options`. */
   field: keyof Options;
@@ -50,37 +50,37 @@ export interface OptionSpec {
 }
 
 export const OPTION_SCHEMA: readonly OptionSpec[] = [
-  { key: "syllabusVersion", field: "version", kind: "positiveInt", default: 1,
-    label: "Format version", description: "Version of the syllabus format.",
+  { key: "bookspaceVersion", field: "version", kind: "positiveInt", default: 1,
+    label: "Format version", description: "Version of the bookspace format.",
     why: "expected a positive integer" },
-  { key: "syllabusTitle", field: "title", kind: "text", default: undefined,
-    label: "Title", description: "Heading shown above the syllabus.",
+  { key: "bookspaceTitle", field: "title", kind: "text", default: undefined,
+    label: "Title", description: "Heading shown above the book.",
     why: "expected text" },
-  { key: "syllabusCollapsible", field: "collapsible", kind: "boolean", default: false,
+  { key: "bookspaceCollapsible", field: "collapsible", kind: "boolean", default: false,
     label: "Collapsible", description: "Show chevrons so entries with children can collapse.",
     why: "expected true or false",
     menu: { type: "toggle", title: "Collapsible branches" } },
-  { key: "syllabusNumbered", field: "numbered", kind: "boolean", default: false,
+  { key: "bookspaceNumbered", field: "numbered", kind: "boolean", default: false,
     label: "Numbered", description: "Number parts and chapters.",
     why: "expected true or false",
     menu: { type: "toggle", title: "Numbered chapters" } },
-  { key: "syllabusStubs", field: "stubs", kind: "enumList",
+  { key: "bookspaceStubs", field: "stubs", kind: "enumList",
     values: ["draft", "missing", "empty"], default: ["draft", "missing"],
     label: "Stub kinds", description: "Which kinds of entry are styled as stubs.",
     why: "expected a list of draft, missing, empty" },
-  { key: "syllabusUnsorted", field: "unsorted", kind: "enum",
+  { key: "bookspaceUnsorted", field: "unsorted", kind: "enum",
     values: ["show", "hide"], default: "show",
-    label: "Unsorted notes", description: "Show or hide notes not listed in the syllabus.",
+    label: "Unsorted notes", description: "Show or hide notes not listed in the bookspace.",
     why: "expected show or hide",
     menu: { type: "toggle", title: "Show unsorted pages", on: "show", off: "hide" } },
-  { key: "syllabusGlossary", field: "glossary", kind: "boolean", default: true,
+  { key: "bookspaceGlossary", field: "glossary", kind: "boolean", default: true,
     label: "Glossary", description: "List every boldfaced term of the book's pages above Unsorted, like a printed glossary.",
     why: "expected true or false",
     menu: { type: "toggle", title: "Show glossary" } },
-  { key: "syllabusExclude", field: "exclude", kind: "stringList", default: [],
+  { key: "bookspaceExclude", field: "exclude", kind: "stringList", default: [],
     label: "Excluded folders", description: "Folder names to leave out of the unsorted list.",
     why: "expected a list of folder names" },
-  { key: "syllabusNewPages", field: "newPages", kind: "enum",
+  { key: "bookspaceNewPages", field: "newPages", kind: "enum",
     values: ["parent", "root", "ask"], default: "parent",
     label: "New pages", description: "Where new pages are created.",
     why: "expected parent, root or ask",
@@ -126,7 +126,7 @@ const VALIDATORS: Record<OptionKind, Validator> = {
 
 /**
  * Validate raw frontmatter against the schema; bad values warn and keep the default.
- * Keys not in the schema (e.g. a retired `syllabusExpand`) are ignored silently.
+ * Keys not in the schema (e.g. a retired `bookspaceExpand`) are ignored silently.
  */
 export function toOptions(raw: Record<string, unknown>, warnings: string[]): Options {
   const o = buildDefaults() as unknown as Record<string, unknown>;

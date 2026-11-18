@@ -19,9 +19,9 @@ import { renderLibraryLevel } from "./libraryLevel";
 import { registerVaultEvents } from "./vaultEvents";
 import { addAtEnd } from "./entryOpen";
 
-export const VIEW_TYPE = "syllabus-view";
+export const VIEW_TYPE = "bookspaces-view";
 
-export class SyllabusView extends ItemView {
+export class BookspaceView extends ItemView {
   private book = new BookState(this.app);
   private filter = "";
   private scrollActive = false;
@@ -32,7 +32,7 @@ export class SyllabusView extends ItemView {
   // would flash every entry as "missing", so wait for the first 'resolved' event.
   private cacheReady = false;
   private revealNext = false;
-  private revealPath: string | null = null; // a page to highlight on the next render (Reveal in Syllabus)
+  private revealPath: string | null = null; // a page to highlight on the next render (Reveal in Bookspaces)
   private lastScroll = 0; // when the list last scrolled; a long-press during a scroll is ignored
   private collapsible = false;
   private titles = new TitleWatch(this.app);
@@ -60,7 +60,7 @@ export class SyllabusView extends ItemView {
     return VIEW_TYPE;
   }
   getDisplayText(): string {
-    return "Syllabus";
+    return "Bookspaces";
   }
   getIcon(): string {
     return "book-open";
@@ -100,7 +100,7 @@ export class SyllabusView extends ItemView {
   async onOpen(): Promise<void> {
     const root = this.contentEl;
     root.empty();
-    root.addClass("syllabus-view");
+    root.addClass("bookspaces-view");
     this.header = buildHeader(root, {
       onGear: (ev) => openOptionsMenu(this.menuHost, ev),
       onSetAll: (t) => this.setAll(t),
@@ -108,7 +108,7 @@ export class SyllabusView extends ItemView {
       onFilter: (value) => this.setFilter(value),
       onClear: (refocus) => this.clearFilter(refocus),
     });
-    this.bodyEl = root.createDiv({ cls: "syllabus-body" });
+    this.bodyEl = root.createDiv({ cls: "bookspaces-body" });
     attachPanelGestures(root, this.bodyEl, {
       lastScroll: () => this.lastScroll,
       onScroll: () => (this.lastScroll = Date.now()),

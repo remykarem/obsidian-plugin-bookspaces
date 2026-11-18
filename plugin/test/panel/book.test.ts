@@ -10,7 +10,7 @@ import type { TFile } from "obsidian";
 beforeEach(resetWorld);
 
 const file = (app: ReturnType<typeof makeVault>, path: string) => app.vault.getAbstractFileByPath(path) as TFile;
-const num = (r: HTMLElement) => q(r, ".syllabus-number")?.textContent;
+const num = (r: HTMLElement) => q(r, ".bookspaces-number")?.textContent;
 
 describe("Book level", () => {
   it("shows the title and the rows in order, with separators", async () => {
@@ -24,15 +24,15 @@ describe("Book level", () => {
     expect(separators(p)).toHaveLength(2);
   });
 
-  it("numbers parts, entries, children and entries after a separator when syllabusNumbered", async () => {
+  it("numbers parts, entries, children and entries after a separator when bookspaceNumbered", async () => {
     const p = await mount(makeVault(), { root: "Guide" });
     expect(["Welcome", "Draft idea", "Part One", "Basics Live", "Advanced", "Later", "After", "Part Two", "Hello alias"].map((t) => num(row(p, t))))
       .toEqual(["1", "3", "5", "5.1", "5.1.1", "5.2", "6", "7", "7.1"]);
   });
 
-  it("has no numbers when syllabusNumbered is off", async () => {
-    const p = await mount(makeVault({ guideFm: "syllabusCollapsible: true" }), { root: "Guide" });
-    expect(bodyEl(p).querySelector(".syllabus-number")).toBeNull();
+  it("has no numbers when bookspaceNumbered is off", async () => {
+    const p = await mount(makeVault({ guideFm: "bookspaceCollapsible: true" }), { root: "Guide" });
+    expect(bodyEl(p).querySelector(".bookspaces-number")).toBeNull();
   });
 
   it("greys stubs and marks a missing link with a warning", async () => {
@@ -40,7 +40,7 @@ describe("Book level", () => {
     expect([...row(p, "Draft idea").classList]).toEqual(expect.arrayContaining(["is-stub", "is-stub-draft"]));
     const ghost = row(p, "Ghost");
     expect([...ghost.classList]).toEqual(expect.arrayContaining(["is-stub", "is-stub-missing"]));
-    expect(q(ghost, ".syllabus-warn")?.getAttribute("data-icon")).toBe("alert-triangle");
+    expect(q(ghost, ".bookspaces-warn")?.getAttribute("data-icon")).toBe("alert-triangle");
     expect(row(p, "Setup guide").classList.contains("is-stub")).toBe(false);
   });
 
@@ -56,16 +56,16 @@ describe("Book level", () => {
 
   it("shows the Unsorted group, and clicking a page in it opens that page", async () => {
     const p = await mount(makeVault(), { root: "Guide" });
-    const group = q(p.el, ".syllabus-unsorted")!;
-    expect(q(group, ".syllabus-part-title")!.textContent).toBe("Unsorted (1)");
+    const group = q(p.el, ".bookspaces-unsorted")!;
+    expect(q(group, ".bookspaces-part-title")!.textContent).toBe("Unsorted (1)");
     click(row(p, "Extra page"));
     await settle();
     expect(p.app.workspace.opened.map((f) => f.path)).toEqual(["Guide/Extra.md"]);
   });
 
-  it("hides the Unsorted group with syllabusUnsorted: hide", async () => {
-    const p = await mount(makeVault({ guideFm: "syllabusUnsorted: hide" }), { root: "Guide" });
-    expect(q(p.el, ".syllabus-unsorted")).toBeNull();
+  it("hides the Unsorted group with bookspaceUnsorted: hide", async () => {
+    const p = await mount(makeVault({ guideFm: "bookspaceUnsorted: hide" }), { root: "Guide" });
+    expect(q(p.el, ".bookspaces-unsorted")).toBeNull();
   });
 
   it("clicking a linked entry opens its page", async () => {
@@ -79,7 +79,7 @@ describe("Book level", () => {
     const app = makeVault();
     app.workspace.open(file(app, "Guide/setup.md"));
     const p = await mount(app, { root: "Guide" });
-    const active = () => rows(p).filter((r) => r.classList.contains("is-active")).map((r) => q(r, ".syllabus-entry-title")!.textContent);
+    const active = () => rows(p).filter((r) => r.classList.contains("is-active")).map((r) => q(r, ".bookspaces-entry-title")!.textContent);
     expect(active()).toEqual(["Setup guide"]);
     app.workspace.open(file(app, "Guide/Basics.md"));
     await settle();
@@ -95,8 +95,8 @@ describe("Book level", () => {
   });
 
   it("shows no chevrons, a flat list and hides tree actions when not collapsible", async () => {
-    const p = await mount(makeVault({ guideFm: "syllabusNumbered: true" }), { root: "Guide" });
-    expect(bodyEl(p).classList.contains("syllabus-flat")).toBe(true);
+    const p = await mount(makeVault({ guideFm: "bookspaceNumbered: true" }), { root: "Guide" });
+    expect(bodyEl(p).classList.contains("bookspaces-flat")).toBe(true);
     expect(bodyEl(p).querySelector("[data-icon^='chevron']")).toBeNull();
     expect(row(p, "Part One").classList.contains("is-static")).toBe(true);
   });
@@ -134,11 +134,11 @@ describe("live page titles", () => {
     const intro = file(app, "Guide/Intro.md");
     app.metadataCache.trigger("changed", intro); // first sighting records the title
     await settle();
-    const list = q(p.el, ".syllabus-list");
+    const list = q(p.el, ".bookspaces-list");
     await app.vault.modify(intro, "# Welcome\n\nA lot more body");
     app.metadataCache.trigger("changed", intro);
     await settle();
-    expect(q(p.el, ".syllabus-list")).toBe(list);
+    expect(q(p.el, ".bookspaces-list")).toBe(list);
   });
 
   it("a page in the Unsorted group follows its title too", async () => {
@@ -151,12 +151,12 @@ describe("live page titles", () => {
     expect(row(p, "Extra renamed")).toBeTruthy();
   });
 
-  it("the nav redraws when SYLLABUS.md changes", async () => {
+  it("the nav redraws when BOOKSPACE.md changes", async () => {
     const app = makeVault();
     const p = await mount(app, { root: "Guide" });
-    await app.vault.process(file(app, "Guide/SYLLABUS.md"), (t) => t + "\n- Brand new stub\n");
+    await app.vault.process(file(app, "Guide/BOOKSPACE.md"), (t) => t + "\n- Brand new stub\n");
     await settle();
     expect(rowTexts(p)).toContain("Brand new stub");
-    expect(isHidden(q(p.el, ".syllabus-options-btn"))).toBe(false);
+    expect(isHidden(q(p.el, ".bookspaces-options-btn"))).toBe(false);
   });
 });

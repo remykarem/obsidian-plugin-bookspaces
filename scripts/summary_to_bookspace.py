@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Convert an mdBook SUMMARY.md into a SYLLABUS.md (see SPEC.md, section 3).
+"""Convert an mdBook SUMMARY.md into a BOOKSPACE.md (see SPEC.md, section 3).
 
 Usage:
-  summary_to_syllabus.py BOOK [BOOK ...] [--dry-run] [--force] [--out DIR]
+  summary_to_bookspace.py BOOK [BOOK ...] [--dry-run] [--force] [--out DIR]
 
 BOOK is either a SUMMARY.md file, or a folder containing one (the folder itself,
 or its src/ subfolder, as in an mdBook project).
 
-Never modifies SUMMARY.md. Writes SYLLABUS.md next to it (or into --out).
-Refuses to overwrite an existing SYLLABUS.md unless --force is given.
+Never modifies SUMMARY.md. Writes BOOKSPACE.md next to it (or into --out).
+Refuses to overwrite an existing BOOKSPACE.md unless --force is given.
 
 What it changes:
   - drops a leading "# Summary" title line
@@ -174,7 +174,7 @@ def report(root: Path, summary: Path, stats, targets, indents, dest):
     linked = {r for _, _, r in targets if r is not None}
     orphans = sorted(
         p for p in root.rglob("*.md")
-        if p.name not in ("SUMMARY.md", "SYLLABUS.md") and p.resolve() not in linked
+        if p.name not in ("SUMMARY.md", "BOOKSPACE.md") and p.resolve() not in linked
     )
     if orphans:
         lines.append(f"  pages no entry links to (will show under 'Unsorted'): {len(orphans)}")
@@ -190,8 +190,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("books", nargs="+", type=Path)
     ap.add_argument("--dry-run", action="store_true", help="report only; write nothing")
-    ap.add_argument("--force", action="store_true", help="overwrite an existing SYLLABUS.md")
-    ap.add_argument("--out", type=Path, help="write SYLLABUS.md files into this folder (one subfolder per book)")
+    ap.add_argument("--force", action="store_true", help="overwrite an existing BOOKSPACE.md")
+    ap.add_argument("--out", type=Path, help="write BOOKSPACE.md files into this folder (one subfolder per book)")
     args = ap.parse_args(argv)
 
     status = 0
@@ -206,15 +206,15 @@ def main(argv=None) -> int:
         body, stats, targets, indents = convert(summary.read_text(encoding="utf-8"), root)
         title = book_title(root)
         safe_title = title.replace('"', '\\"')
-        content = f'---\nsyllabusVersion: 1\nsyllabusTitle: "{safe_title}"\n---\n\n' + "\n".join(body).rstrip("\n") + "\n"
+        content = f'---\nbookspaceVersion: 1\nbookspaceTitle: "{safe_title}"\n---\n\n' + "\n".join(body).rstrip("\n") + "\n"
 
         dest = None
         if not args.dry_run:
             if args.out:
                 book_name = root.parent.name if root.name == "src" else root.name
-                dest = args.out / book_name / "SYLLABUS.md"
+                dest = args.out / book_name / "BOOKSPACE.md"
             else:
-                dest = root / "SYLLABUS.md"
+                dest = root / "BOOKSPACE.md"
             if dest.exists() and not args.force:
                 print(f"error: {dest} exists (use --force to overwrite)", file=sys.stderr)
                 status = 1

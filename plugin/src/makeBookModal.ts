@@ -1,4 +1,4 @@
-// "How do you want to start?" modal for Make this a Syllabus book. Large buttons for touch.
+// "How do you want to start?" modal for Make this a Bookspace. Large buttons for touch.
 
 import { Modal, Setting, type App } from "obsidian";
 
@@ -15,7 +15,7 @@ class StartModal extends Modal {
     super(app);
   }
   onOpen(): void {
-    this.titleEl.setText(`Make "${this.folderName}" a Syllabus book`);
+    this.titleEl.setText(`Make "${this.folderName}" a bookspace`);
     this.contentEl.createEl("p", { text: "How do you want to start? Your notes are never changed." });
     this.option("From the folder structure", "Subfolders become parts; notes become entries.", "folder");
     if (this.hasSummary) this.option("From SUMMARY.md", "Convert the mdBook table of contents. SUMMARY.md is left as is.", "summary");

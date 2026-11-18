@@ -54,11 +54,11 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
     click("Show glossary");
     click("Ask where new pages go");
     expect(clicks).toEqual([
-      { syllabusCollapsible: true },
-      { syllabusNumbered: true },
-      { syllabusUnsorted: "hide" },
-      { syllabusGlossary: false },
-      { syllabusNewPages: "ask" },
+      { bookspaceCollapsible: true },
+      { bookspaceNumbered: true },
+      { bookspaceUnsorted: "hide" },
+      { bookspaceGlossary: false },
+      { bookspaceNewPages: "ask" },
     ]);
   });
 

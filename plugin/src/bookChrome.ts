@@ -16,7 +16,7 @@ export async function setOption(
   }
   try {
     await app.fileManager.processFrontMatter(manifest, (fm: Record<string, unknown>) => {
-      if (fm.syllabusVersion === undefined) fm.syllabusVersion = 1;
+      if (fm.bookspaceVersion === undefined) fm.bookspaceVersion = 1;
       Object.assign(fm, values);
     });
   } catch (e) {
@@ -28,12 +28,12 @@ export async function setOption(
 export function renderBanners(body: HTMLElement, { book }: LoadedBook): void {
   if (book.options.version > SUPPORTED_VERSION) {
     body.createDiv({
-      cls: "syllabus-banner",
+      cls: "bookspaces-banner",
       text: `This book uses format version ${book.options.version}; this plugin supports ${SUPPORTED_VERSION}. Showing it read-only.`,
     });
   }
   if (book.warnings.length) {
-    const b = body.createDiv({ cls: "syllabus-banner" });
+    const b = body.createDiv({ cls: "bookspaces-banner" });
     b.setText(`${book.warnings.length} line(s) in ${MANIFEST_NAME} were not understood.`);
     b.setAttr("title", book.warnings.join("\n"));
   }

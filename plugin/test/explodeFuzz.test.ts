@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { offeredLevels, parseNote } from "../src/explodeParse";
-import { planExplode, syllabusText } from "../src/explodePlan";
-import { parseSyllabus, walkEntries } from "../src/parser";
+import { planExplode, bookspaceText } from "../src/explodePlan";
+import { parseBookspace, walkEntries } from "../src/parser";
 
 /** Small deterministic PRNG so failures can be replayed. */
 function rng(seed: number) {
@@ -77,8 +77,8 @@ function check(seed: number): number {
   }
   p.folders.slice(1).forEach((f) => expect(p.folders.indexOf(f.slice(0, f.lastIndexOf("/")))).toBeGreaterThanOrEqual(0));
 
-  // SYLLABUS.md parses with no warnings and lists every page and stub.
-  const book = parseSyllabus(syllabusText(p));
+  // BOOKSPACE.md parses with no warnings and lists every page and stub.
+  const book = parseBookspace(bookspaceText(p));
   let entries = 0;
   walkEntries(book.nodes, () => entries++);
   expect(book.warnings, where).toEqual([]);
@@ -87,7 +87,7 @@ function check(seed: number): number {
 }
 
 describe("fuzz: random notes", () => {
-  it("keeps all text, makes safe unique paths and a clean SYLLABUS.md (1500 notes)", () => {
+  it("keeps all text, makes safe unique paths and a clean BOOKSPACE.md (1500 notes)", () => {
     let planned = 0;
     let pages = 0;
     for (let seed = 1; seed <= 1500; seed++) {

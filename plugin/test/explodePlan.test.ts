@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { offeredLevels, parseNote } from "../src/explodeParse";
-import { planExplode, planSummary, previewBody, renderSyllabus, syllabusText, type ExplodePlan } from "../src/explodePlan";
-import { parseSyllabus, walkEntries } from "../src/parser";
+import { planExplode, planSummary, previewBody, renderBookspace, bookspaceText, type ExplodePlan } from "../src/explodePlan";
+import { parseBookspace, walkEntries } from "../src/parser";
 
-const H = "---\nsyllabusVersion: 1\n---\n\n";
+const H = "---\nbookspaceVersion: 1\n---\n\n";
 
 function plan(text: string, level: number, noteName = "Note", dir = "", existing: string[] = []): ExplodePlan {
   const note = parseNote(text);
@@ -41,8 +41,8 @@ describe("the user's examples", () => {
       { path: "Note/Heading 1/Heading 1.1.md", title: "Heading 1.1", content: "hello\n" },
       { path: "Note/Heading 1/Heading 1.2.md", title: "Heading 1.2", content: "world\n" },
     ]);
-    expect(p.manifestPath).toBe("Note/SYLLABUS.md");
-    expect(syllabusText(p)).toBe(`${H}# Heading 1\n\n- [[Heading 1.1]]\n- [[Heading 1.2]]\n`);
+    expect(p.manifestPath).toBe("Note/BOOKSPACE.md");
+    expect(bookspaceText(p)).toBe(`${H}# Heading 1\n\n- [[Heading 1.1]]\n- [[Heading 1.2]]\n`);
     expect(planSummary(p)).toBe("2 pages, 0 stubs, 2 folders");
   });
 
@@ -56,7 +56,7 @@ describe("the user's examples", () => {
       ["Note/Heading 1/Heading 1.2.md", "world\n"],
       ["Note/Heading 1/Heading 1.2/Heading 1.2.1.md", "haii\n"],
     ]);
-    expect(syllabusText(p)).toBe(
+    expect(bookspaceText(p)).toBe(
       `${H}# Heading 1\n\n- [[Heading 1.1]]\n  - [[Heading 1.1.2]]\n  - [[Heading 1.1.3]]\n- [[Heading 1.2]]\n  - [[Heading 1.2.1]]\n`,
     );
   });
@@ -74,27 +74,27 @@ describe("stubs, intro text and preamble", () => {
     const p = plan("# P\n\n## Group\n\n### Kid\n\nx\n\n## Empty\n", 3);
     expect(paths(p)).toEqual(["Note/P/Group/Kid.md"]);
     expect(p.folders).toEqual(["Note", "Note/P", "Note/P/Group"]);
-    expect(syllabusText(p)).toBe(`${H}# P\n\n- Group\n  - [[Kid]]\n- Empty\n`);
+    expect(bookspaceText(p)).toBe(`${H}# P\n\n- Group\n  - [[Kid]]\n- Empty\n`);
     expect(p.stubs).toBe(2);
   });
 
   it("text under a Part heading becomes the first page of the Part, named after it", () => {
     const p = plan("# Part\n\nintro\n\n## Sub\n\nbody\n", 2);
     expect(paths(p)).toEqual(["Note/Part/Part.md", "Note/Part/Sub.md"]);
-    expect(syllabusText(p)).toBe(`${H}# Part\n\n- [[Part]]\n- [[Sub]]\n`);
+    expect(bookspaceText(p)).toBe(`${H}# Part\n\n- [[Part]]\n- [[Sub]]\n`);
   });
 
   it("text before any heading is a note named after the original, listed first", () => {
     const p = plan("preface\n\n# Part\n\n## Sub\n\nbody\n", 2, "My note");
     expect(paths(p)).toEqual(["My note/My note.md", "My note/Part/Sub.md"]);
-    expect(syllabusText(p)).toBe(`${H}- [[My note]]\n\n# Part\n\n- [[Sub]]\n`);
+    expect(bookspaceText(p)).toBe(`${H}- [[My note]]\n\n# Part\n\n- [[Sub]]\n`);
   });
 
   it("blank preamble and blank intro make no page; a Part with nothing keeps its heading but no folder", () => {
     const p = plan("\n\n# A\n\n## S\n\nx\n\n# B\n", 2);
     expect(paths(p)).toEqual(["Note/A/S.md"]);
     expect(p.folders).toEqual(["Note", "Note/A"]);
-    expect(syllabusText(p)).toBe(`${H}# A\n\n- [[S]]\n\n# B\n`);
+    expect(bookspaceText(p)).toBe(`${H}# A\n\n- [[S]]\n\n# B\n`);
   });
 
   it("lists, tables, code, quotes and images count as content", () => {
@@ -108,23 +108,23 @@ describe("structure", () => {
   it("makes a folder per Part, each with its own entries", () => {
     const p = plan("# One\n\n## a\n\nx\n\n# Two\n\n## b\n\ny\n", 2);
     expect(paths(p)).toEqual(["Note/One/a.md", "Note/Two/b.md"]);
-    expect(syllabusText(p)).toBe(`${H}# One\n\n- [[a]]\n\n# Two\n\n- [[b]]\n`);
+    expect(bookspaceText(p)).toBe(`${H}# One\n\n- [[a]]\n\n# Two\n\n- [[b]]\n`);
   });
 
   it("puts headings above the first Part before it, at the top level", () => {
     const p = plan("## Early\n\ne\n\n# Part\n\n## Sub\n\ns\n", 2);
     expect(paths(p)).toEqual(["Note/Early.md", "Note/Part/Sub.md"]);
-    expect(syllabusText(p)).toBe(`${H}- [[Early]]\n\n# Part\n\n- [[Sub]]\n`);
+    expect(bookspaceText(p)).toBe(`${H}- [[Early]]\n\n# Part\n\n- [[Sub]]\n`);
   });
 
   it("uses the shallowest level as the Part level when there is no H1", () => {
     const p = plan("## Part\n\n### Sub\n\nx\n", 3);
-    expect(syllabusText(p)).toBe(`${H}# Part\n\n- [[Sub]]\n`);
+    expect(bookspaceText(p)).toBe(`${H}# Part\n\n- [[Sub]]\n`);
   });
 
   it("nests a skipped level under the nearest shallower heading", () => {
     const p = plan("# P\n\n## A\n\na\n\n#### Deep\n\nd\n\n## B\n\nb\n", 4);
-    expect(syllabusText(p)).toBe(`${H}# P\n\n- [[A]]\n  - [[Deep]]\n- [[B]]\n`);
+    expect(bookspaceText(p)).toBe(`${H}# P\n\n- [[A]]\n  - [[Deep]]\n- [[B]]\n`);
     expect(paths(p)).toEqual(["Note/P/A.md", "Note/P/A/Deep.md", "Note/P/B.md"]);
   });
 
@@ -136,28 +136,28 @@ describe("structure", () => {
 });
 
 describe("names", () => {
-  it("drops forbidden characters and keeps the readable title in SYLLABUS.md", () => {
+  it("drops forbidden characters and keeps the readable title in BOOKSPACE.md", () => {
     const p = plan('# P\n\n## a/b: c? "d" | #e ^f [g]\n\nx\n', 2);
     expect(paths(p)).toEqual(["Note/P/ab c d e f g.md"]);
-    expect(syllabusText(p)).toContain("- [[ab c d e f g]]");
+    expect(bookspaceText(p)).toContain("- [[ab c d e f g]]");
   });
 
   it("gives empty titles the name Untitled", () => {
     const p = plan("# P\n\n##\n\nx\n\n## ##\n\ny\n", 2);
     expect(paths(p)).toEqual(["Note/P/Untitled.md", "Note/P/Untitled 2.md"]);
-    expect(syllabusText(p)).toContain("- [[Untitled]]\n- [[Untitled 2]]");
+    expect(bookspaceText(p)).toContain("- [[Untitled]]\n- [[Untitled 2]]");
   });
 
   it("suffixes duplicates in one folder, ignoring case, and keeps same names in other folders", () => {
     const p = plan("# P\n\n## Same\n\n1\n\n## same\n\n2\n\n## SAME\n\n3\n\n# Q\n\n## Same\n\n4\n", 2);
     expect(paths(p)).toEqual(["Note/P/Same.md", "Note/P/same 2.md", "Note/P/SAME 3.md", "Note/Q/Same.md"]);
     // "Same" now exists twice in the plan, so those links carry their path
-    expect(syllabusText(p)).toContain("- [[Note/P/Same|Same]]");
-    expect(syllabusText(p)).toContain("- [[same 2]]");
+    expect(bookspaceText(p)).toContain("- [[Note/P/Same|Same]]");
+    expect(bookspaceText(p)).toContain("- [[same 2]]");
   });
 
-  it("does not let a page take the name SYLLABUS at the book's top", () => {
-    expect(paths(plan("## SYLLABUS\n\nx\n\n# P\n\n## a\n\nb\n", 2))[0]).toBe("Note/SYLLABUS 2.md");
+  it("does not let a page take the name BOOKSPACE at the book's top", () => {
+    expect(paths(plan("## BOOKSPACE\n\nx\n\n# P\n\n## a\n\nb\n", 2))[0]).toBe("Note/BOOKSPACE 2.md");
   });
 
   it("handles emoji and very long titles", () => {
@@ -178,13 +178,13 @@ describe("names", () => {
 describe("rendering", () => {
   it("writes whatever link style it is given", () => {
     const p = plan(EX1, 2);
-    const md = renderSyllabus(p, (path, title) => `[${title}](./${path.slice(5).split("/").map(encodeURIComponent).join("/")})`);
+    const md = renderBookspace(p, (path, title) => `[${title}](./${path.slice(5).split("/").map(encodeURIComponent).join("/")})`);
     expect(md).toBe(`${H}# Heading 1\n\n- [Heading 1.1](./Heading%201/Heading%201.1.md)\n- [Heading 1.2](./Heading%201/Heading%201.2.md)\n`);
   });
 
   it("qualifies a wikilink when the name exists elsewhere in the vault", () => {
     const p = plan(EX1, 2, "Note", "", ["Other/Heading 1.1.md"]);
-    expect(syllabusText(p, ["Other/Heading 1.1.md"])).toContain("- [[Note/Heading 1/Heading 1.1|Heading 1.1]]");
+    expect(bookspaceText(p, ["Other/Heading 1.1.md"])).toContain("- [[Note/Heading 1/Heading 1.1|Heading 1.1]]");
   });
 
   it("previews the first lines of the body", () => {
@@ -194,7 +194,7 @@ describe("rendering", () => {
 
   it("parses back cleanly with the right number of entries", () => {
     const p = plan(EX2, 3);
-    const book = parseSyllabus(syllabusText(p));
+    const book = parseBookspace(bookspaceText(p));
     let n = 0;
     walkEntries(book.nodes, () => n++);
     expect(book.warnings).toEqual([]);

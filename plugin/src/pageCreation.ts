@@ -5,7 +5,7 @@ import { pickFolder } from "./dialogs";
 import { linkEntry } from "./edits";
 import { applyEdit, describeAt, type Expect } from "./guardedWrite";
 import { planNewPage, type NewPagePlan } from "./newPage";
-import { parseSyllabus, type Book } from "./parser";
+import { parseBookspace, type Book } from "./parser";
 import { aliasSafe } from "./refreshTitles";
 import { makeResolver } from "./vaultIndex";
 
@@ -148,7 +148,7 @@ export async function rollbackPage(app: App, file: TFile): Promise<void> {
 }
 
 /**
- * Create the page for a stub entry at the place `syllabusNewPages` says, turn the entry into
+ * Create the page for a stub entry at the place `bookspaceNewPages` says, turn the entry into
  * a link, and return the new file. Returns null if cancelled or impossible. Nothing is created
  * unless the entry is still where the panel thinks it is, and a page that can't be linked is
  * removed again.
@@ -161,7 +161,7 @@ export async function createPageForStub(
 ): Promise<TFile | null> {
   const verified = await verifyEntry(app, manifest, entry);
   if (!verified) return null;
-  const book = parseSyllabus(verified.text);
+  const book = parseBookspace(verified.text);
 
   let folderOverride: string | undefined;
   if (book.options.newPages === "ask") {

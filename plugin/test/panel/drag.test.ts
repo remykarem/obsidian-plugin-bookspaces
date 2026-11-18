@@ -97,11 +97,11 @@ describe("drag and drop (desktop)", () => {
     expect(lines(p)).toEqual(before);
   });
 
-  it("dropping an Unsorted page on an entry adds it to the syllabus", async () => {
+  it("dropping an Unsorted page on an entry adds it to the bookspace", async () => {
     const p = await open();
     await dragDrop(row(p, "Extra page"), row(p, "Later"), "after");
     expect(p.app.vault.content(GUIDE)).toContain("[[Extra]]");
-    expect(p.el.querySelector(".syllabus-unsorted")).toBeNull();
+    expect(p.el.querySelector(".bookspaces-unsorted")).toBeNull();
   });
 
   it("dropping on empty space of the panel moves an entry to the end of the book", async () => {
@@ -135,7 +135,7 @@ describe("drag and drop (desktop)", () => {
   });
 
   it("is off for a book newer than the plugin supports", async () => {
-    const p = await mount(makeVault({ guideFm: "syllabusVersion: 2" }), { root: "Guide" });
+    const p = await mount(makeVault({ guideFm: "bookspaceVersion: 2" }), { root: "Guide" });
     expect(row(p, "Later").draggable).not.toBe(true);
   });
 });

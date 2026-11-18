@@ -1,4 +1,4 @@
-// What a drop (or "Move to…") actually does to SYLLABUS.md: guarded, atomic edits.
+// What a drop (or "Move to…") actually does to BOOKSPACE.md: guarded, atomic edits.
 
 import { TFile, type App } from "obsidian";
 import { insertEntryAt, moveEntryTo, movePartTo, moveSeparatorTo, type DropTarget, type SepTarget } from "./edits";
@@ -7,7 +7,7 @@ import { Notice } from "obsidian";
 import { applyEdit, describeAt, matchesExpect, type Expect } from "./guardedWrite";
 import { referencedPaths } from "./model";
 import { linkTo } from "./pageCreation";
-import { parseSyllabus } from "./parser";
+import { parseBookspace } from "./parser";
 import { makeResolver } from "./vaultIndex";
 
 /** Where to put something, plus how the target looked when it was chosen so a stale target is refused. */
@@ -93,9 +93,9 @@ export async function performDrop(
   const file = app.vault.getAbstractFileByPath(source.path);
   if (!(file instanceof TFile)) return;
   // The panel may be out of date: don't add a page that has since been listed (a duplicate entry).
-  const listed = referencedPaths(parseSyllabus(await app.vault.read(manifest)), makeResolver(app, manifest));
+  const listed = referencedPaths(parseBookspace(await app.vault.read(manifest)), makeResolver(app, manifest));
   if (listed.has(file.path)) {
-    new Notice(`"${source.title}" is already in the syllabus.`);
+    new Notice(`"${source.title}" is already in the bookspace.`);
     return;
   }
   await insertPageGuarded(app, manifest, file, source.title, placement);

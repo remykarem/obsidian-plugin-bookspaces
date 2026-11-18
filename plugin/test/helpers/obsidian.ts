@@ -221,7 +221,7 @@ export class Setting {
     return e;
   }
   addToggle(cb: (t: any) => void) {
-    const inp = this.el("input", "syllabus-test-toggle");
+    const inp = this.el("input", "bookspaces-test-toggle");
     inp.type = "checkbox";
     const t: any = {
       toggleEl: inp,

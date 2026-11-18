@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSyllabus, walkEntries, type Entry } from "../src/parser";
+import { parseBookspace, walkEntries, type Entry } from "../src/parser";
 import { aliasSafe, planTitleRefresh, type TitleLookup } from "../src/refreshTitles";
 
 const byLink = (map: Record<string, string>): TitleLookup => (e) => {
@@ -82,7 +82,7 @@ describe("skips", () => {
   });
   it("stubs, external, missing, parts, separators, frontmatter, fences, comments", () => {
     const t = [
-      "---", "syllabusTitle: [[X]]", "---", "# Part [[X]]", "---", "- Stub", "- [e](https://x.org)",
+      "---", "bookspaceTitle: [[X]]", "---", "# Part [[X]]", "---", "- Stub", "- [e](https://x.org)",
       "- [Gone](gone.md)", "```", "- [[X]]", "```", "<!--", "- [[X]]", "-->", "- [[X]] trailing",
     ].join("\n");
     const lookup: TitleLookup = (e) => (e.title === "Gone" ? null : "ZZZ");
@@ -105,8 +105,8 @@ describe("layout is preserved", () => {
     expect(run(t, { A: "Z", "b.md": "Y" }).text).toBe("* [[A]]  \n    + [Y](b.md)\t\n");
   });
   it("BOM before frontmatter", () => {
-    const t = "﻿---\nsyllabusVersion: 1\n---\n- [[A|a]]\n";
-    expect(run(t, { A: "Z" }).text).toBe("﻿---\nsyllabusVersion: 1\n---\n- [[A]]\n");
+    const t = "﻿---\nbookspaceVersion: 1\n---\n- [[A|a]]\n";
+    expect(run(t, { A: "Z" }).text).toBe("﻿---\nbookspaceVersion: 1\n---\n- [[A]]\n");
   });
   it("is idempotent", () => {
     const t = "- [[A|a]]\n- [x](b.md)\n  - [[C|c]]\n";
@@ -127,7 +127,7 @@ const TITLES = ["Alpha", "Be [ta]", "C|d", "  ", "", "Café", 'Q "x"', "a\nb", "
 
 function randomDoc(r: () => number): string {
   const eol = r() < 0.3 ? "\r\n" : "\n";
-  const lines: string[] = r() < 0.4 ? ["---", "syllabusVersion: 1", "---", ""] : [];
+  const lines: string[] = r() < 0.4 ? ["---", "bookspaceVersion: 1", "---", ""] : [];
   for (let i = 0; i < 4 + Math.floor(r() * 12); i++) {
     const ind = ["", "  ", "    ", "\t"][Math.floor(r() * 4)];
     const k = Math.floor(r() * 9);
@@ -157,14 +157,14 @@ describe("fuzz", () => {
       const b = plan.text.split(/(\r?\n)/);
       expect(b.length).toBe(a.length);
       const changed = new Set(plan.changes.map((c) => c.line * 2));
-      walkEntries(parseSyllabus(text).nodes, (e) => {
+      walkEntries(parseBookspace(text).nodes, (e) => {
       if (e.target?.kind !== "wikilink" || lookup(e) !== null) return;
       expect(b[e.line * 2]).toBe(a[e.line * 2]); // unresolved: alias kept
     });
     a.forEach((l, i) => (changed.has(i) ? expect(b[i]).not.toBe(l) : expect(b[i]).toBe(l)));
       const shape = (t: string) => {
         const out: string[] = [];
-        const book = parseSyllabus(t);
+        const book = parseBookspace(t);
         const walk = (nodes: typeof book.nodes, d: number) =>
           nodes.forEach((n) => {
             if (n.type !== "entry") return void out.push(n.type + n.line);

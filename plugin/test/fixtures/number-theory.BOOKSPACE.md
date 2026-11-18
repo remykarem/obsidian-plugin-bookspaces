@@ -1,6 +1,6 @@
 ---
-syllabusVersion: 1
-syllabusTitle: "Number Theory Book"
+bookspaceVersion: 1
+bookspaceTitle: "Number Theory Book"
 ---
 
 - [Preface](./index.md)

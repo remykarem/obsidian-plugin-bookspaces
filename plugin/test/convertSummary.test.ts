@@ -1,17 +1,17 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { convertSummary } from "../src/convertSummary";
-import { parseSyllabus, walkEntries, type Entry } from "../src/parser";
+import { parseBookspace, walkEntries, type Entry } from "../src/parser";
 
 const dir = new URL("./fixtures/summaries/", import.meta.url);
-const HEADER = (_t?: string) => `---\nsyllabusVersion: 1\n---\n\n`;
+const HEADER = (_t?: string) => `---\nbookspaceVersion: 1\n---\n\n`;
 const yes = () => true;
 const conv = (summary: string, exists: (p: string) => boolean = yes, pages?: string[]) =>
   convertSummary({ summary, exists, pages });
 const body = (summary: string) => conv(summary).text.slice(HEADER("Book").length);
 const entries = (text: string): Entry[] => {
   const out: Entry[] = [];
-  walkEntries(parseSyllabus(text).nodes, (e) => out.push(e));
+  walkEntries(parseBookspace(text).nodes, (e) => out.push(e));
   return out;
 };
 
@@ -91,8 +91,8 @@ describe("convertSummary problem reports", () => {
     expect(r.warnings).toEqual([expect.stringMatching(/1 duplicate entries kept: A2/)]);
     expect(r.entries).toBe(4);
   });
-  it("reports orphan pages, ignoring SUMMARY, SYLLABUS and hidden files", () => {
-    const pages = ["a.md", "b.md", "SUMMARY.md", "SYLLABUS.md", ".trash/x.md", "sub/c.md"];
+  it("reports orphan pages, ignoring SUMMARY, BOOKSPACE and hidden files", () => {
+    const pages = ["a.md", "b.md", "SUMMARY.md", "BOOKSPACE.md", ".trash/x.md", "sub/c.md"];
     const r = conv("- [A](./a.md)\n", yes, pages);
     expect(r.warnings).toEqual([expect.stringMatching(/2 pages no entry links to.*b\.md, sub\/c\.md/)]);
   });
@@ -104,7 +104,7 @@ describe("convertSummary problem reports", () => {
   it("never throws on missing-everything input", () => {
     const r = conv("- [A](./a.md)\n- [B](./b.md)\n", () => false);
     expect(r.entries).toBe(2);
-    expect(parseSyllabus(r.text).nodes).toHaveLength(2);
+    expect(parseBookspace(r.text).nodes).toHaveLength(2);
   });
 });
 
@@ -117,7 +117,7 @@ describe("real mdBook SUMMARY.md files", () => {
       const src = readFileSync(new URL(name, dir), "utf8");
       const expected = src.split(/\r?\n/).filter((l) => /^[ \t]*[-*+][ \t]+\S/.test(l) || /^\[.*\]\(.*\)\s*$/.test(l)).length;
       const r = conv(src);
-      const book = parseSyllabus(r.text);
+      const book = parseBookspace(r.text);
       expect(entries(r.text)).toHaveLength(expected);
       expect(r.entries).toBe(expected);
       // Only `## Sub heading` lines (kept as in the Python script) may be unparsed.
@@ -144,7 +144,7 @@ describe("fuzz", () => {
       const lines = Array.from({ length: rnd(25) }, () => pieces[rnd(pieces.length)]);
       const src = lines.join(rnd(2) ? "\n" : "\r\n");
       const r = conv(src, () => rnd(2) === 0);
-      const book = parseSyllabus(r.text);
+      const book = parseBookspace(r.text);
       const expected = lines.filter((l) => /^[ \t]*[-*+][ \t]+/.test(l) || l.startsWith("[")).length;
       expect(r.entries).toBe(expected);
       expect(entries(r.text).length).toBe(expected);

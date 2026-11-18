@@ -1,7 +1,7 @@
-// Plan for "Convert note into a Syllabus": which folders and notes to create and what SYLLABUS.md says.
+// Plan for "Convert note into a Bookspace": which folders and notes to create and what BOOKSPACE.md says.
 // Pure: no Obsidian imports. Rules are in SPEC.md section 3b.
 
-import { syllabusHeader } from "./newBook";
+import { bookspaceHeader } from "./newBook";
 import { sanitiseFileName } from "./newPage";
 import { aliasSafe } from "./refreshTitles";
 import { splitAt, type ParsedNote, type Section } from "./explodeParse";
@@ -44,7 +44,7 @@ interface Node {
   children: Node[];
 }
 
-const MANIFEST = "SYLLABUS.md";
+import { MANIFEST_NAME as MANIFEST } from "./manifestName";
 const join = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
 const hasText = (lines: string[]) => lines.length > 0;
 
@@ -205,7 +205,7 @@ export function planExplode(input: ExplodeInput): ExplodePlan {
   };
 }
 
-// ------------------------------------------------------------------ SYLLABUS.md text
+// ------------------------------------------------------------------ BOOKSPACE.md text
 
 function itemLine(i: Item, link: LinkWriter): string {
   return `${"  ".repeat(i.depth)}- ${i.path === null ? i.title : link(i.path, i.title)}`;
@@ -217,10 +217,10 @@ function blockLines(b: Block, link: LinkWriter): string[] {
   return lines.length ? [`# ${b.part}`, "", ...lines] : [`# ${b.part}`];
 }
 
-/** The text of SYLLABUS.md, with `link` writing each page's link. */
-export function renderSyllabus(plan: ExplodePlan, link: LinkWriter): string {
+/** The text of BOOKSPACE.md, with `link` writing each page's link. */
+export function renderBookspace(plan: ExplodePlan, link: LinkWriter): string {
   const blocks = plan.blocks.map((b) => blockLines(b, link).join("\n"));
-  return syllabusHeader() + blocks.join("\n\n") + (blocks.length ? "\n" : "");
+  return bookspaceHeader() + blocks.join("\n\n") + (blocks.length ? "\n" : "");
 }
 
 /** Wikilinks: the bare name when no other note in the vault or plan has it, else the full path. */
@@ -236,9 +236,9 @@ export function wikilinkWriter(plan: ExplodePlan, existing: Iterable<string>): L
   };
 }
 
-/** The plan's SYLLABUS.md in wikilink style (what the dialog previews). */
-export function syllabusText(plan: ExplodePlan, existing: Iterable<string> = []): string {
-  return renderSyllabus(plan, wikilinkWriter(plan, existing));
+/** The plan's BOOKSPACE.md in wikilink style (what the dialog previews). */
+export function bookspaceText(plan: ExplodePlan, existing: Iterable<string> = []): string {
+  return renderBookspace(plan, wikilinkWriter(plan, existing));
 }
 
 /** "12 pages, 3 stubs, 4 folders" (folders include the book's own). */

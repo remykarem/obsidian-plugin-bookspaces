@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { movePartDown, movePartTo, movePartUp } from "../src/edits";
-import { parseSyllabus, type Entry, type Node } from "../src/parser";
+import { parseBookspace, type Entry, type Node } from "../src/parser";
 
 const BOOK = "- intro\n\n# A\n\n- a1\n  - a1x\n\n---\n\n# B\n\n- b1\n\n# C\n- c1\n";
-const partLines = (t: string) => parseSyllabus(t).nodes.filter((n) => n.type === "part").map((n) => n.line);
+const partLines = (t: string) => parseBookspace(t).nodes.filter((n) => n.type === "part").map((n) => n.line);
 
 describe("movePartUp / Down", () => {
   it("moves a part with only its own entries; the separator stays behind", () => {
@@ -149,7 +149,7 @@ describe("fuzz: moving parts", () => {
       const from = starts[Math.floor(r() * starts.length)];
       const pick = Math.floor(r() * (starts.length + 1));
       const to = pick === starts.length ? "end" : starts[pick];
-      const nodes = parseSyllabus(text).nodes;
+      const nodes = parseBookspace(text).nodes;
       const want = expectedSig(nodes, from, to);
       const res = movePartTo(text, from, to === "end" ? { where: "end" } : { where: "before", line: to });
       if (!res) {
@@ -160,7 +160,7 @@ describe("fuzz: moving parts", () => {
       }
       moved++;
       expect(sorted(res.text)).toEqual(sorted(text));
-      expect(sig(parseSyllabus(res.text).nodes)).toEqual(want);
+      expect(sig(parseBookspace(res.text).nodes)).toEqual(want);
       expect(lineOf(res.text, res.line)).toBe(lineOf(text, from));
     }
     expect(moved).toBeGreaterThan(150);
@@ -184,7 +184,7 @@ describe("fuzz: moving parts", () => {
       moved++;
       expect(sorted(res.text)).toEqual(sorted(text));
       const to = dir === "up" ? starts[k - 1] : (starts[k + 2] ?? "end");
-      expect(sig(parseSyllabus(res.text).nodes)).toEqual(expectedSig(parseSyllabus(text).nodes, starts[k], to));
+      expect(sig(parseBookspace(res.text).nodes)).toEqual(expectedSig(parseBookspace(text).nodes, starts[k], to));
     }
     expect(moved).toBeGreaterThan(100);
   });

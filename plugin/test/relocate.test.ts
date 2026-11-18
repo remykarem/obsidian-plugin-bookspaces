@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { insertEntryAt, moveEntryTo, type DropTarget, type EditResult } from "../src/edits";
-import { parseSyllabus, type Entry, type Node } from "../src/parser";
+import { parseBookspace, type Entry, type Node } from "../src/parser";
 
 const fixture = (n: string) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8");
 const lines = (t: string) => t.split(/\r?\n/);
@@ -78,7 +78,7 @@ function checkOutside(orig: string[], res: string[], a: number, b: number, at: n
 }
 
 function check(text: string, from: number, t: DropTarget): "moved" | "null" {
-  const book = parseSyllabus(text);
+  const book = parseBookspace(text);
   const src = byLine(book.nodes, from)!;
   const end = flat([src]).reduce((m, e) => Math.max(m, e.line), from);
   const tLine = t.where === "end" ? -1 : t.line;
@@ -105,7 +105,7 @@ function check(text: string, from: number, t: DropTarget): "moved" | "null" {
 function verify(text: string, nodes: Node[], src: Entry, end: number, t: DropTarget, tLine: number, res: EditResult) {
   const orig = lines(text);
   const out = lines(res.text);
-  const after = parseSyllabus(res.text).nodes;
+  const after = parseBookspace(res.text).nodes;
   // (a) entries multiset and moved subtree shape
   const keys = (ns: Node[]) => flat(ns).map((e) => `${e.title}|${JSON.stringify(e.target)}`).sort();
   expect(keys(after)).toEqual(keys(nodes));
@@ -134,7 +134,7 @@ function verify(text: string, nodes: Node[], src: Entry, end: number, t: DropTar
 
 function targetsOf(text: string): DropTarget[] {
   const out: DropTarget[] = [{ where: "end" }];
-  const nodes = parseSyllabus(text).nodes;
+  const nodes = parseBookspace(text).nodes;
   for (const n of nodes) if (n.type === "part") out.push({ where: "child", line: n.line });
   for (const e of flat(nodes)) for (const w of ["before", "after", "child"] as const) out.push({ where: w, line: e.line });
   return out;
@@ -143,7 +143,7 @@ function targetsOf(text: string): DropTarget[] {
 // ------------------------------------------------------------------ hand-written
 
 const DOC = L(
-  "---", "syllabusVersion: 1", "---", "",
+  "---", "bookspaceVersion: 1", "---", "",
   "- [[Preface]]", "",
   "# Part A", "",
   "- [[A1]]", "  - [[A1a]]", "  - A1b", "    - [A1b1](./a1b1.md)", "- A2", "- [[A3|Three]]", "",
@@ -303,7 +303,7 @@ describe("insertEntryAt", () => {
 // ------------------------------------------------------------------ property tests
 
 function checkInsert(text: string, t: DropTarget): boolean {
-  const book = parseSyllabus(text);
+  const book = parseBookspace(text);
   const tLine = t.where === "end" ? -1 : t.line;
   const res = insertEntryAt(text, "", "NEWENTRY", t);
   const isPart = book.nodes.some((n) => n.type === "part" && n.line === tLine);
@@ -319,7 +319,7 @@ function checkInsert(text: string, t: DropTarget): boolean {
   expect(nl).toBeGreaterThanOrEqual(1);
   expect(nl).toBeLessThanOrEqual(3);
   const map = checkOutside(orig, out, res!.line, res!.line - 1, res!.line, 1);
-  const after = parseSyllabus(res!.text).nodes;
+  const after = parseBookspace(res!.text).nodes;
   const e = byLine(after, res!.line)!;
   expect(e.title).toBe("NEWENTRY");
   expect(e.children).toEqual([]);
@@ -336,9 +336,9 @@ function sample<T>(all: T[], max: number): T[] {
   return Array.from({ length: max }, (_, i) => all[Math.floor(i * step)]);
 }
 
-describe.each(["cybersecurity.SYLLABUS.md", "number-theory.SYLLABUS.md"])("fixture %s", (name) => {
+describe.each(["cybersecurity.BOOKSPACE.md", "number-theory.BOOKSPACE.md"])("fixture %s", (name) => {
   const text = fixture(name);
-  const entries = flat(parseSyllabus(text).nodes);
+  const entries = flat(parseBookspace(text).nodes);
   const pairs = entries.flatMap((e) => targetsOf(text).map((t) => [e.line, t] as const));
   it("moveEntryTo keeps every invariant", () => {
     let moved = 0;
@@ -372,7 +372,7 @@ function genDoc(seed: number): string {
   const mixed = r() < 0.25;
   const bullets = r() < 0.7 ? ["-"] : ["-", "*", "+"];
   const out: string[] = [];
-  if (r() < 0.3) out.push("---", "syllabusVersion: 1", "---", "");
+  if (r() < 0.3) out.push("---", "bookspaceVersion: 1", "---", "");
   let depth = 0;
   let id = 0;
   const count = 2 + Math.floor(r() * 10);
@@ -403,7 +403,7 @@ describe("fuzz", () => {
     for (let seed = 1; seed <= 3000; seed++) {
       const text = genDoc(seed);
       const targets = targetsOf(text);
-      const entries = flat(parseSyllabus(text).nodes);
+      const entries = flat(parseBookspace(text).nodes);
       try {
         for (const e of entries) for (const t of targets) if (((cur = `${e.line} ${JSON.stringify(t)}`), check(text, e.line, t) === "moved")) moved++;
         for (const t of targets) if (checkInsert(text, t)) inserted++;

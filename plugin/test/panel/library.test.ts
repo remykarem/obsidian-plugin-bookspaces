@@ -9,24 +9,24 @@ import { LS_LEVEL } from "../../src/deviceState";
 
 beforeEach(resetWorld);
 
-const back = (p: Panel) => q(p.el, ".syllabus-back")!;
-const headers = (p: Panel) => Array.from(bodyEl(p).querySelectorAll(".syllabus-library-header")).map((h) => h.textContent);
+const back = (p: Panel) => q(p.el, ".bookspaces-back")!;
+const headers = (p: Panel) => Array.from(bodyEl(p).querySelectorAll(".bookspaces-library-header")).map((h) => h.textContent);
 
 describe("empty and indexing states", () => {
-  it("shows the empty state when the vault has no SYLLABUS.md", async () => {
+  it("shows the empty state when the vault has no BOOKSPACE.md", async () => {
     const p = await mount(makeVault({ empty: true }));
-    expect(q(p.el, ".syllabus-empty")?.textContent).toContain("No SYLLABUS.md found in this vault.");
-    expect(title(p)).toBe("Syllabus");
+    expect(q(p.el, ".bookspaces-empty")?.textContent).toContain("No BOOKSPACE.md found in this vault.");
+    expect(title(p)).toBe("Bookspaces");
     expect(isHidden(back(p))).toBe(true);
-    expect(isHidden(q(p.el, ".syllabus-options-btn"))).toBe(true);
+    expect(isHidden(q(p.el, ".bookspaces-options-btn"))).toBe(true);
   });
 
   it("typing in the filter keeps the empty state when there are no books", async () => {
     const p = await mount(makeVault({ empty: true }), { level: "library" });
     typeInto(filterInput(p), "x");
     await settle();
-    expect(q(p.el, ".syllabus-empty")?.textContent).toContain("No SYLLABUS.md found in this vault.");
-    expect(title(p)).toBe("Syllabus");
+    expect(q(p.el, ".bookspaces-empty")?.textContent).toContain("No BOOKSPACE.md found in this vault.");
+    expect(title(p)).toBe("Bookspaces");
   });
 
   it("shows Indexing… until the cache is resolved, then draws the book", async () => {
@@ -52,16 +52,16 @@ describe("empty and indexing states", () => {
 describe("Library level", () => {
   it("lists books grouped under parent-folder headers, alphabetical, ungrouped first", async () => {
     const p = await mount(makeVault(), { level: "library" });
-    expect(title(p)).toBe("Library");
+    expect(title(p)).toBe("Bookspaces");
     expect(bookTitles(p)).toEqual(["Guide", "Notes", "Math"]);
     expect(headers(p)).toEqual(["Courses"]);
-    const kids = Array.from(q(p.el, ".syllabus-library")!.children).map((c) => c.textContent);
+    const kids = Array.from(q(p.el, ".bookspaces-library")!.children).map((c) => c.textContent);
     expect(kids.indexOf("Courses")).toBeGreaterThan(kids.indexOf("Notes"));
   });
 
   it("shows 'N pages' hints and the placeholder for the Library filter", async () => {
     const p = await mount(makeVault(), { level: "library" });
-    const hints = libraryRows(p).map((r) => q(r, ".syllabus-book-hint")!.textContent);
+    const hints = libraryRows(p).map((r) => q(r, ".bookspaces-book-hint")!.textContent);
     expect(hints).toEqual(["9 pages", "2 pages", "1 page"]);
     expect(filterInput(p).placeholder).toBe("Filter books…");
     expect(isHidden(back(p))).toBe(true);
@@ -70,8 +70,8 @@ describe("Library level", () => {
   it("pins the last-opened book", async () => {
     const p = await mount(makeVault(), { level: "library", root: "Notes" });
     const pinned = libraryRows(p).filter((r) => r.classList.contains("is-last"));
-    expect(pinned.map((r) => q(r, ".syllabus-book-title")!.textContent)).toEqual(["Notes"]);
-    expect(q(pinned[0], ".syllabus-book-pin")?.getAttribute("data-icon")).toBe("pin");
+    expect(pinned.map((r) => q(r, ".bookspaces-book-title")!.textContent)).toEqual(["Notes"]);
+    expect(q(pinned[0], ".bookspaces-book-pin")?.getAttribute("data-icon")).toBe("pin");
   });
 
   it("filter narrows the list and hides empty headers", async () => {
@@ -93,7 +93,7 @@ describe("Library level", () => {
     await clickAndSettle(libraryRows(p)[1]);
     expect(title(p)).toBe("Notes");
     expect(isHidden(back(p))).toBe(false);
-    expect(back(p).textContent).toBe("Library");
+    expect(back(p).textContent).toBe("Bookspaces");
     expect(rowTexts(p)).toEqual(["Alpha note", "Beta note"]);
     expect(p.app.device.get(LS_LEVEL)).toBe("book");
   });
@@ -108,7 +108,7 @@ describe("Library level", () => {
   it("back returns to the Library and remembers the level", async () => {
     const p = await mount(makeVault(), { root: "Guide" });
     await clickAndSettle(back(p));
-    expect(title(p)).toBe("Library");
+    expect(title(p)).toBe("Bookspaces");
     expect(p.app.device.get(LS_LEVEL)).toBe("library");
   });
 
@@ -126,7 +126,7 @@ describe("Library level", () => {
     expect(title(again)).toBe("Notes");
     await clickAndSettle(back(again));
     await closePanel(again);
-    expect(title(await mount(app))).toBe("Library");
+    expect(title(await mount(app))).toBe("Bookspaces");
   });
 
   it("the filter text is dropped when changing level", async () => {

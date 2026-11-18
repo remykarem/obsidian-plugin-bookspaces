@@ -6,7 +6,7 @@ import { bodyEl, filterInput, mount, q, resetWorld, rowTexts, type Panel } from 
 
 beforeEach(resetWorld);
 
-const clear = (p: Panel) => q(p.el, ".syllabus-filter-clear")!;
+const clear = (p: Panel) => q(p.el, ".bookspaces-filter-clear")!;
 const open = () => mount(makeVault(), { root: "Guide" });
 
 describe("book filter", () => {
@@ -15,7 +15,7 @@ describe("book filter", () => {
     typeInto(filterInput(p), "LIVE");
     expect(rowTexts(p)).toContain("Basics Live");
     expect(rowTexts(p)).not.toContain("Welcome");
-    expect(q(p.el, ".syllabus-unsorted")).toBeNull();
+    expect(q(p.el, ".bookspaces-unsorted")).toBeNull();
   });
 
   it("matches the shown (live) title, not the raw link text", async () => {
@@ -27,11 +27,11 @@ describe("book filter", () => {
   it("shows 'No matches.' when nothing fits, and everything again when emptied", async () => {
     const p = await open();
     typeInto(filterInput(p), "zzzz");
-    expect(bodyEl(p).querySelectorAll(".syllabus-entry, .syllabus-part")).toHaveLength(0);
+    expect(bodyEl(p).querySelectorAll(".bookspaces-entry, .bookspaces-part")).toHaveLength(0);
     expect(bodyEl(p).textContent).toContain("No matches.");
     typeInto(filterInput(p), "");
     expect(rowTexts(p)).toContain("Welcome");
-    expect(q(p.el, ".syllabus-unsorted")).not.toBeNull();
+    expect(q(p.el, ".bookspaces-unsorted")).not.toBeNull();
   });
 
   it("keeps the same input element across keystrokes", async () => {

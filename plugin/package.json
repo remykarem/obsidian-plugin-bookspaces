@@ -1,8 +1,8 @@
 {
-  "name": "obsidian-syllabus",
+  "name": "bookspaces",
   "version": "0.0.1",
   "private": true,
-  "description": "Syllabus: an mdBook-style side nav for Obsidian, driven by SYLLABUS.md",
+  "description": "Bookspaces: an mdBook-style side nav for Obsidian, driven by BOOKSPACE.md",
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "build": "tsc --noEmit && node esbuild.config.mjs production",

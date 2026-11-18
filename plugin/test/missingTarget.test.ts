@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findConflict, planMdLink, planMissingTarget, planWikiLink } from "../src/missingTarget";
 import { planNewPage } from "../src/newPage";
-import { parseSyllabus } from "../src/parser";
+import { parseBookspace } from "../src/parser";
 
 const path = (rel: string, folder = "Book") => {
   const p = planMdLink(rel, folder);
@@ -18,8 +18,8 @@ describe("planMdLink", () => {
     expect(path("./My%20Note.md#sec")).toBe("Book/My Note.md");
     expect(path("./a.md?x=1")).toBe("Book/a.md");
   });
-  it("refuses non-md, empty, bad escapes and SYLLABUS.md", () => {
-    for (const r of ["./a.txt", "./a", "", "  ", "./.md", "./%E0%A4%A.md", "./SYLLABUS.md", "./x/syllabus.MD", "./"]) {
+  it("refuses non-md, empty, bad escapes and BOOKSPACE.md", () => {
+    for (const r of ["./a.txt", "./a", "", "  ", "./.md", "./%E0%A4%A.md", "./BOOKSPACE.md", "./x/bookspace.MD", "./"]) {
       expect(path(r), r).toBeNull();
     }
   });
@@ -88,7 +88,7 @@ describe("findConflict", () => {
 
 describe("planNewPage with a fixed file name", () => {
   const src = "# Part One\n- [[Parent]]\n  - [[Child Note]]\n";
-  const book = parseSyllabus(src);
+  const book = parseBookspace(src);
   const base = { nodes: book.nodes, bookRoot: "Book", mode: "parent" as const, exists: () => false };
   it("uses the link's name in the parent's folder", () => {
     const p = planNewPage({ ...base, line: 2, fixedFileName: "Child Note.md", resolvedPath: (e) => (e.title === "Parent" ? "Book/ch/Parent.md" : null) });

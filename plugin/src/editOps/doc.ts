@@ -1,5 +1,5 @@
 // Shared document model for the text-edit layer: line splitting, eol handling, small helpers.
-import { parseSyllabus, type Node } from "../parser";
+import { parseBookspace, type Node } from "../parser";
 
 export interface EditResult {
   text: string;
@@ -29,7 +29,7 @@ function frontmatterEnd(lines: string[]): number {
 export function load(text: string): Doc {
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text.split(/\r?\n/);
-  return { lines, eol, body: frontmatterEnd(lines), nodes: parseSyllabus(text).nodes };
+  return { lines, eol, body: frontmatterEnd(lines), nodes: parseBookspace(text).nodes };
 }
 
 export const out = (d: Doc, lines: string[], line: number): EditResult => ({

@@ -85,7 +85,7 @@ describe("Rename part…", () => {
   });
 
   it("a read-only (newer format) book gets no menu, a Notice", async () => {
-    const p = await mount(makeVault({ guideFm: "syllabusVersion: 2" }), { root: "Guide" });
+    const p = await mount(makeVault({ guideFm: "bookspaceVersion: 2" }), { root: "Guide" });
     rightClick(row(p, "Part One"));
     await settle();
     expect(Notice.messages.some((s) => s.includes("newer format version"))).toBe(true);

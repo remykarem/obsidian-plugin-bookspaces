@@ -10,7 +10,7 @@ export interface VaultOpts {
   empty?: boolean;
 }
 
-export const GUIDE = "Guide/SYLLABUS.md";
+export const GUIDE = "Guide/BOOKSPACE.md";
 
 /** Guide: bare wikilinks, a markdown link, a stub, a missing link, a separator, parts, nesting, Unsorted. */
 const guideBody = `
@@ -36,8 +36,8 @@ const guideBody = `
 - [[Intro|Hello alias]]
 `;
 
-export function guideManifest(fm = "syllabusNumbered: true\nsyllabusCollapsible: true"): string {
-  return `---\nsyllabusVersion: 1\nsyllabusTitle: "Guide"\n${fm}\n---\n${guideBody}`;
+export function guideManifest(fm = "bookspaceNumbered: true\nbookspaceCollapsible: true"): string {
+  return `---\nbookspaceVersion: 1\nbookspaceTitle: "Guide"\n${fm}\n---\n${guideBody}`;
 }
 
 export function makeVault(o: VaultOpts = {}): FakeApp {
@@ -54,10 +54,10 @@ export function makeVault(o: VaultOpts = {}): FakeApp {
   };
   if (!o.onlyGuide) {
     Object.assign(files, {
-      "Notes/SYLLABUS.md": "---\nsyllabusVersion: 1\nsyllabusTitle: \"Notes\"\n---\n\n- [[Alpha note]]\n- [[Beta note]]\n",
+      "Notes/BOOKSPACE.md": "---\nbookspaceVersion: 1\nbookspaceTitle: \"Notes\"\n---\n\n- [[Alpha note]]\n- [[Beta note]]\n",
       "Notes/Alpha note.md": "# Alpha note\n\nx",
       "Notes/Beta note.md": "# Beta note\n\nx",
-      "Courses/Math/SYLLABUS.md": "---\nsyllabusVersion: 1\n---\n\n- [[Sets]]\n",
+      "Courses/Math/BOOKSPACE.md": "---\nbookspaceVersion: 1\n---\n\n- [[Sets]]\n",
       "Courses/Math/Sets.md": "# Sets\n\nx",
     });
   }

@@ -5,17 +5,17 @@ import {
 } from "../src/edits";
 import { lastEntryOfPart } from "../src/moveTargets";
 import { planNewPage } from "../src/newPage";
-import { parseSyllabus, type Entry } from "../src/parser";
+import { parseBookspace, type Entry } from "../src/parser";
 import { partScopeEnd } from "../src/partScope";
 import { findPart } from "../src/editOps/locate";
 
 //            0     1    2    3      4    5     6    7     8    9   10
 const TEXT = "# A\n- a1\n- a2\n\n---\n\n- top1\n- top2\n\n# B\n- b1\n";
-const nodes = () => parseSyllabus(TEXT).nodes;
+const nodes = () => parseBookspace(TEXT).nodes;
 
 describe("part scope", () => {
   it("partScopeEnd stops at a separator or the next part", () => {
-    const ns = parseSyllabus("# A\n- a\n---\n- t\n# B\n# C\n- c\n").nodes;
+    const ns = parseBookspace("# A\n- a\n---\n- t\n# B\n# C\n- c\n").nodes;
     expect(partScopeEnd(ns, 0)).toBe(2); // A owns a only
     expect(partScopeEnd(ns, 4)).toBe(5); // back to back: B owns nothing
     expect(partScopeEnd(ns, 5)).toBe(7); // C runs to the end
@@ -50,12 +50,12 @@ describe("drop zones and add", () => {
   });
   it("after the last entry of a part lands before the separator, still in the part", () => {
     const r = moveEntryTo(TEXT, 6, { where: "after", line: 2 })!;
-    const ns = parseSyllabus(r.text).nodes;
+    const ns = parseBookspace(r.text).nodes;
     expect(findPart(ns, 0)!.group.map((e) => e.title)).toEqual(["a1", "a2", "top1"]);
   });
   it("before the first entry after a separator keeps it top level", () => {
     const r = moveEntryTo(TEXT, 10, { where: "before", line: 6 })!;
-    const ns = parseSyllabus(r.text).nodes;
+    const ns = parseBookspace(r.text).nodes;
     expect(findPart(ns, 0)!.group.map((e) => e.title)).toEqual(["a1", "a2"]);
     expect(r.text).toContain("---\n\n- b1\n- top1");
   });
@@ -74,20 +74,20 @@ describe("separators split and merge parts", () => {
     const t = "# A\n- a1\n- a2\n- a3\n";
     const r = insertSeparator(t, 2)!;
     expect(r.text).toBe("# A\n- a1\n\n---\n\n- a2\n- a3\n");
-    expect(findPart(parseSyllabus(r.text).nodes, 0)!.group.map((e) => e.title)).toEqual(["a1"]);
+    expect(findPart(parseBookspace(r.text).nodes, 0)!.group.map((e) => e.title)).toEqual(["a1"]);
   });
   it("removing the separator merges the following entries back into the part", () => {
     const sep = TEXT.split("\n").indexOf("---");
     const r = removeStructural(TEXT, sep)!;
     expect(r.text).toBe("# A\n- a1\n- a2\n\n- top1\n- top2\n\n# B\n- b1\n");
-    expect(findPart(parseSyllabus(r.text).nodes, 0)!.group.map((e: Entry) => e.title)).toEqual(["a1", "a2", "top1", "top2"]);
+    expect(findPart(parseBookspace(r.text).nodes, 0)!.group.map((e: Entry) => e.title)).toEqual(["a1", "a2", "top1", "top2"]);
   });
 });
 
 describe("new page folder resets at a separator", () => {
   const src = "# Part One\n- a\n---\n- top\n# Two\n- b\n";
   const folderOf = (title: string) => {
-    const ns = parseSyllabus(src).nodes;
+    const ns = parseBookspace(src).nodes;
     const line = (ns.flatMap((n) => (n.type === "entry" ? [n] : [])).find((e) => e.title === title) as Entry).line;
     return planNewPage({ nodes: ns, line, bookRoot: "book", mode: "parent", resolvedPath: () => null, exists: () => false })!.folder;
   };

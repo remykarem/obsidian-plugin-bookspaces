@@ -36,7 +36,7 @@ const refreshEntry = (host: MenuHost, loaded: LoadedBook): MenuEntry => ({
 
 const withRule = (es: MenuEntry[]): MenuEntry[] => (es.length ? ["separator", ...es] : []);
 
-/** The gear menu. Every choice is written to this book's SYLLABUS.md frontmatter. */
+/** The gear menu. Every choice is written to this book's BOOKSPACE.md frontmatter. */
 export function openOptionsMenu(host: MenuHost, ev: MouseEvent): void {
   const loaded = host.currentBook();
   if (!loaded) return;

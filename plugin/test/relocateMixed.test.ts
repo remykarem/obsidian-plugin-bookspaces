@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { moveEntryTo } from "../src/edits";
-import { parseSyllabus, type Entry } from "../src/parser";
+import { parseBookspace, type Entry } from "../src/parser";
 
 const shape = (text: string) => {
   const out: string[] = [];
@@ -8,7 +8,7 @@ const shape = (text: string) => {
     out.push(`${"  ".repeat(d)}${e.title}`);
     e.children.forEach((c) => visit(c, d + 1));
   };
-  parseSyllabus(text).nodes.forEach((n) => n.type === "entry" && visit(n, 0));
+  parseBookspace(text).nodes.forEach((n) => n.type === "entry" && visit(n, 0));
   return out;
 };
 

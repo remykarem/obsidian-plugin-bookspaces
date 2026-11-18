@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseSyllabus, walkEntries, type Entry, type Node } from "../src/parser";
+import { parseBookspace, walkEntries, type Entry, type Node } from "../src/parser";
 import { planNewPage, sanitiseFileName, type NewPageInput } from "../src/newPage";
 
 const fixture = (n: string) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8");
@@ -18,7 +18,7 @@ function lineOf(nodes: Node[], title: string, nth = 0): number {
   return hits[nth];
 }
 function plan(src: string, title: string, over: Partial<NewPageInput> = {}, nth = 0) {
-  const nodes = parseSyllabus(src).nodes;
+  const nodes = parseBookspace(src).nodes;
   const bookRoot = over.bookRoot ?? "";
   return planNewPage({
     nodes,
@@ -30,7 +30,7 @@ function plan(src: string, title: string, over: Partial<NewPageInput> = {}, nth 
     ...over,
   });
 }
-const doc = (body: string) => `---\nsyllabusVersion: 1\n---\n\n${body}\n`;
+const doc = (body: string) => `---\nbookspaceVersion: 1\n---\n\n${body}\n`;
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 
@@ -158,7 +158,7 @@ describe("planNewPage", () => {
     expect(plan(b, "Kid")?.path).toBe("P/Kid.md");
   });
   it("returns null for non-stubs and bad lines", () => {
-    const nodes = parseSyllabus(book).nodes;
+    const nodes = parseBookspace(book).nodes;
     const base = { nodes, bookRoot: "", mode: "parent" as const, resolvedPath: resolver(""), exists: () => false };
     expect(planNewPage({ ...base, line: lineOf(nodes, "Linked") })).toBeNull();
     expect(planNewPage({ ...base, line: 9999 })).toBeNull();
@@ -166,7 +166,7 @@ describe("planNewPage", () => {
     expect(planNewPage({ ...base, line: 0 })).toBeNull();
   });
   it("does not mutate inputs", () => {
-    const nodes = parseSyllabus(book).nodes;
+    const nodes = parseBookspace(book).nodes;
     const before = JSON.stringify(nodes);
     planNewPage({ nodes, line: lineOf(nodes, "Child stub"), bookRoot: "r", mode: "parent", resolvedPath: resolver("r"), exists: () => false });
     expect(JSON.stringify(nodes)).toBe(before);
@@ -175,8 +175,8 @@ describe("planNewPage", () => {
 
 describe("real fixtures", () => {
   it("cybersecurity: Credential bypass is linked, so test a stub under the stub parent Exploits", () => {
-    const src = fixture("cybersecurity.SYLLABUS.md");
-    const nodes = parseSyllabus(src).nodes;
+    const src = fixture("cybersecurity.BOOKSPACE.md");
+    const nodes = parseBookspace(src).nodes;
     const exploits = (() => {
       let r: Entry | undefined;
       walkEntries(nodes, (e) => {
@@ -199,8 +199,8 @@ describe("real fixtures", () => {
     expect(p.fileName).toBe(`${sanitiseFileName(stubKid!.title)}.md`);
   });
   it("cybersecurity: a stub under a linked parent lands in that parent's folder", () => {
-    const src = fixture("cybersecurity.SYLLABUS.md");
-    const nodes = parseSyllabus(src).nodes;
+    const src = fixture("cybersecurity.BOOKSPACE.md");
+    const nodes = parseBookspace(src).nodes;
     let found: { stub: Entry; parent: Entry } | undefined;
     walkEntries(nodes, (e) => {
       if (!found && e.target?.kind === "md")
@@ -212,8 +212,8 @@ describe("real fixtures", () => {
     expect(p.folder).toBe(rp(found.parent)!.replace(/\/[^/]*$/, ""));
   });
   it("cybersecurity: root mode is flat", () => {
-    const src = fixture("cybersecurity.SYLLABUS.md");
-    const nodes = parseSyllabus(src).nodes;
+    const src = fixture("cybersecurity.BOOKSPACE.md");
+    const nodes = parseBookspace(src).nodes;
     let stub: Entry | undefined;
     walkEntries(nodes, (e) => {
       if (!stub && e.target === null) stub = e;
@@ -222,7 +222,7 @@ describe("real fixtures", () => {
     expect(p.folder).toBe("Book");
   });
   it("number-theory: stubs under the stub parent Group-like use the part folder", () => {
-    const nodes = parseSyllabus(fixture("number-theory.SYLLABUS.md")).nodes;
+    const nodes = parseBookspace(fixture("number-theory.BOOKSPACE.md")).nodes;
     const gl = (() => {
       let r: Entry | undefined;
       walkEntries(nodes, (e) => {

@@ -1,4 +1,4 @@
-// Seed a new SYLLABUS.md from a folder's notes. Pure: no Obsidian imports.
+// Seed a new BOOKSPACE.md from a folder's notes. Pure: no Obsidian imports.
 //
 // Layout rules (documented in SPEC.md section 3a):
 //  - notes directly in the folder come first, as top-level entries;
@@ -7,9 +7,10 @@
 //    or `README.md`) becomes that note's entry with the folder's contents as children; without
 //    one it becomes a plain-text group entry (`- Name`, a draft stub) holding them;
 //  - everything is in natural order (numbers by value, case-insensitive), notes before folders,
-//    an index note first. Sub-books (folders with their own SYLLABUS.md) are skipped.
+//    an index note first. Sub-books (folders with their own BOOKSPACE.md) are skipped.
 
-import { isSeedable, naturalCompare, syllabusHeader } from "./newBook";
+import { isSeedable, naturalCompare, bookspaceHeader } from "./newBook";
+import { MANIFEST_NAME } from "./manifestName";
 
 interface Dir {
   name: string;
@@ -28,7 +29,7 @@ function sortFiles(files: string[]): string[] {
 function buildTree(paths: string[], root: string): Dir {
   const prefix = root ? root + "/" : "";
   const bookDirs = new Set(
-    paths.filter((p) => p.startsWith(prefix) && p.endsWith("/SYLLABUS.md")).map((p) => p.slice(0, -"SYLLABUS.md".length)),
+    paths.filter((p) => p.startsWith(prefix) && p.endsWith("/" + MANIFEST_NAME)).map((p) => p.slice(0, -MANIFEST_NAME.length)),
   );
   const top: Dir = { name: root.split("/").pop() ?? "", files: [], dirs: [] };
   for (const p of paths) {
@@ -119,5 +120,5 @@ export function seedFromFolder(paths: string[], root: string): string {
   for (const d of [...tree.dirs].filter(hasNotes).sort((a, b) => naturalCompare(a.name, b.name))) {
     blocks.push(partLines(d, ctx));
   }
-  return syllabusHeader() + blocks.map((b) => b.join("\n")).join("\n\n") + (blocks.length ? "\n" : "");
+  return bookspaceHeader() + blocks.map((b) => b.join("\n")).join("\n\n") + (blocks.length ? "\n" : "");
 }

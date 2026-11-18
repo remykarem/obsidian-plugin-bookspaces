@@ -1,8 +1,12 @@
-# Syllabus: spec
+# Bookspaces: spec
 
-Syllabus is an Obsidian plugin that shows each book as a side nav panel, in the style of mdBook. The nav comes from a `SYLLABUS.md` file in the book's folder. The plugin keeps that file in sync with your pages, and you arrange the nav through a UI. It works on mobile. See [PLAN.md](./PLAN.md) for why it exists.
+Bookspaces is an Obsidian plugin that shows each book as a side nav panel, in the style of mdBook. The nav comes from a `BOOKSPACE.md` file in the book's folder. The plugin keeps that file in sync with your pages, and you arrange the nav through a UI. It works on mobile. See [PLAN.md](./PLAN.md) for why it exists.
 
 Status: draft. Nothing is built yet.
+
+## Naming
+
+The plugin is called Bookspaces; one book with its manifest is "a bookspace". The manifest is `BOOKSPACE.md`, uppercase like `README.md` and `SUMMARY.md`: tool-read manifest files are conventionally uppercase, and an underscore prefix would mean "partial/hidden" in Hugo and Jekyll. The file name lives in one constant (`MANIFEST_NAME`). The working name was "Syllabus"; `SYLLABUS.md` files and `syllabus*` keys are no longer read (no fallback). Migration: rename the file to `BOOKSPACE.md` and replace the `syllabus` key prefix with `bookspace` (`syllabusTitle` becomes `bookspaceTitle`).
 
 ## 1. Goals and non-goals
 
@@ -12,7 +16,7 @@ Status: draft. Nothing is built yet.
 2. Works on desktop and mobile, offline.
 3. **No manual bookkeeping.** New, renamed and deleted pages show up without me editing a manifest. This is mdBook's biggest pain.
 4. **Uninstall-safe.** Everything that matters lives in plain files, so removing the plugin loses nothing (section 7).
-5. Reuse my existing mdBook content: `SYLLABUS.md` is deliberately close to `SUMMARY.md`, so converting a book is a small one-off job (section 7).
+5. Reuse my existing mdBook content: `BOOKSPACE.md` is deliberately close to `SUMMARY.md`, so converting a book is a small one-off job (section 7).
 
 **Non-goals:** building or publishing books, mdBook import, export or sync, replacing Obsidian's editor or search, rendering mdBook-only syntax in pages (section 9), multi-user features, using `SUMMARY.md` as the source of truth.
 
@@ -41,14 +45,14 @@ I checked all 20 books in `books-src` (grep counts, approximate).
 7. No blank line between a part title and its list; `---` straight after a part title.
 8. A leading `# Summary` title line, which is not a part.
 
-## 3. The `SYLLABUS.md` format
+## 3. The `BOOKSPACE.md` format
 
 Plain Markdown in the book's folder. That folder is the book root. The file name is a setting.
 
 ```markdown
 ---
-syllabusVersion: 1
-syllabusTitle: Cybersecurity Book
+bookspaceVersion: 1
+bookspaceTitle: Cybersecurity Book
 ---
 
 - [[Preface]]
@@ -88,29 +92,29 @@ Items before the first part are ordinary top-level entries.
 - Every node keeps its source line number. Unrecognised lines (comments, stray text) are kept and never rewritten.
 - Markdown link targets: strip `./`, resolve against the book root, decode `%20`, ignore `#anchors`. Wikilinks resolve the way Obsidian resolves them.
 
-## 3b. Convert a note into a Syllabus
+## 3b. Convert a note into a Bookspace
 
-Right-click (or long-press) a Markdown note in the Files explorer, or run "Convert active note into a Syllabus". A dialog asks for the deepest heading level to split at, previews SYLLABUS.md and shows counts; OK creates a new book. The original note is only read, never changed.
+Right-click (or long-press) a Markdown note in the Files explorer, or run "Convert active note into a Bookspace". A dialog asks for the deepest heading level to split at, previews BOOKSPACE.md and shows counts; OK creates a new book. The original note is only read, never changed.
 
 - **Levels.** Headings are ATX only (`#` to `######`, up to 3 leading spaces, a space after the hashes, optional closing `#`s). Setext headings (underlined) are not headings. Headings inside fenced code (``` and ~~~), `$$` blocks and HTML comments are ignored, and so is the note's frontmatter (it is not copied). The **Part level** is the shallowest heading level in the note (usually H1); the dialog offers the deeper levels that exist, shallowest first. A note with no headings, or headings at one level only, is refused ("Nothing to split").
-- **Layout.** A new folder `<note's folder>/<note name>/` (` 2`, ` 3` if the name is taken, ignoring case) holds SYLLABUS.md. Each Part-level heading is a `# Part` and a folder named after it. Deeper headings down to the chosen level are pages, nested by relative level (a skipped level nests under the nearest shallower heading). A page with children has its folder beside its note: `Part/Heading 1.1.md` and `Part/Heading 1.1/Heading 1.1.2.md`, the same layout "Make this a Syllabus book" seeds, so it round-trips. Headings above the first Part go at the top, before it. Names are sanitised like new pages and made unique per folder (` 2`, ` 3`, ignoring case); an empty title is "Untitled"; a page cannot be named SYLLABUS at the book's top.
+- **Layout.** A new folder `<note's folder>/<note name>/` (` 2`, ` 3` if the name is taken, ignoring case) holds BOOKSPACE.md. Each Part-level heading is a `# Part` and a folder named after it. Deeper headings down to the chosen level are pages, nested by relative level (a skipped level nests under the nearest shallower heading). A page with children has its folder beside its note: `Part/Heading 1.1.md` and `Part/Heading 1.1/Heading 1.1.2.md`, the same layout "Make this a Bookspace" seeds, so it round-trips. Headings above the first Part go at the top, before it. Names are sanitised like new pages and made unique per folder (` 2`, ` 3`, ignoring case); an empty title is "Untitled"; a page cannot be named BOOKSPACE at the book's top.
 - **Page text.** Everything under a heading up to the next heading at or above the chosen level, without leading or trailing blank lines. The page's own heading line is dropped (the file name is the title); deeper headings stay in the text. Lists, tables, code, quotes and images count as content.
 - **No content.** A heading with no text creates no note. With children it is a plain stub entry (`- Heading`, greyed) whose children are in a folder named after it; with none it is a stub with no folder. A Part with no text and no pages keeps its `# Part` line and gets no folder.
 - **Intro text.** Text directly under a Part heading becomes the first page of that Part, named after it (`Part/Part.md`, listed first). Text before any heading becomes a page named after the original note, listed first in the book.
-- **SYLLABUS.md.** Frontmatter is only `syllabusVersion: 1` (the title follows the folder name). Links are written in the vault's link style by the same helper as "Create page": bare wikilinks (path-qualified when the name is not unique in the vault) or `[Title](path.md)`.
-- **Atomic.** Folders and notes are created first and SYLLABUS.md last; if anything fails, everything this operation created is removed again and a Notice says so. Nothing existing is overwritten. On success a Notice reports the counts and the Syllabus panel opens on the new book.
+- **BOOKSPACE.md.** Frontmatter is only `bookspaceVersion: 1` (the title follows the folder name). Links are written in the vault's link style by the same helper as "Create page": bare wikilinks (path-qualified when the name is not unique in the vault) or `[Title](path.md)`.
+- **Atomic.** Folders and notes are created first and BOOKSPACE.md last; if anything fails, everything this operation created is removed again and a Notice says so. Nothing existing is overwritten. On success a Notice reports the counts and the Bookspaces panel opens on the new book.
 - **Limits.** Text is copied as is: relative Markdown links, footnotes and attachments in it are not rewritten and may break when the text moves to another folder. Output uses LF line endings.
-- **Code.** Pure: `explodeParse.ts` (headings, sections), `explodePlan.ts` (plan, SYLLABUS text). Glue: `explodeNote.ts`, `explodeModal.ts`.
+- **Code.** Pure: `explodeParse.ts` (headings, sections), `explodePlan.ts` (plan, BOOKSPACE text). Glue: `explodeNote.ts`, `explodeModal.ts`.
 
 ## 4. Automatic upkeep
 
-The plugin maintains `SYLLABUS.md`. Hand edits are allowed and re-read live, but shouldn't be needed. A book's pages are the Markdown files under its folder, except `SYLLABUS.md` and any folders in `syllabusExclude`.
+The plugin maintains `BOOKSPACE.md`. Hand edits are allowed and re-read live, but shouldn't be needed. A book's pages are the Markdown files under its folder, except `BOOKSPACE.md` and any folders in `bookspaceExclude`.
 
 | Event | What happens |
 |---|---|
 | New page in the book folder | Appears in a virtual **Unsorted** group at the bottom of the panel. The file is not touched until I place it. |
 | I place an Unsorted page | An entry is written at that position. |
-| Page renamed or moved | Obsidian updates links to it (to be verified for `SYLLABUS.md`), so the entry follows. |
+| Page renamed or moved | Obsidian updates links to it (to be verified for `BOOKSPACE.md`), so the entry follows. |
 | Page deleted | The entry becomes a greyed "missing" stub with a warning icon. I can remove it or keep it as a stub. |
 | Stub clicked | Offer to create the page; the entry becomes a link. |
 
@@ -120,7 +124,7 @@ Unsorted is virtual so new notes don't cause file writes, sync conflicts or nois
 
 ## 4a. Titles
 
-`SYLLABUS.md` is the source of truth for the structure, and for any title written as text. Display text comes in two kinds:
+`BOOKSPACE.md` is the source of truth for the structure, and for any title written as text. Display text comes in two kinds:
 
 - **Bare wikilinks** (`[[Note]]`, also `[[Note|]]`) carry no title. They stay bare forever, and the nav shows the page's **current** title live (`pageTitle`: the `title` property, else the first `# ` heading, else the file name). It updates when the page's heading or title changes (Obsidian's metadata `changed` event, debounced, only for a page in the open book and only when its title differs from the last one seen). If the page isn't resolved or indexed yet, the file name is shown, never blank. The live title is used in rows, the filter, notices, the "Move to…" / "Place under…" pickers and drag text. Keys (and so collapsed state), stale-line guards and saved state keep using the parsed file name (`Entry.titled` is false, `Entry.title` is the basename), so retitling a page loses nothing. The pure model gets the live title through an optional `displayTitle(entry)` lookup, like the resolver.
 - **Explicit text** (`[Title](path.md)`, or an aliased wikilink `[[Note|Alias]]` from older files) keeps showing that text until "Refresh titles from pages" is run. The plugin never writes an alias itself. New entries from "Place under…", drag from Unsorted and creating a page from a stub write a bare wikilink (or, in Markdown-link style, a link whose text is the title).
@@ -128,49 +132,49 @@ Unsorted is virtual so new notes don't cause file writes, sync conflicts or nois
 **Refresh titles from pages** makes the pages the source of truth: it refreshes Markdown link text and removes aliases from wikilinks. It is in the gear menu and the empty-space menu (writable books only) and is the command "Refresh titles from pages" (for the book on show).
 - `[Old](p.md "tip")` changes its text only (`[`, `]` and `\` in the title are escaped; path and `"tip"` kept). Every aliased wikilink whose target resolves to a Markdown page becomes bare: `[[Note|Old]]` to `[[Note]]`, `[[a/Note#Intro|X]]` to `[[a/Note#Intro]]` (target text, folder path, `#heading` and `^block` kept exactly), and `[[Note|]]` to `[[Note]]`. An aliased wikilink that does not resolve (missing or not yet indexed) keeps its alias. Bare links are never touched. In Markdown link text, whitespace and newlines collapse to single spaces and an empty title is skipped. Each change has a kind, `retitle` (Markdown text) or `dropAlias`.
 - Only entries whose shown title would change are touched, so a second run changes nothing. Stubs, external links, missing links, pages not yet indexed, parts, separators, frontmatter, fenced code and comments are never touched; indentation, bullets and line endings are kept byte for byte.
-- It reads `SYLLABUS.md`, plans the change, asks to confirm (text that titles come from the pages, counts per kind and up to 8 "old to new" examples; Apply / Cancel) only if something would change, then writes once with `vault.process`; if the file changed in between, nothing is written. Notices: "Titles are already up to date." / "Updated N titles, removed M aliases." (either part omitted when zero)
-- **After an import** ("Make this a Syllabus book" from SUMMARY.md or from the folder structure) it runs automatically without the confirmation, once the pages are in Obsidian's metadata cache (Markdown-link entries, i.e. SUMMARY imports, and any aliased wikilinks, follow the same rules; folder imports write bare wikilinks) (waits for the cache's `changed` / `resolved` events, up to 5 seconds). The import Notice then includes "Refreshed N titles from the pages." If the cache isn't ready in time, titles are left alone and the Notice says "Run Refresh titles from the menu once indexing finishes." "Start empty" does not refresh.
+- It reads `BOOKSPACE.md`, plans the change, asks to confirm (text that titles come from the pages, counts per kind and up to 8 "old to new" examples; Apply / Cancel) only if something would change, then writes once with `vault.process`; if the file changed in between, nothing is written. Notices: "Titles are already up to date." / "Updated N titles, removed M aliases." (either part omitted when zero)
+- **After an import** ("Make this a Bookspace" from SUMMARY.md or from the folder structure) it runs automatically without the confirmation, once the pages are in Obsidian's metadata cache (Markdown-link entries, i.e. SUMMARY imports, and any aliased wikilinks, follow the same rules; folder imports write bare wikilinks) (waits for the cache's `changed` / `resolved` events, up to 5 seconds). The import Notice then includes "Refreshed N titles from the pages." If the cache isn't ready in time, titles are left alone and the Notice says "Run Refresh titles from the menu once indexing finishes." "Start empty" does not refresh.
 
 Code: `refreshTitles.ts` (pure, tested), `refreshSummary.ts` (wording), `titleWatch.ts` (live-update trigger), `vaultIndex.makeDisplayTitle`, `refreshActions.ts` (glue and cache wait), `refreshModal.ts`.
 
 ## 5. Configuration
 
-There is no separate layout config file. **The tree's structure is `SYLLABUS.md` itself.** Display options come in three layers:
+There is no separate layout config file. **The tree's structure is `BOOKSPACE.md` itself.** Display options come in three layers:
 
 | Layer | Stored in | Holds |
 |---|---|---|
-| Per book | Frontmatter of `SYLLABUS.md` | The options below |
-| Defaults | The plugin's `data.json`, edited in Settings, Syllabus (the plugin settings tab, section 5a) | Today: the Glossary definition patterns (one list for all books). Planned: defaults for the options, file name, link style for new entries |
+| Per book | Frontmatter of `BOOKSPACE.md` | The options below |
+| Defaults | The plugin's `data.json`, edited in Settings, Bookspaces (the plugin settings tab, section 5a) | Today: the Glossary definition patterns (one list for all books). Planned: defaults for the options, file name, link style for new entries |
 | Per device | Obsidian's local storage (not synced) | Collapsed branches, last book, filter text |
 
-Frontmatter overrides defaults. Every option is prefixed `syllabus` so it can't collide with properties from other plugins, and it stays a flat key so Obsidian's Properties panel can edit it. Device state stays local because a phone and a laptop want different collapsed branches.
+Frontmatter overrides defaults. Every option is prefixed `bookspace` so it can't collide with properties from other plugins, and it stays a flat key so Obsidian's Properties panel can edit it. Device state stays local because a phone and a laptop want different collapsed branches.
 
 | Option | Values | Default |
 |---|---|---|
-| `syllabusVersion` | integer | `1` |
-| `syllabusTitle` | text | Folder name (new books omit it, so renaming the folder renames the book) |
-| `syllabusNumbered` | `true` / `false` | `false`. When on there is one running chapter counter: every top-level entry outside any part's scope (before the first part, or after a `---` that is not followed by a new part heading) takes the next number (1, 2, …), and each part is a chapter that takes the next number too; entries in a part's scope are N.1, N.2, …, their children N.1.1. Example: `- a`, `- b`, `# P` with `p1`, `---`, `- x`, `# Q` gives 1 a, 2 b, 3 P, 3.1 p1, 4 x, 5 Q. |
-| `syllabusCollapsible` | `true` / `false` | `false` |
-| `syllabusStubs` | any of `draft`, `missing`, `empty` | `[draft, missing]` |
-| `syllabusUnsorted` | `show` / `hide` | `show` |
-| `syllabusGlossary` | `true` / `false` | `true`. Shows the generated Glossary row above Unsorted (section 6a). Also in the gear menu as "Show glossary". |
-| `syllabusExclude` | folder names | none |
-| `syllabusNewPages` | `parent` / `root` / `ask` | `parent` |
+| `bookspaceVersion` | integer | `1` |
+| `bookspaceTitle` | text | Folder name (new books omit it, so renaming the folder renames the book) |
+| `bookspaceNumbered` | `true` / `false` | `false`. When on there is one running chapter counter: every top-level entry outside any part's scope (before the first part, or after a `---` that is not followed by a new part heading) takes the next number (1, 2, …), and each part is a chapter that takes the next number too; entries in a part's scope are N.1, N.2, …, their children N.1.1. Example: `- a`, `- b`, `# P` with `p1`, `---`, `- x`, `# Q` gives 1 a, 2 b, 3 P, 3.1 p1, 4 x, 5 Q. |
+| `bookspaceCollapsible` | `true` / `false` | `false` |
+| `bookspaceStubs` | any of `draft`, `missing`, `empty` | `[draft, missing]` |
+| `bookspaceUnsorted` | `show` / `hide` | `show` |
+| `bookspaceGlossary` | `true` / `false` | `true`. Shows the generated Glossary row above Unsorted (section 6a). Also in the gear menu as "Show glossary". |
+| `bookspaceExclude` | folder names | none |
+| `bookspaceNewPages` | `parent` / `root` / `ask` | `parent` |
 
 Stub kinds: `draft` is a plain `- Title`; `missing` is a link to a nonexistent file; `empty` is a file with no content (a new page starts this way) or only a heading.
 
-**`syllabusNewPages`** decides where a page created from a stub is saved. It never moves existing files, and moving entries in the nav never moves files.
+**`bookspaceNewPages`** decides where a page created from a stub is saved. It never moves existing files, and moving entries in the nav never moves files.
 - `parent`: in the folder of the nearest ancestor entry that has a page. If none does, in a folder named after the part whose scope holds the entry (`# Principles` gives `Principles/`). If the entry is before the first part, or after a `---` that no new part follows, it is in no part and goes in the book root.
 - `root`: always in the book root (flat).
 - `ask`: show a folder picker each time.
 
-**`syllabusVersion`** is the version of the file format (currently `1`). A missing value means `1`. The plugin writes it the first time it edits the file. If the number is higher than the plugin supports, the plugin shows the book read-only with a warning and doesn't write. If it is lower, the plugin migrates the file on the next edit. Without the plugin it is just an ignored property.
+**`bookspaceVersion`** is the version of the file format (currently `1`). A missing value means `1`. The plugin writes it the first time it edits the file. If the number is higher than the plugin supports, the plugin shows the book read-only with a warning and doesn't write. If it is lower, the plugin migrates the file on the next edit. Without the plugin it is just an ignored property.
 
 New folders are created as needed. **One title.** A new page has a single title, its file name, and the file starts **empty** (no `# Title` line). The name is the entry's title as typed (`sanitiseFileName`): whitespace collapsed, case kept, and characters that file systems or wikilinks can't take dropped (`\ / : * ? " < > |`, `# ^ [ ]`, control characters), no leading or trailing dots or spaces, at most 100 bytes (cut on a character boundary), `Untitled` if nothing is left. A Windows reserved name (CON, PRN, AUX, NUL, COM1-9, LPT1-9, with or without an extension) gets a trailing `_` (`CON_`). Part folders use the same rule on the part title. If the name is taken (in any letter case) a space and a number is added: `Title 2.md`, `Title 3.md`. The nav title then comes from `pageTitle` (property, else first `# ` heading, else the file name), so it reads the name until the user adds a heading. A bare `[[Title]]` link is therefore exact; a Markdown link uses the title as text and an encoded path (`%20` for spaces). A missing link keeps the file name its link gives, and the file is also created empty.
 
 ## 5a. Plugin settings
 
-Settings, Syllabus (a `PluginSettingTab`, works on phones: plugin is not desktop-only) edits the plugin's `data.json`, shared by every book: `{ "glossary": { "useBuiltins": true, "patterns": [{ "source": "<regex>", "enabled": true }] } }`. Loading is defensive: missing, mistyped or corrupt data falls back to the defaults per field and never throws; other keys of `data.json` are kept when saving. `pluginData.ts` loads and saves; `glossarySettings.ts` is the per-app holder (get/set and change listeners) that the glossary index and views read, because views are built with only a leaf. A change notifies listeners only when the effective pattern set changes.
+Settings, Bookspaces (a `PluginSettingTab`, works on phones: plugin is not desktop-only) edits the plugin's `data.json`, shared by every book: `{ "glossary": { "useBuiltins": true, "patterns": [{ "source": "<regex>", "enabled": true }] } }`. Loading is defensive: missing, mistyped or corrupt data falls back to the defaults per field and never throws; other keys of `data.json` are kept when saving. `pluginData.ts` loads and saves; `glossarySettings.ts` is the per-app holder (get/set and change listeners) that the glossary index and views read, because views are built with only a leaf. A change notifies listeners only when the effective pattern set changes.
 
 **Section "Glossary definition patterns".** "Use built-in patterns" toggle (default on); an ordered list of the user's patterns, each row an enable toggle, a monospace text box, Move up, Move down and Delete (44 px touch targets on mobile); "Add pattern"; a live message under each row (syntax error, missing `term` / `def` group, too long, slow, or valid); a "Try it" box (type a line, see which pattern matched and the extracted term and definition); and a read-only list of the built-in regexes to copy. Typing is saved 600 ms after the last key or when the tab closes; toggles, moves, deletes and adds save at once.
 
@@ -181,7 +185,7 @@ A left-sidebar view showing one book: book switcher and title, a filter box, the
 
 | Behaviour | Rule |
 |---|---|
-| Which book | The one containing the active file; otherwise the last book. The panel has two levels: a **Library** (a searchable list of every book found by its `SYLLABUS.md`, grouped under a header for the parent folder of each book's root, nested parents shown as "A / B"; books with no parent folder come first with no header; groups and books alphabetical, case-insensitive; each book has a hint such as "34 pages"; the last-opened book keeps its place and gets a pin icon; the filter also matches the header) and the **Book** nav, which has a "‹ Library" back control in place of a dropdown. The panel reopens on the last book and level (per device). The Library is shown even with one book, so the control is always there. Commands: "Show library", "Open book…" and "Reveal active file in Syllabus". Right-click or long-press a Library row: "Open book" / "Reveal in Files" (highlights the book folder in the Files explorer via the undocumented `revealInFolder`; a Notice if unavailable). In the Files explorer, a book-root folder and any file inside a book get "Reveal in Syllabus" (shows the book; for a page, scrolls to and highlights its row for one render, without opening the file; the manifest itself and files in no book get no item). Code: `reveal.ts` (pure), `revealActions.ts`, `libraryMenu.ts`. |
+| Which book | The one containing the active file; otherwise the last book. The panel has two levels: a **Bookspaces** list (a searchable list of every book found by its `BOOKSPACE.md`, grouped under a header for the parent folder of each book's root, nested parents shown as "A / B"; books with no parent folder come first with no header; groups and books alphabetical, case-insensitive; each book has a hint such as "34 pages"; the last-opened book keeps its place and gets a pin icon; the filter also matches the header) and the **Book** nav, which has a "‹ Bookspaces" back control in place of a dropdown. The panel reopens on the last book and level (per device). The Bookspaces list is shown even with one book, so the control is always there. Commands: "Show bookspaces", "Open book…" and "Reveal active file in Bookspaces". Right-click or long-press a Bookspaces row: "Open book" / "Reveal in Files" (highlights the book folder in the Files explorer via the undocumented `revealInFolder`; a Notice if unavailable). In the Files explorer, a book-root folder and any file inside a book get "Reveal in Bookspaces" (shows the book; for a page, scrolls to and highlights its row for one render, without opening the file; the manifest itself and files in no book get no item). Code: `reveal.ts` (pure), `revealActions.ts`, `libraryMenu.ts`. |
 | Expansion | Each parent has a toggle. The start state is the per-device collapse mode (see below), fully expanded by default. |
 | You are here | The active page is highlighted and scrolled into view; collapsed ancestors expand. Duplicate entries all highlight. |
 | Click a page / a stub | Open it / offer to create it. |
@@ -189,9 +193,9 @@ A left-sidebar view showing one book: book switcher and title, a filter box, the
 | Filter box | Filters the nav by title, keeping ancestors of matches. Not full-text search. |
 | Scoped search | A command opens Obsidian search with the book's path prefilled. |
 
-**Options button.** A gear in the panel header opens a menu for the current book: collapsible branches, numbered chapters, show Unsorted, show glossary, plus "Open SYLLABUS.md". Each choice is written to that book's frontmatter (and adds `syllabusVersion: 1` if missing), so it follows the book to every device. By default the nav is a static list: no chevrons, parts are plain headings, and everything is always expanded. Turning on `syllabusCollapsible: true` adds chevrons so branches can be collapsed. (The old `syllabusExpand` option is gone; a leftover `syllabusExpand:` line in a `SYLLABUS.md` is ignored silently.)
+**Options button.** A gear in the panel header opens a menu for the current book: collapsible branches, numbered chapters, show Unsorted, show glossary, plus "Open BOOKSPACE.md". Each choice is written to that book's frontmatter (and adds `bookspaceVersion: 1` if missing), so it follows the book to every device. By default the nav is a static list: no chevrons, parts are plain headings, and everything is always expanded. Turning on `bookspaceCollapsible: true` adds chevrons so branches can be collapsed. (The old `bookspaceExpand` option is gone; a leftover `bookspaceExpand:` line in a `BOOKSPACE.md` is ignored silently.)
 
-**Expand all / Collapse all.** In a collapsible book the gear menu and the empty-space context menu also offer "Expand all" and "Collapse all". They only change this device's collapsed state (never `SYLLABUS.md`). The device remembers, per book, the collapse **mode** (fully expanded or fully collapsed, default expanded) plus the individual nodes you flipped by hand since: "Expand all" / "Collapse all" set the mode and clear those flips, and each hand toggle flips one node from the mode. Both survive a reload. Saved state from the older format (`{expand, keys}`) loads as fully expanded with no flips. Collapse all stays collapsed even when the active page is inside a branch; the active page re-opens its ancestors only when you next navigate to a page.
+**Expand all / Collapse all.** In a collapsible book the gear menu and the empty-space context menu also offer "Expand all" and "Collapse all". They only change this device's collapsed state (never `BOOKSPACE.md`). The device remembers, per book, the collapse **mode** (fully expanded or fully collapsed, default expanded) plus the individual nodes you flipped by hand since: "Expand all" / "Collapse all" set the mode and clear those flips, and each hand toggle flips one node from the mode. Both survive a reload. Saved state from the older format (`{expand, keys}`) loads as fully expanded with no flips. Collapse all stays collapsed even when the active page is inside a branch; the active page re-opens its ancestors only when you next navigate to a page.
 
 **Filter box.** It has a clear button. Enter closes the keyboard on a phone, and Escape clears it.
 
@@ -200,22 +204,22 @@ A left-sidebar view showing one book: book switcher and title, a filter box, the
 | Action | How |
 |---|---|
 | Add entry | Child or sibling, with an inline text field; it starts as a stub |
-| Create page from a stub | Creates the note where `syllabusNewPages` says (section 5) and turns the entry into a link; wikilink or Markdown link follows Obsidian's setting |
+| Create page from a stub | Creates the note where `bookspaceNewPages` says (section 5) and turns the entry into a link; wikilink or Markdown link follows Obsidian's setting |
 | Link to an existing page / make a stub | Page picker / turn the entry back into plain text |
 | Move, reorder, indent | Drag on desktop; on touch, a "Move to…" picker plus up/down and indent buttons |
 | Insert part or separator | Row menu |
 | Remove entry | Removes it from the manifest; never deletes the page |
 | Place an Unsorted page | Drag, or "Place under…" |
 
-**Status of editing (M3).** There is no separate edit mode. Right-click (desktop) or long-press (touch) on an entry, part, separator, Unsorted page or empty space opens the menu: move, indent, add, create page, link, make stub, insert, remove, place, and "Add entry/part at end" (also in the gear menu). Writes are atomic and refuse to apply if the file changed since the panel was drawn. On desktop, entries and Unsorted pages can also be dragged: onto the top, middle or bottom of an entry (before, as its last child, after), onto a part heading (as its first entry), or onto empty space (as the last entry). Dropping an entry onto itself or its own children is refused. A `---` row can be dragged too (desktop) onto the top or bottom half of a top-level entry or a part heading, or onto empty space (the end); nested entries are not valid drops. "Move up" / "Move down" in a separator's menu moves it past one top-level row (an entry counts with its subtree), using the same boundary and padding rules as "Insert separator", and never lands on line 0 of a file without frontmatter. A part moves with its own block only (heading to just before its first `---` or the next part: entries and subtrees); separators and the entries after them stay where they are, so "Move up" / "Move down" jump over any such section between parts (drag lands before the target part heading): drag its heading onto another part heading (it lands before that part) or onto empty space (end of book), or use "Move up" / "Move down" in its menu; the blank lines after each block stay in their slot, a no-op or a drop on itself is refused, and the items before the first part are not a part. On touch screens, "Move to…" in the entry menu does the same with a picker (a part means the end of that part, i.e. just before its first `---`; entries after a separator cannot be indented, moved or dropped into the part above, only dropped onto the part itself or after its last entry). "Create page" on a *missing* link creates the file the link names and leaves the link text unchanged: `[[Note]]` gives `Note.md` in the folder section 5 picks, `[[a/Note]]` gives `a/Note.md` from the vault root, `[T](./p.md)` gives that path relative to SYLLABUS.md (folders are created). It refuses non-`.md` targets, paths that leave the book (`..`, absolute, encoded or backslash forms), names with illegal characters or trailing spaces, files that already exist in any letter case, and bare names that already exist in another folder. "Rename part…" (first item of a part's menu, also on touch) opens the text prompt pre-filled with the title (selected) and rewrites only that `# heading` line to `# New title`: whitespace and newlines collapse to single spaces, leading `#` characters and spaces the user typed are dropped ("## Foo" gives "Foo", so a title can never change the heading level, and a title of only `#` is empty), empty and unchanged titles are refused (the usual "isn't possible" Notice), and a title of only `-` is kept (`# ---` is a part, not a separator). Every other line, each line's own ending (CRLF, even mixed) and the frontmatter are byte-for-byte unchanged; trailing whitespace on the heading is dropped; a line inside a fence, comment or frontmatter is not a part and is refused. Two parts may share a title. The write is guarded by the exact heading line (a concurrent edit aborts with the usual Notice) and read-only newer-format books refuse as for every edit. The part's saved per-device collapse flip (key `part:<title>~N`, N = number of parts before it, so it never changes on rename) moves to the new key; entry keys (`/title`) do not embed the part key and need no migration. **No file or folder is renamed or moved:** a part is only a heading (the new-page folder rule reads the Part title when a page is created, never afterwards). Code: `editOps/rename.ts`, `renameKeys.ts`, `renamePartFlow.ts`. The command "Create SYLLABUS.md in this note's folder" starts a new book.
+**Status of editing (M3).** There is no separate edit mode. Right-click (desktop) or long-press (touch) on an entry, part, separator, Unsorted page or empty space opens the menu: move, indent, add, create page, link, make stub, insert, remove, place, and "Add entry/part at end" (also in the gear menu). Writes are atomic and refuse to apply if the file changed since the panel was drawn. On desktop, entries and Unsorted pages can also be dragged: onto the top, middle or bottom of an entry (before, as its last child, after), onto a part heading (as its first entry), or onto empty space (as the last entry). Dropping an entry onto itself or its own children is refused. A `---` row can be dragged too (desktop) onto the top or bottom half of a top-level entry or a part heading, or onto empty space (the end); nested entries are not valid drops. "Move up" / "Move down" in a separator's menu moves it past one top-level row (an entry counts with its subtree), using the same boundary and padding rules as "Insert separator", and never lands on line 0 of a file without frontmatter. A part moves with its own block only (heading to just before its first `---` or the next part: entries and subtrees); separators and the entries after them stay where they are, so "Move up" / "Move down" jump over any such section between parts (drag lands before the target part heading): drag its heading onto another part heading (it lands before that part) or onto empty space (end of book), or use "Move up" / "Move down" in its menu; the blank lines after each block stay in their slot, a no-op or a drop on itself is refused, and the items before the first part are not a part. On touch screens, "Move to…" in the entry menu does the same with a picker (a part means the end of that part, i.e. just before its first `---`; entries after a separator cannot be indented, moved or dropped into the part above, only dropped onto the part itself or after its last entry). "Create page" on a *missing* link creates the file the link names and leaves the link text unchanged: `[[Note]]` gives `Note.md` in the folder section 5 picks, `[[a/Note]]` gives `a/Note.md` from the vault root, `[T](./p.md)` gives that path relative to BOOKSPACE.md (folders are created). It refuses non-`.md` targets, paths that leave the book (`..`, absolute, encoded or backslash forms), names with illegal characters or trailing spaces, files that already exist in any letter case, and bare names that already exist in another folder. "Rename part…" (first item of a part's menu, also on touch) opens the text prompt pre-filled with the title (selected) and rewrites only that `# heading` line to `# New title`: whitespace and newlines collapse to single spaces, leading `#` characters and spaces the user typed are dropped ("## Foo" gives "Foo", so a title can never change the heading level, and a title of only `#` is empty), empty and unchanged titles are refused (the usual "isn't possible" Notice), and a title of only `-` is kept (`# ---` is a part, not a separator). Every other line, each line's own ending (CRLF, even mixed) and the frontmatter are byte-for-byte unchanged; trailing whitespace on the heading is dropped; a line inside a fence, comment or frontmatter is not a part and is refused. Two parts may share a title. The write is guarded by the exact heading line (a concurrent edit aborts with the usual Notice) and read-only newer-format books refuse as for every edit. The part's saved per-device collapse flip (key `part:<title>~N`, N = number of parts before it, so it never changes on rename) moves to the new key; entry keys (`/title`) do not embed the part key and need no migration. **No file or folder is renamed or moved:** a part is only a heading (the new-page folder rule reads the Part title when a page is created, never afterwards). Code: `editOps/rename.ts`, `renameKeys.ts`, `renamePartFlow.ts`. The command "Create BOOKSPACE.md in this note's folder" starts a new book.
 
-**Mobile.** The panel lives in the mobile sidebar drawer, with rows at least 44 px tall. The plugin is not desktop-only and uses no Node or Electron APIs. A 500 ms long-press (cancelled if the finger moves or the list is scrolling) highlights the row, and the menu opens when the finger lifts, so the release can't dismiss it. iOS text selection and callouts are disabled on rows and the empty area so they do not compete. In the Book level, a quick swipe either way anywhere on the panel (header included) goes back to the Library, like the "‹ Library" control: at least 60 px mostly sideways within 600 ms, starting within 300 ms; vertical scrolling, a rested finger, a long-press or two fingers never count. The swipe neither prevents default nor stops propagation, so scrolling is untouched and Obsidian's own drawer gestures still see the touch (checked on an iPhone: it works). Code: `swipeGesture.ts` (pure), `panelGestures.ts`.
+**Mobile.** The panel lives in the mobile sidebar drawer, with rows at least 44 px tall. The plugin is not desktop-only and uses no Node or Electron APIs. A 500 ms long-press (cancelled if the finger moves or the list is scrolling) highlights the row, and the menu opens when the finger lifts, so the release can't dismiss it. iOS text selection and callouts are disabled on rows and the empty area so they do not compete. In the Book level, a quick swipe either way anywhere on the panel (header included) goes back to the Bookspaces list, like the "‹ Bookspaces" control: at least 60 px mostly sideways within 600 ms, starting within 300 ms; vertical scrolling, a rested finger, a long-press or two fingers never count. The swipe neither prevents default nor stops propagation, so scrolling is untouched and Obsidian's own drawer gestures still see the touch (checked on an iPhone: it works). Code: `swipeGesture.ts` (pure), `panelGestures.ts`.
 
 ## 6a. The Glossary
 
-Like the glossary at the back of a printed book: every boldfaced term of the book, listed alphabetically with its sentence. It is **generated** and **read-only**: a custom view (`syllabus-glossary`), not a file, so nothing is created in the vault, it is always current, and there is nothing to clean up on uninstall.
+Like the glossary at the back of a printed book: every boldfaced term of the book, listed alphabetically with its sentence. It is **generated** and **read-only**: a custom view (`bookspaces-glossary`), not a file, so nothing is created in the vault, it is always current, and there is nothing to clean up on uninstall.
 
-**Panel row.** A plain row labelled "Glossary" above the Unsorted group: no chevron, no count, no saved state. A divider (the same `syllabus-sep` Unsorted uses) is drawn above it unless the book's last row is already a `---`; it is visual only and never written to `SYLLABUS.md`. Unsorted keeps its own divider below. The row shows only when `syllabusGlossary` is on and the book has at least one term. While the panel filter is active it shows only when the filter text matches "glossary". It is highlighted while its page is the active view. Clicking opens the page (a phone also closes the drawer, as for entries).
+**Panel row.** A plain row labelled "Glossary" above the Unsorted group: no chevron, no count, no saved state. A divider (the same `bookspaces-sep` Unsorted uses) is drawn above it unless the book's last row is already a `---`; it is visual only and never written to `BOOKSPACE.md`. Unsorted keeps its own divider below. The row shows only when `bookspaceGlossary` is on and the book has at least one term. While the panel filter is active it shows only when the filter text matches "glossary". It is highlighted while its page is the active view. Clicking opens the page (a phone also closes the drawer, as for entries).
 
 **The page.** One Glossary view per book, reusing a single leaf: opening another book's glossary switches it. The view state holds the book root, so it restores after a restart; a book that no longer exists shows "This book is no longer available." Layout: a filter box, a rule, `# Glossary` (no repeated book title), letter headings (A, B, ... and `#` for digits and symbols), the entries, a closing rule. Each entry is **term** — the containing sentence (the term bold). The source page's title is not printed; it is the entry's tooltip. Duplicates are all shown, one entry per (page, bold occurrence); the same term repeated in one sentence is one entry. Entries sort case-insensitively in natural order (leading punctuation and accents ignored), ties by the page's place in the book, then position. The filter matches term, sentence or page title. "Scanning glossary…" shows until the first scan ends. Command: "Open glossary" (the book of the active page, else the last book).
 
@@ -223,7 +227,7 @@ Like the glossary at the back of a printed book: every boldfaced term of the boo
 
 **Sentence.** Sentences end at `.` `!` `?` `…` (and CJK `。！？`) followed by space; not after `e.g.`, `i.e.`, `vs.`, other listed abbreviations, initials, or inside decimals. `etc.` ends a sentence only before a capital. Blank lines, headings, list items, blockquote changes and callout titles end a block; a single line break is a space. The displayed sentence is Markdown-cleaned (links and wikilinks as text, emphasis and code markers removed) and cut to about 200 characters around the term with an ellipsis.
 
-**Pages.** `bookPages` (so `syllabusExclude` applies) plus pages the book lists, never `SYLLABUS.md` or `SUMMARY.md`. Only a book on show is scanned, lazily, with `vault.cachedRead`, a few files per chunk with a yield between chunks. Terms are cached per file keyed by modification time and size and only changed files are rescanned; create, modify, rename and delete update it incrementally. The panel redraws only if a rescan changed some page's terms. One cache serves the panel row and the page.
+**Pages.** `bookPages` (so `bookspaceExclude` applies) plus pages the book lists, never `BOOKSPACE.md` or `SUMMARY.md`. Only a book on show is scanned, lazily, with `vault.cachedRead`, a few files per chunk with a yield between chunks. Terms are cached per file keyed by modification time and size and only changed files are rescanned; create, modify, rename and delete update it incrementally. The panel redraws only if a rescan changed some page's terms. One cache serves the panel row and the page.
 
 **Click an entry.** The page opens in the most recent Markdown tab (a new tab if none; on a phone in the current leaf, so the Glossary stays open on a wide screen) with `eState: { line, match: { content, matches: [[from, to]] } }`, the state Obsidian's search uses. Afterwards, in an editing view the term is selected (`editor.setSelection`) and scrolled to the centre (`scrollIntoView`), focusing the editor except on a phone; in a reading view `setEphemeralState` is called with the same match. The term is located again in the current text first (the editor buffer if open): the scanned offsets if they still hold the term, else the same term nearest the old line; if it is gone the page just opens at the line. Every call is guarded, so a failure leaves the page open. **Risk:** none of this can be run without Obsidian, and the `match` / `setEphemeralState` shape and `getLeavesOfType("markdown")` leaf choice are undocumented behaviour. Code: `glossaryBlocks.ts`, `glossaryInline.ts`, `glossaryExtract.ts` (pure extractor), `glossary.ts` (pure sort, group, filter), `glossaryIndex.ts` (cache and scanning), `glossaryModel.ts`, `glossaryPanel.ts` (row), `glossaryView.ts`, `glossaryOpen.ts`, `glossaryJump.ts`.
 
@@ -238,20 +242,20 @@ For each bold run that survives the noise filter, the extractor takes the raw so
 Rule: **the plugin is only a view and an editor. Everything that matters is in plain files.**
 
 - **Pages.** The plugin never edits an existing page and never adds plugin-specific syntax or metadata to one. It only creates new pages when I click a stub.
-- **`SYLLABUS.md`** uses only standard Markdown and standard Obsidian properties (frontmatter). Without the plugin it still opens as a readable outline, wikilinks and links are clickable, and stubs show as plain text that is visibly not a link.
+- **`BOOKSPACE.md`** uses only standard Markdown and standard Obsidian properties (frontmatter). Without the plugin it still opens as a readable outline, wikilinks and links are clickable, and stubs show as plain text that is visibly not a link.
 - **Config** is in the frontmatter, so it travels with the book and is ignored without the plugin.
 - **Plugin-only state** (Unsorted, collapsed branches, filter text) is disposable. Unsorted pages are still ordinary files.
-- **Migrating my existing books** is a one-off job outside the plugin, since the formats are close: rename `SUMMARY.md` to `SYLLABUS.md`, turn `[Title]()` into `- Title`, drop the `# Summary` line, and add `syllabusVersion: 1` and a `syllabusTitle` to the frontmatter. A small script can do this for all 20 books. Duplicates and orphan pages are only reported.
-- **In-plugin start ("Make this a Syllabus book").** Right-click (or long-press on mobile) a folder, or run "Create SYLLABUS.md in this note's folder". It refuses if the folder already has a `SYLLABUS.md`, then asks how to start: *From the folder structure*, *From SUMMARY.md* (only when the folder has one) or *Start empty*. It only creates `SYLLABUS.md`; existing notes and `SUMMARY.md` are never changed. The folder seed lists root notes first as `- [[name]]`, each subfolder as a `# Part` of its notes, all in natural (numeric-aware) order. Deeper folders nest: a folder with an index note (`<folder>.md`, `index.md` or `README.md`) becomes that note's entry with the folder's notes as children; otherwise it becomes a plain `- Folder` group entry. Hidden files and folders, `SUMMARY.md`, and sub-books (folders with their own `SYLLABUS.md`) are skipped; a duplicate file name uses `[[path/name|name]]`, and names a wikilink cannot hold use a `[Name](./encoded%20path.md)` link. The SUMMARY.md conversion follows the one-off script and reports missing files, duplicates, orphans and stray lines in a Notice without blocking. Code: `seedFromFolder.ts`, `convertSummary.ts` (pure), `makeBook.ts` and `makeBookModal.ts` (Obsidian).
-- **mdBook.** The plugin doesn't read or write `SUMMARY.md`, so building with mdBook is not supported by it. Keeping an old `SUMMARY.md` next to `SYLLABUS.md` is fine, but it won't be kept up to date.
+- **Migrating my existing books** is a one-off job outside the plugin, since the formats are close: rename `SUMMARY.md` to `BOOKSPACE.md`, turn `[Title]()` into `- Title`, drop the `# Summary` line, and add `bookspaceVersion: 1` and a `bookspaceTitle` to the frontmatter. A small script can do this for all 20 books. Duplicates and orphan pages are only reported.
+- **In-plugin start ("Make this a Bookspace").** Right-click (or long-press on mobile) a folder, or run "Create BOOKSPACE.md in this note's folder". It refuses if the folder already has a `BOOKSPACE.md`, then asks how to start: *From the folder structure*, *From SUMMARY.md* (only when the folder has one) or *Start empty*. It only creates `BOOKSPACE.md`; existing notes and `SUMMARY.md` are never changed. The folder seed lists root notes first as `- [[name]]`, each subfolder as a `# Part` of its notes, all in natural (numeric-aware) order. Deeper folders nest: a folder with an index note (`<folder>.md`, `index.md` or `README.md`) becomes that note's entry with the folder's notes as children; otherwise it becomes a plain `- Folder` group entry. Hidden files and folders, `SUMMARY.md`, and sub-books (folders with their own `BOOKSPACE.md`) are skipped; a duplicate file name uses `[[path/name|name]]`, and names a wikilink cannot hold use a `[Name](./encoded%20path.md)` link. The SUMMARY.md conversion follows the one-off script and reports missing files, duplicates, orphans and stray lines in a Notice without blocking. Code: `seedFromFolder.ts`, `convertSummary.ts` (pure), `makeBook.ts` and `makeBookModal.ts` (Obsidian).
+- **mdBook.** The plugin doesn't read or write `SUMMARY.md`, so building with mdBook is not supported by it. Keeping an old `SUMMARY.md` next to `BOOKSPACE.md` is fine, but it won't be kept up to date.
 
 **Lost when the plugin is removed:** the panel, greying for missing or empty pages, the Unsorted group, and the editing menus. Nothing else.
 
 ## 8. Architecture
 
-- **Parser** (pure TypeScript, unit-tested): `parseSyllabus`.
+- **Parser** (pure TypeScript, unit-tested): `parseBookspace`.
 - **Model:** `Book { root, options, nodes[] }`; `Node` is `Part | Separator | Entry { title, target | null, children[], line }`.
-- **Index:** finds books by scanning for `SYLLABUS.md`; maps files to entries; finds unreferenced pages (Unsorted); rebuilt on file and manifest changes.
+- **Index:** finds books by scanning for `BOOKSPACE.md`; maps files to entries; finds unreferenced pages (Unsorted); rebuilt on file and manifest changes.
 - **View:** an Obsidian `ItemView` for the tree and the editing menus.
 - **Edits:** tree operations that produce minimal line patches.
 - **Target:** parse and render 200 entries in under 100 ms on a mid-range phone.
@@ -265,13 +269,13 @@ Rule: **the plugin is only a view and an editor. Everything that matters is in p
 ## 10. Open questions and risks
 
 1. **Does a plugin sidebar view work well in Obsidian mobile's drawer?** The largest risk. Prototype first.
-2. **Does renaming a page update links in `SYLLABUS.md`** (wikilinks and Markdown links) with default settings? The "no bookkeeping" goal depends on it.
+2. **Does renaming a page update links in `BOOKSPACE.md`** (wikilinks and Markdown links) with default settings? The "no bookkeeping" goal depends on it.
 3. **Is a "Move to…" picker enough on a phone,** or do I need touch drag and drop?
 4. **Should a plain `- Title` auto-link** when a note with that name appears? Proposal: no, v1 is explicit.
 5. **Should Unsorted be virtual** (proposal) or written into the file?
 6. **Duplicate entries:** is highlighting all of them enough?
 7. **Git:** if the vault is also a repo, `.obsidian` should be ignored.
-8. **Name:** "Syllabus" had no clash in the community list. Re-check at submission.
+8. **Name:** "Bookspaces" had no clash in the community list. Re-check at submission.
 
 ## 11. Milestones
 
@@ -285,11 +289,11 @@ Rule: **the plugin is only a view and an editor. Everything that matters is in p
 
 ## 12. Acceptance test (M0 to M3)
 
-1. Convert cybersecurity-book with the one-off script: the new `SYLLABUS.md` has 51 plain-text stubs among 99 entries, plus its parts and separators.
+1. Convert cybersecurity-book with the one-off script: the new `BOOKSPACE.md` has 51 plain-text stubs among 99 entries, plus its parts and separators.
 2. Open `books-src` as a vault on desktop and phone. The panel shows the book fully expanded, matching the original, with the active page highlighted.
 3. Create a note in the book folder. It appears under Unsorted with no file edit.
-4. On my phone, move it under a part. `SYLLABUS.md` changes by one line only.
+4. On my phone, move it under a part. `BOOKSPACE.md` changes by one line only.
 5. Click a stub and create its page. The entry is no longer greyed.
 6. Rename a page. Its entry still points to it.
 7. Works in airplane mode.
-8. **Uninstall test:** disable the plugin. All pages still open, `SYLLABUS.md` is a readable outline, and no page file has changed.
+8. **Uninstall test:** disable the plugin. All pages still open, `BOOKSPACE.md` is a readable outline, and no page file has changed.

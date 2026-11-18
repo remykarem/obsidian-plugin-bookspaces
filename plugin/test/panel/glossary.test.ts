@@ -27,8 +27,8 @@ describe("Glossary row in the panel", () => {
     const app = await glossVault();
     const p = await mount(app, { root: "Guide" });
     const kids = [...bodyEl(p).children].map((c) => c.className);
-    expect(kids.indexOf("syllabus-glossary")).toBeGreaterThan(kids.indexOf("syllabus-list"));
-    expect(kids.indexOf("syllabus-glossary")).toBeLessThan(kids.indexOf("syllabus-unsorted"));
+    expect(kids.indexOf("bookspaces-glossary")).toBeGreaterThan(kids.indexOf("bookspaces-list"));
+    expect(kids.indexOf("bookspaces-glossary")).toBeLessThan(kids.indexOf("bookspaces-unsorted"));
     const r = row(p, "Glossary");
     expect(r.textContent).toBe("Glossary");
     expect(r.querySelector("[data-icon]")).toBeNull();
@@ -37,33 +37,33 @@ describe("Glossary row in the panel", () => {
 
   it("draws a divider above it when the book does not end with a separator", async () => {
     const p = await mount(await glossVault(), { root: "Guide" });
-    expect(q(p.el, ".syllabus-glossary > .syllabus-sep")).not.toBeNull();
+    expect(q(p.el, ".bookspaces-glossary > .bookspaces-sep")).not.toBeNull();
   });
 
   it("does not add a second divider when the book already ends with ---, and writes nothing", async () => {
     const app = await glossVault();
-    const man = file(app, "Guide/SYLLABUS.md");
+    const man = file(app, "Guide/BOOKSPACE.md");
     await app.vault.process(man, (t) => t.trimEnd() + "\n\n---\n");
     const before = app.vault.content(man.path);
     const p = await mount(app, { root: "Guide" });
-    expect(q(p.el, ".syllabus-list > .syllabus-sep:last-child")).not.toBeNull();
-    expect(q(p.el, ".syllabus-glossary > .syllabus-sep")).toBeNull();
-    expect(q(p.el, ".syllabus-glossary")).not.toBeNull();
+    expect(q(p.el, ".bookspaces-list > .bookspaces-sep:last-child")).not.toBeNull();
+    expect(q(p.el, ".bookspaces-glossary > .bookspaces-sep")).toBeNull();
+    expect(q(p.el, ".bookspaces-glossary")).not.toBeNull();
     expect(app.vault.content(man.path)).toBe(before);
   });
 
   it("keeps Unsorted's own divider after it", async () => {
     const p = await mount(await glossVault(), { root: "Guide" });
-    expect(q(p.el, ".syllabus-unsorted > .syllabus-sep")).not.toBeNull();
+    expect(q(p.el, ".bookspaces-unsorted > .bookspaces-sep")).not.toBeNull();
   });
 
   it("is hidden when the option is off, and when the book has no term", async () => {
-    expect(q((await mount(await glossVault("syllabusGlossary: false"), { root: "Guide" })).el, ".syllabus-glossary")).toBeNull();
+    expect(q((await mount(await glossVault("bookspaceGlossary: false"), { root: "Guide" })).el, ".bookspaces-glossary")).toBeNull();
     resetWorld();
-    expect(q((await mount(makeVault(), { root: "Guide" })).el, ".syllabus-glossary")).toBeNull();
+    expect(q((await mount(makeVault(), { root: "Guide" })).el, ".bookspaces-glossary")).toBeNull();
   });
 
-  it("never lists SYLLABUS.md or SUMMARY.md terms", async () => {
+  it("never lists BOOKSPACE.md or SUMMARY.md terms", async () => {
     const app = await glossVault();
     await app.vault.create("Guide/SUMMARY.md", "A **summaryterm** here.");
     const p = await mount(app, { root: "Guide" });
@@ -76,7 +76,7 @@ describe("Glossary row in the panel", () => {
     const p = await mount(app, { root: "Guide" });
     click(row(p, "Glossary"));
     await settle();
-    expect(app.workspace.viewStates).toEqual([{ type: "syllabus-glossary", state: { root: "Guide" }, active: true }]);
+    expect(app.workspace.viewStates).toEqual([{ type: "bookspaces-glossary", state: { root: "Guide" }, active: true }]);
     expect(app.workspace.revealed).toHaveLength(1);
     expect(app.workspace.leftSplit.collapsed).toBe(0);
   });
@@ -93,11 +93,11 @@ describe("Glossary row in the panel", () => {
   it("while filtering it shows only if the text matches 'glossary'", async () => {
     const p = await mount(await glossVault(), { root: "Guide" });
     typeInto(filterInput(p), "gloss");
-    expect(q(p.el, ".syllabus-glossary")).not.toBeNull();
+    expect(q(p.el, ".bookspaces-glossary")).not.toBeNull();
     typeInto(filterInput(p), "welcome");
-    expect(q(p.el, ".syllabus-glossary")).toBeNull();
+    expect(q(p.el, ".bookspaces-glossary")).toBeNull();
     typeInto(filterInput(p), "");
-    expect(q(p.el, ".syllabus-glossary")).not.toBeNull();
+    expect(q(p.el, ".bookspaces-glossary")).not.toBeNull();
   });
 
   it("is highlighted while its page is the active view, for that book", async () => {
@@ -115,19 +115,19 @@ describe("Glossary row in the panel", () => {
   it("appears after a page gains its first bold term (live)", async () => {
     const app = makeVault();
     const p = await mount(app, { root: "Guide" });
-    expect(q(p.el, ".syllabus-glossary")).toBeNull();
+    expect(q(p.el, ".bookspaces-glossary")).toBeNull();
     await app.vault.modify(file(app, "Guide/Intro.md"), INTRO);
     await settle(600);
-    expect(q(p.el, ".syllabus-glossary")).not.toBeNull();
+    expect(q(p.el, ".bookspaces-glossary")).not.toBeNull();
   });
 
   it("does not redraw the panel when a page edit leaves its terms unchanged", async () => {
     const app = await glossVault();
     const p = await mount(app, { root: "Guide" });
-    const list = q(p.el, ".syllabus-list");
+    const list = q(p.el, ".bookspaces-list");
     await app.vault.modify(file(app, "Guide/Intro.md"), "\n\n" + INTRO);
     await settle(600);
-    expect(q(p.el, ".syllabus-list")).toBe(list);
+    expect(q(p.el, ".bookspaces-list")).toBe(list);
   });
 });
 
@@ -142,8 +142,8 @@ async function openView(app: FakeApp, root: string | null) {
   return {
     v, el,
     text: () => el.textContent ?? "",
-    entries: () => [...el.querySelectorAll<HTMLElement>(".syllabus-glossary-entry")],
-    letters: () => [...el.querySelectorAll(".syllabus-glossary-letter")].map((x) => x.textContent),
+    entries: () => [...el.querySelectorAll<HTMLElement>(".bookspaces-glossary-entry")],
+    letters: () => [...el.querySelectorAll(".bookspaces-glossary-letter")].map((x) => x.textContent),
   };
 }
 
@@ -152,44 +152,44 @@ describe("Glossary page", () => {
     const g = await openView(await glossVault(), "Guide");
     expect(g.el.querySelectorAll("hr")).toHaveLength(2);
     expect(g.el.querySelector("h1")!.textContent).toBe("Glossary");
-    expect(g.el.querySelector(".syllabus-glossary-sub")).toBeNull(); // no repeated book title
+    expect(g.el.querySelector(".bookspaces-glossary-sub")).toBeNull(); // no repeated book title
     expect(g.letters()).toEqual(["A", "K", "S"]);
     const e = g.entries().find((x) => x.textContent!.startsWith("side channel attack"))!;
-    expect(e.querySelector(".syllabus-glossary-term")!.textContent).toBe("side channel attack");
+    expect(e.querySelector(".bookspaces-glossary-term")!.textContent).toBe("side channel attack");
     expect(e.textContent).toBe("side channel attack — A side channel attack is bad.");
-    expect(e.querySelector(".syllabus-glossary-sentence strong")!.textContent).toBe("side channel attack");
+    expect(e.querySelector(".bookspaces-glossary-sentence strong")!.textContent).toBe("side channel attack");
     expect(e.getAttribute("title")).toBe("Welcome"); // source page: tooltip only
-    expect(e.querySelector(".syllabus-glossary-page-title")).toBeNull();
+    expect(e.querySelector(".bookspaces-glossary-page-title")).toBeNull();
   });
 
   it("lists a term that is alone on its line with a muted placeholder instead of a sentence", async () => {
     const app = await glossVault();
     await app.vault.modify(file(app, "Guide/Extra.md"), "# Extra page\n\n**Lone term**\n\nAn **Apple** a day.\n");
     const g = await openView(app, "Guide");
-    const e = g.entries().find((x) => x.querySelector(".syllabus-glossary-term")!.textContent === "Lone term")!;
+    const e = g.entries().find((x) => x.querySelector(".bookspaces-glossary-term")!.textContent === "Lone term")!;
     expect(e.textContent).toBe("Lone term — (see page)");
-    expect(e.querySelector(".syllabus-glossary-lone")!.textContent).toBe("(see page)");
-    expect(e.querySelector(".syllabus-glossary-sentence")).toBeNull();
-    const apple = g.entries().find((x) => x.querySelector(".syllabus-glossary-term")!.textContent === "Apple")!;
-    expect(apple.querySelector(".syllabus-glossary-lone")).toBeNull();
+    expect(e.querySelector(".bookspaces-glossary-lone")!.textContent).toBe("(see page)");
+    expect(e.querySelector(".bookspaces-glossary-sentence")).toBeNull();
+    const apple = g.entries().find((x) => x.querySelector(".bookspaces-glossary-term")!.textContent === "Apple")!;
+    expect(apple.querySelector(".bookspaces-glossary-lone")).toBeNull();
   });
 
   it("shows duplicate terms from different pages as separate entries, in page order", async () => {
     const g = await openView(await glossVault(), "Guide");
-    const keys = g.entries().filter((x) => x.querySelector(".syllabus-glossary-term")!.textContent === "key");
+    const keys = g.entries().filter((x) => x.querySelector(".bookspaces-glossary-term")!.textContent === "key");
     expect(keys.map((k) => k.getAttribute("title"))).toEqual(["Welcome", "Basics Live"]);
   });
 
   it("filter narrows the entries without rebuilding the input", async () => {
     const g = await openView(await glossVault(), "Guide");
-    const input = g.el.querySelector<HTMLInputElement>(".syllabus-glossary-filter")!;
+    const input = g.el.querySelector<HTMLInputElement>(".bookspaces-glossary-filter")!;
     typeInto(input, "apple");
     expect(g.entries()).toHaveLength(1);
     typeInto(input, "zzz");
     expect(g.text()).toContain("No matches.");
     typeInto(input, "");
     expect(g.entries()).toHaveLength(4);
-    expect(g.el.querySelector(".syllabus-glossary-filter")).toBe(input);
+    expect(g.el.querySelector(".bookspaces-glossary-filter")).toBe(input);
   });
 
   it("scans lazily: a hint first, then the entries", async () => {
@@ -201,7 +201,7 @@ describe("Glossary page", () => {
     expect(v.contentEl.textContent).toContain("Scanning glossary…");
     await settle(600);
     expect(v.contentEl.textContent).not.toContain("Scanning");
-    expect(v.contentEl.querySelectorAll(".syllabus-glossary-entry")).toHaveLength(4);
+    expect(v.contentEl.querySelectorAll(".bookspaces-glossary-entry")).toHaveLength(4);
   });
 
   it("updates live on modify, rename and delete of a page", async () => {
@@ -233,7 +233,7 @@ describe("Glossary page", () => {
   });
 
   it("says when the option is off or there are no terms", async () => {
-    expect((await openView(await glossVault("syllabusGlossary: false"), "Guide")).text()).toContain("turned off");
+    expect((await openView(await glossVault("bookspaceGlossary: false"), "Guide")).text()).toContain("turned off");
     resetWorld();
     expect((await openView(makeVault(), "Guide")).text()).toContain("No boldfaced terms");
   });
@@ -244,7 +244,7 @@ describe("Glossary page", () => {
     const intro = file(app, "Guide/Intro.md");
     const mv = new MarkdownView(intro, "source", INTRO);
     app.workspace.activeView = mv;
-    const e = g.entries().find((x) => x.querySelector(".syllabus-glossary-term")!.textContent === "key" && x.getAttribute("title") === "Welcome")!;
+    const e = g.entries().find((x) => x.querySelector(".bookspaces-glossary-term")!.textContent === "key" && x.getAttribute("title") === "Welcome")!;
     click(e);
     await settle();
     expect(app.workspace.opened).toEqual([intro]);

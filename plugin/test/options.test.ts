@@ -22,32 +22,32 @@ describe("OPTION_SCHEMA", () => {
   });
   it("accepts valid values of every kind", () => {
     const { o, w } = run({
-      syllabusVersion: 3, syllabusTitle: 5, syllabusNumbered: true, syllabusCollapsible: true,
-      syllabusStubs: ["empty"], syllabusUnsorted: "hide", syllabusGlossary: false,
-      syllabusExclude: ["a"], syllabusNewPages: "ask",
+      bookspaceVersion: 3, bookspaceTitle: 5, bookspaceNumbered: true, bookspaceCollapsible: true,
+      bookspaceStubs: ["empty"], bookspaceUnsorted: "hide", bookspaceGlossary: false,
+      bookspaceExclude: ["a"], bookspaceNewPages: "ask",
     });
     expect(w).toEqual([]);
     expect(o).toEqual({ version: 3, title: "5", numbered: true, collapsible: true,
       stubs: ["empty"], unsorted: "hide", glossary: false, exclude: ["a"], newPages: "ask" });
   });
   it("rejects bad values with the exact warning", () => {
-    const bad = { syllabusVersion: 0, syllabusTitle: "", syllabusNumbered: "x", syllabusCollapsible: 1,
-      syllabusStubs: ["x"], syllabusUnsorted: "no", syllabusGlossary: "yes", syllabusExclude: [1],
-      syllabusNewPages: "nope" };
+    const bad = { bookspaceVersion: 0, bookspaceTitle: "", bookspaceNumbered: "x", bookspaceCollapsible: 1,
+      bookspaceStubs: ["x"], bookspaceUnsorted: "no", bookspaceGlossary: "yes", bookspaceExclude: [1],
+      bookspaceNewPages: "nope" };
     const { o, w } = run(bad);
     expect(o).toEqual(DEFAULT_OPTIONS);
     expect(w).toHaveLength(9);
-    expect(w).toContain("syllabusGlossary: expected true or false; using the default");
-    expect(w[0]).toBe("syllabusVersion: expected a positive integer; using the default");
+    expect(w).toContain("bookspaceGlossary: expected true or false; using the default");
+    expect(w[0]).toBe("bookspaceVersion: expected a positive integer; using the default");
   });
-  it("syllabusGlossary defaults to true and parses booleans", () => {
+  it("bookspaceGlossary defaults to true and parses booleans", () => {
     expect(run({}).o.glossary).toBe(true);
-    expect(run({ syllabusGlossary: false }).o.glossary).toBe(false);
-    expect(run({ syllabusGlossary: "false" }).w).toHaveLength(1);
+    expect(run({ bookspaceGlossary: false }).o.glossary).toBe(false);
+    expect(run({ bookspaceGlossary: "false" }).w).toHaveLength(1);
   });
-  it("ignores a retired syllabusExpand key without a warning", () => {
+  it("ignores a retired bookspaceExpand key without a warning", () => {
     for (const v of ["all", 2, 0, "junk"]) {
-      const { o, w } = run({ syllabusExpand: v });
+      const { o, w } = run({ bookspaceExpand: v });
       expect(w).toEqual([]);
       expect(o).toEqual(DEFAULT_OPTIONS);
       expect("expand" in o).toBe(false);

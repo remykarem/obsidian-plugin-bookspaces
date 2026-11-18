@@ -1,4 +1,6 @@
-# Syllabus
+# Bookspaces
+
+_History note: the working name of the plugin was "Syllabus" (manifest `SYLLABUS.md`, `syllabus*` keys); it is now Bookspaces / `BOOKSPACE.md`._
 
 Goal: a notes app that feels like my mdBooks (side nav, search, one "book" per topic such as Statistics or Number Theory) but is easy to edit, including on my phone. My current mdBooks are git-ted and published as GitHub Pages (https://remykarem.github.io/books/). They are lovely to read and awkward to edit.
 
@@ -94,7 +96,7 @@ None of these reads a `SUMMARY.md` or draws separators, part titles, or greyed-o
 
 ### Open questions and next steps
 
-- Build the Syllabus plugin (see [SPEC.md](./SPEC.md)): an Obsidian plugin that renders each book's `SYLLABUS.md` as a sidebar panel (parts, separators, order, stubs greyed out), keeps it in sync with the pages, and lets me arrange it through a UI. It must not be desktop-only, so it works on mobile. Confirm early that a plugin sidebar view works on mobile.
+- Build the Bookspaces plugin (see [SPEC.md](./SPEC.md)): an Obsidian plugin that renders each book's `BOOKSPACE.md` as a sidebar panel (parts, separators, order, stubs greyed out), keeps it in sync with the pages, and lets me arrange it through a UI. It must not be desktop-only, so it works on mobile. Confirm early that a plugin sidebar view works on mobile.
 - Test Notebook Navigator and Folder Spaces on one existing book.
 - Try Joplin's nesting and the completed to-do idea for stubs on one existing book.
 - BookStack's "Not SaaS" tick is a judgment call (it is self-host only).

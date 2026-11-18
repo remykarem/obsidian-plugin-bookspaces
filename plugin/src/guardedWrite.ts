@@ -1,15 +1,15 @@
-// Stale-line guard and atomic write for SYLLABUS.md edits.
+// Stale-line guard and atomic write for BOOKSPACE.md edits.
 
 import { Notice, type App, type TFile } from "obsidian";
 import type { EditResult } from "./edits";
-import { parseSyllabus, walkEntries } from "./parser";
+import { parseBookspace, walkEntries } from "./parser";
 
 /** What we expect to find at a line. `raw` (the exact line text) catches shifted duplicates. */
 export type Expect = { type: "entry" | "part" | "separator"; title?: string; raw?: string };
 
 /** What is at this line of the text right now? Used to detect a stale line number. */
 export function describeAt(text: string, line: number): Expect | null {
-  const book = parseSyllabus(text);
+  const book = parseBookspace(text);
   const raw = text.split(/\r?\n/)[line];
   for (const n of book.nodes) {
     if (n.line === line) {
@@ -32,7 +32,7 @@ export function matchesExpect(now: Expect | null, expect: Expect): boolean {
 }
 
 /**
- * Atomic read-modify-write of a SYLLABUS.md. The panel works from line numbers it read earlier;
+ * Atomic read-modify-write of a BOOKSPACE.md. The panel works from line numbers it read earlier;
  * if the file changed since (sync, a hand edit), `expect` no longer matches and nothing is written.
  */
 export async function applyEdit(

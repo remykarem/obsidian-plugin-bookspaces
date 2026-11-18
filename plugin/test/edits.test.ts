@@ -14,13 +14,13 @@ import {
   removeEntry,
   type EditResult,
 } from "../src/edits";
-import { parseSyllabus, walkEntries, type Entry, type Node } from "../src/parser";
+import { parseBookspace, walkEntries, type Entry, type Node } from "../src/parser";
 
 const fixture = (n: string) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8");
 
 const DOC = [
   "---",
-  "syllabusVersion: 1",
+  "bookspaceVersion: 1",
   "---",
   "",
   "- [[Preface]]",
@@ -57,7 +57,7 @@ const flat = (nodes: Node[]) => {
   return o;
 };
 const key = (e: Entry) => `${e.title}|${JSON.stringify(e.target)}`;
-const seq = (t: string) => flat(parseSyllabus(t).nodes).map(key);
+const seq = (t: string) => flat(parseBookspace(t).nodes).map(key);
 /** Tree without line numbers. */
 const shape = (nodes: Node[]): unknown =>
   nodes.map((n) =>
@@ -67,9 +67,9 @@ const shape = (nodes: Node[]): unknown =>
         ? { part: n.title }
         : { sep: true },
   );
-const treeOf = (t: string) => shape(parseSyllabus(t).nodes);
+const treeOf = (t: string) => shape(parseBookspace(t).nodes);
 const structure = (t: string) =>
-  parseSyllabus(t).nodes.filter((n) => n.type !== "entry").map((n) => (n.type === "part" ? "#" + n.title : "---"));
+  parseBookspace(t).nodes.filter((n) => n.type !== "entry").map((n) => (n.type === "part" ? "#" + n.title : "---"));
 
 /** Minimal diff: strip common prefix/suffix lines, return what is left on each side. */
 function diff(a: string, b: string) {
@@ -93,7 +93,7 @@ describe("moveUp / moveDown", () => {
     const r = ok(moveUp(DOC, lineOf(DOC, "A2")));
     expect(split(r.text)[r.line]).toBe("- A2");
     expect(treeOf(r.text)).not.toEqual(treeOf(DOC));
-    const a = parseSyllabus(r.text).nodes.filter((n) => n.type === "entry") as Entry[];
+    const a = parseBookspace(r.text).nodes.filter((n) => n.type === "entry") as Entry[];
     expect(a.map((e) => e.title)).toEqual(["Preface", "A2", "A1", "Three", "B1", "B2"]);
     expect(a[2].children.map((c) => c.title)).toEqual(["A1a", "A1b"]);
     // minimal diff: only the swapped blocks (A1 subtree = 4 lines, A2 = 1)
@@ -125,7 +125,7 @@ describe("moveUp / moveDown", () => {
 describe("indent / outdent", () => {
   it("indent makes the entry the last child of the previous sibling, re-indenting the subtree", () => {
     const r = ok(indent(DOC, lineOf(DOC, "A2")));
-    const a1 = (parseSyllabus(r.text).nodes.find((n) => n.type === "entry" && n.title === "A1") as Entry);
+    const a1 = (parseBookspace(r.text).nodes.find((n) => n.type === "entry" && n.title === "A1") as Entry);
     expect(a1.children.map((c) => c.title)).toEqual(["A1a", "A1b", "A2"]);
     expect(split(r.text)[r.line]).toBe("  - A2");
     const d = diff(DOC, r.text);
@@ -247,7 +247,7 @@ describe("makeStub / linkEntry", () => {
     expect(ok(linkEntry(t, 1, "[[Note]]")).text).toBe("- A\n  * [[Note]]\n");
     const r = ok(linkEntry(DOC, lineOf(DOC, "A1b"), "[Title](./p.md)"));
     expect(diff(DOC, r.text)).toMatchObject({ old: ["  - A1b"], now: ["  - [Title](./p.md)"] });
-    const e = flat(parseSyllabus(r.text).nodes).find((x) => x.title === "Title")!;
+    const e = flat(parseBookspace(r.text).nodes).find((x) => x.title === "Title")!;
     expect(e.children.map((c) => c.title)).toEqual(["A1b1"]);
     expect(linkEntry(DOC, 0, "[[x]]")).toBeNull(); // frontmatter is not content
   });
@@ -383,9 +383,9 @@ describe("first / last entries and odd shapes", () => {
 
 // ----------------------------------------------------------- property style
 
-describe.each(["cybersecurity.SYLLABUS.md", "number-theory.SYLLABUS.md"])("properties: %s", (name) => {
+describe.each(["cybersecurity.BOOKSPACE.md", "number-theory.BOOKSPACE.md"])("properties: %s", (name) => {
   const text = fixture(name);
-  const entries = flat(parseSyllabus(text).nodes);
+  const entries = flat(parseBookspace(text).nodes);
   const base = seq(text);
   const nonItem = (t: string) =>
     split(t)
@@ -408,7 +408,7 @@ describe.each(["cybersecurity.SYLLABUS.md", "number-theory.SYLLABUS.md"])("prope
         expect(structure(r.text)).toEqual(structure(text));
         expect(split(r.text)).toHaveLength(split(text).length);
         expect(nonItem(r.text)).toBe(nonItem(text));
-        expect(key(flat(parseSyllabus(r.text).nodes).find((x) => x.line === r.line)!)).toBe(key(e));
+        expect(key(flat(parseBookspace(r.text).nodes).find((x) => x.line === r.line)!)).toBe(key(e));
         const back = inv(r.text, r.line);
         expect(back?.text).toBe(text);
       }
@@ -435,13 +435,13 @@ describe.each(["cybersecurity.SYLLABUS.md", "number-theory.SYLLABUS.md"])("prope
   it("indent changes the depth by one; outdent reduces it by one", () => {
     const depthOf = (t: string, line: number) => {
       let d = -1;
-      walkEntries(parseSyllabus(t).nodes, (x, dep) => {
+      walkEntries(parseBookspace(t).nodes, (x, dep) => {
         if (x.line === line) d = dep;
       });
       return d;
     };
     const d0 = new Map<number, number>();
-    walkEntries(parseSyllabus(text).nodes, (x, dep) => d0.set(x.line, dep));
+    walkEntries(parseBookspace(text).nodes, (x, dep) => d0.set(x.line, dep));
     for (const e of entries) {
       const a = indent(text, e.line);
       if (a) expect(depthOf(a.text, a.line)).toBe(d0.get(e.line)! + 1);
@@ -460,7 +460,7 @@ describe.each(["cybersecurity.SYLLABUS.md", "number-theory.SYLLABUS.md"])("prope
         expect(d.now).toHaveLength(1);
         const after = seq(s.text);
         expect(after.filter((k, i) => k !== base[i])).toHaveLength(1);
-        expect(shape(parseSyllabus(s.text).nodes)).not.toBeNull();
+        expect(shape(parseBookspace(s.text).nodes)).not.toBeNull();
       }
       const l = linkEntry(text, e.line, "[[Zed]]");
       const d = diff(text, l!.text);
@@ -487,7 +487,7 @@ describe.each(["cybersecurity.SYLLABUS.md", "number-theory.SYLLABUS.md"])("prope
     for (const e of entries) {
       for (const where of ["child", "sibling-after"] as const) {
         const r = addEntry(text, "Brand New", e.line, where)!;
-        const after = flat(parseSyllabus(r.text).nodes);
+        const after = flat(parseBookspace(r.text).nodes);
         expect(after).toHaveLength(entries.length + 1);
         expect(after.find((x) => x.line === r.line)!.title).toBe("Brand New");
         expect(seq(r.text).filter((k) => k !== "Brand New|null")).toEqual(base);
@@ -496,7 +496,7 @@ describe.each(["cybersecurity.SYLLABUS.md", "number-theory.SYLLABUS.md"])("prope
       }
     }
     // parts and the end of the file
-    for (const n of parseSyllabus(text).nodes.filter((x) => x.type === "part")) {
+    for (const n of parseBookspace(text).nodes.filter((x) => x.type === "part")) {
       const r = addEntry(text, "Brand New", n.line, "child")!;
       expect(seq(r.text).filter((k) => k !== "Brand New|null")).toEqual(base);
       expect(structure(r.text)).toEqual(structure(text));
@@ -508,7 +508,7 @@ describe.each(["cybersecurity.SYLLABUS.md", "number-theory.SYLLABUS.md"])("prope
   });
 
   it("placeEntry under parts, entries and the end of the file", () => {
-    for (const n of parseSyllabus(text).nodes) {
+    for (const n of parseBookspace(text).nodes) {
       if (n.type === "separator") continue;
       const r = placeEntry(text, "[[Page]]", "Page", n.line)!;
       expect(seq(r.text)).toHaveLength(base.length + 1);
@@ -550,13 +550,13 @@ describe.each(["cybersecurity.SYLLABUS.md", "number-theory.SYLLABUS.md"])("prope
 });
 
 import * as E from "../src/edits";
-import { parseSyllabus as parseForReview } from "../src/parser";
+import { parseBookspace as parseForReview } from "../src/parser";
 
 describe("insertSeparator / insertPart boundaries (reviewer findings)", () => {
   it("refuses a separator at line 0 of a file without frontmatter (it would become frontmatter)", () => {
     expect(E.insertSeparator("- a\n---\n- b\n", 0)).toBeNull();
     // the same spot is fine when real frontmatter exists
-    const fm = "---\nsyllabusVersion: 1\n---\n- a\n";
+    const fm = "---\nbookspaceVersion: 1\n---\n- a\n";
     const r = E.insertSeparator(fm, 3)!;
     expect(parseForReview(r.text).nodes.map((n) => n.type)).toEqual(["separator", "entry"]);
   });
@@ -595,7 +595,7 @@ describe("removeStructural frontmatter guard (reviewer finding)", () => {
   it("refuses a removal that would leave `---` as the first line", () => {
     expect(E.removeStructural("# Part\n---\n- a\n- b\n---\n- c\n", 0)).toBeNull();
     // fine when real frontmatter exists
-    const fm = "---\nsyllabusVersion: 1\n---\n# Part\n---\n- a\n";
+    const fm = "---\nbookspaceVersion: 1\n---\n# Part\n---\n- a\n";
     const r = E.removeStructural(fm, 3)!;
     expect(parseForReview(r.text).nodes.map((n) => n.type)).toEqual(["separator", "entry"]);
   });

@@ -19,7 +19,7 @@ class RefreshModal extends Modal {
     const n = this.changes.length;
     this.titleEl.setText("Refresh titles from pages");
     this.contentEl.createEl("p", { text: "Titles now come from the pages themselves. A link like [[Note]] shows its page's current title, so the extra text in [[Note|Alias]] is removed." });
-    this.contentEl.createEl("p", { text: `${summarizeChanges(this.changes)} in SYLLABUS.md. Your notes are not touched.` });
+    this.contentEl.createEl("p", { text: `${summarizeChanges(this.changes)} in BOOKSPACE.md. Your notes are not touched.` });
     const list = this.contentEl.createEl("ul");
     for (const c of this.changes.slice(0, MAX_EXAMPLES)) list.createEl("li", { text: `${c.from} → ${c.to}` });
     if (n > MAX_EXAMPLES) this.contentEl.createEl("p", { text: `...and ${n - MAX_EXAMPLES} more.` });

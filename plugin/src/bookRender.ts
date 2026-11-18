@@ -59,15 +59,15 @@ export function renderBook(i: BookRenderIn): boolean {
 
 function renderList(i: BookRenderIn, rows: Row[], hasGlossary: boolean): HTMLElement | null {
   i.drag.reset();
-  i.body.toggleClass("syllabus-flat", !i.loaded.book.options.collapsible);
-  const list = i.body.createDiv({ cls: "syllabus-list" });
+  i.body.toggleClass("bookspaces-flat", !i.loaded.book.options.collapsible);
+  const list = i.body.createDiv({ cls: "bookspaces-list" });
   let activeEl: HTMLElement | null = null;
   rows.forEach((row, n) => {
     const blocked = row.kind === "entry" ? subtreeLines(rows, n) : undefined;
     const el = renderRow(list, row, i.loaded.manifest, i.rowHost, blocked);
     if (row.kind === "entry" && row.active && !activeEl) activeEl = el;
   });
-  if (!rows.length && i.state.filter && !hasGlossary) list.createDiv({ cls: "syllabus-hint", text: "No matches." });
+  if (!rows.length && i.state.filter && !hasGlossary) list.createDiv({ cls: "bookspaces-hint", text: "No matches." });
   return activeEl;
 }
 
@@ -84,7 +84,7 @@ function renderUnsortedGroup(i: BookRenderIn): void {
 /** "Indexing…" placeholder, shown until Obsidian has resolved the vault's links. */
 export function renderIndexing(body: HTMLElement): void {
   body.empty();
-  body.createDiv({ cls: "syllabus-hint", text: "Indexing…" });
+  body.createDiv({ cls: "bookspaces-hint", text: "Indexing…" });
 }
 
 /** Show "Indexing…" and, if Obsidian never reports the vault as resolved, give up waiting after 3 s. */
@@ -95,9 +95,9 @@ export function waitForIndex(body: HTMLElement, isReady: () => boolean, giveUp: 
 
 /** No book in the vault: say how to make one. */
 export function renderEmptyPanel(header: HeaderEls, body: HTMLElement): void {
-  applyHeaderMode(header, { title: "Syllabus", showBack: false, showGear: false, placeholder: "Filter…" });
+  applyHeaderMode(header, { title: "Bookspaces", showBack: false, showGear: false, placeholder: "Filter…" });
   body.empty();
-  const p = body.createDiv({ cls: "syllabus-empty" });
+  const p = body.createDiv({ cls: "bookspaces-empty" });
   p.createEl("p", { text: `No ${MANIFEST_NAME} found in this vault.` });
-  p.createEl("p", { text: `Add a ${MANIFEST_NAME} to a folder to turn it into a book.`, cls: "syllabus-hint" });
+  p.createEl("p", { text: `Add a ${MANIFEST_NAME} to a folder to turn it into a book.`, cls: "bookspaces-hint" });
 }

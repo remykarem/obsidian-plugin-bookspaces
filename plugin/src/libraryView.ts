@@ -17,25 +17,25 @@ export function renderLibrary(
   menu: LibraryMenu,
 ): void {
   body.empty();
-  body.removeClass("syllabus-flat");
-  const list = body.createDiv({ cls: "syllabus-list syllabus-library" });
+  body.removeClass("bookspaces-flat");
+  const list = body.createDiv({ cls: "bookspaces-list bookspaces-library" });
   for (const group of groups) {
-    if (group.header !== null) list.createDiv({ cls: "syllabus-library-header", text: group.header });
+    if (group.header !== null) list.createDiv({ cls: "bookspaces-library-header", text: group.header });
     for (const item of group.items) renderBook(list, item, onOpen, menu);
   }
-  if (!groups.length && filtered) list.createDiv({ cls: "syllabus-hint", text: "No matching books." });
+  if (!groups.length && filtered) list.createDiv({ cls: "bookspaces-hint", text: "No matching books." });
 }
 
 function renderBook(list: HTMLElement, item: LibraryItem, onOpen: (root: string) => void, menu: LibraryMenu): void {
     const row = list.createDiv({
-      cls: "syllabus-book" + (item.pinned ? " is-last" : ""),
+      cls: "bookspaces-book" + (item.pinned ? " is-last" : ""),
       attr: { role: "button", tabindex: "0" },
     });
-    const text = row.createDiv({ cls: "syllabus-book-text" });
-    text.createDiv({ cls: "syllabus-book-title", text: item.title });
-    text.createDiv({ cls: "syllabus-book-hint", text: item.hint });
+    const text = row.createDiv({ cls: "bookspaces-book-text" });
+    text.createDiv({ cls: "bookspaces-book-title", text: item.title });
+    text.createDiv({ cls: "bookspaces-book-hint", text: item.hint });
     if (item.pinned) {
-      const pin = row.createDiv({ cls: "syllabus-book-pin", attr: { "aria-label": "Last opened" } });
+      const pin = row.createDiv({ cls: "bookspaces-book-pin", attr: { "aria-label": "Last opened" } });
       setIcon(pin, "pin");
     }
     attachContext(row, (pos) => menu.onMenu(item.root, pos), { lastScroll: menu.lastScroll });

@@ -1,6 +1,6 @@
 ---
-syllabusVersion: 1
-syllabusTitle: "Cybersecurity Book"
+bookspaceVersion: 1
+bookspaceTitle: "Cybersecurity Book"
 ---
 
 - [Preface](./preface.md)

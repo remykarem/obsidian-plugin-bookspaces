@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { buildRows, type CollapseMode, type Resolver, type Row } from "../src/model";
-import { parseSyllabus } from "../src/parser";
+import { parseBookspace } from "../src/parser";
 import { expandCollapseEntries } from "../src/optionsMenu";
 import { DEFAULT_OPTIONS } from "../src/options";
 import { loadToggleState, saveToggleState, type DeviceStorage } from "../src/deviceState";
 
 const resolver: Resolver = { resolve: () => null };
-// Includes a retired syllabusExpand line: old books still contain it.
-const book = parseSyllabus(`---
-syllabusCollapsible: true
-syllabusExpand: 2
+// Includes a retired bookspaceExpand line: old books still contain it.
+const book = parseBookspace(`---
+bookspaceCollapsible: true
+bookspaceExpand: 2
 ---
 - Top
   - Mid

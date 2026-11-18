@@ -1,10 +1,10 @@
-// Obsidian glue: create the file a missing link points at. The link in SYLLABUS.md is not touched.
+// Obsidian glue: create the file a missing link points at. The link in BOOKSPACE.md is not touched.
 
 import { Notice, TFile, type App } from "obsidian";
 import { describeAt } from "./guardedWrite";
 import { findConflict, planMissingTarget } from "./missingTarget";
 import { ensureFolder, join, planPath, rollbackPage, type StubEntry } from "./pageCreation";
-import { parseSyllabus, walkEntries, type Entry } from "./parser";
+import { parseBookspace, walkEntries, type Entry } from "./parser";
 
 export type MissingEntry = StubEntry & { raw: string };
 
@@ -14,7 +14,7 @@ async function currentEntry(app: App, manifest: TFile, e: MissingEntry): Promise
   const now = describeAt(text, e.line);
   if (!now || now.type !== "entry" || now.title !== e.title || now.raw !== e.raw) return null;
   let found: Entry | null = null;
-  walkEntries(parseSyllabus(text).nodes, (x) => x.line === e.line && (found = x));
+  walkEntries(parseBookspace(text).nodes, (x) => x.line === e.line && (found = x));
   return found;
 }
 
@@ -22,7 +22,7 @@ const stale = (manifest: TFile) =>
   new Notice(`${manifest.name} changed since the panel was drawn. No page was created; please try again.`);
 
 /** Where the file goes, or a notice explaining why not. */
-function planFile(app: App, manifest: TFile, root: string, book: ReturnType<typeof parseSyllabus>, e: MissingEntry, t: Entry): string | null {
+function planFile(app: App, manifest: TFile, root: string, book: ReturnType<typeof parseBookspace>, e: MissingEntry, t: Entry): string | null {
   const plan = planMissingTarget(t.target!, root);
   if (!plan.ok) return fail(`Can't create this page: ${plan.reason}.`);
   let path: string;
@@ -54,7 +54,7 @@ export async function createPageForMissing(app: App, manifest: TFile, root: stri
     return null;
   }
   const text = await app.vault.read(manifest);
-  const path = planFile(app, manifest, root, parseSyllabus(text), e, entry);
+  const path = planFile(app, manifest, root, parseBookspace(text), e, entry);
   if (!path) return null;
   let file: TFile;
   try {

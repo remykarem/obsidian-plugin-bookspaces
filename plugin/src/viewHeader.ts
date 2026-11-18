@@ -30,20 +30,20 @@ const iconButton = (parent: HTMLElement, cls: string, label: string, icon: strin
 };
 
 function buildBack(top: HTMLElement, h: HeaderHandlers): HTMLElement {
-  const back = iconButton(top, "syllabus-back", "Back to Library", "chevron-left", () => h.onBack());
-  back.createSpan({ text: "Library" });
+  const back = iconButton(top, "bookspaces-back", "Back to Bookspaces", "chevron-left", () => h.onBack());
+  back.createSpan({ text: "Bookspaces" });
   return back;
 }
 
 /** The filter box is created once. Rebuilding it while typing would drop focus (and dismiss the phone keyboard). */
 function buildFilter(headerEl: HTMLElement, h: HeaderHandlers) {
-  const wrap = headerEl.createDiv({ cls: "syllabus-filter-wrap" });
+  const wrap = headerEl.createDiv({ cls: "bookspaces-filter-wrap" });
   const filterInput = wrap.createEl("input", {
-    cls: "syllabus-filter",
+    cls: "bookspaces-filter",
     attr: { type: "search", placeholder: "Filter…", spellcheck: "false", enterkeyhint: "done" },
   });
   const clearBtn = wrap.createDiv({
-    cls: "syllabus-filter-clear",
+    cls: "bookspaces-filter-clear",
     attr: { "aria-label": "Clear filter", role: "button" },
   });
   setIcon(clearBtn, "x");
@@ -59,14 +59,14 @@ function buildFilter(headerEl: HTMLElement, h: HeaderHandlers) {
 
 /** Build the header: back control, title, expand/collapse and gear buttons, and filter box. */
 export function buildHeader(root: HTMLElement, h: HeaderHandlers): HeaderEls {
-  const headerEl = root.createDiv({ cls: "syllabus-header" });
-  const top = headerEl.createDiv({ cls: "syllabus-header-top" });
+  const headerEl = root.createDiv({ cls: "bookspaces-header" });
+  const top = headerEl.createDiv({ cls: "bookspaces-header-top" });
   const backBtn = buildBack(top, h);
-  const titleEl = top.createDiv({ cls: "syllabus-title" });
-  const tree = "clickable-icon syllabus-tree-btn";
+  const titleEl = top.createDiv({ cls: "bookspaces-title" });
+  const tree = "clickable-icon bookspaces-tree-btn";
   const expandBtn = iconButton(top, tree, "Expand all", "chevrons-up-down", () => h.onSetAll("expanded"));
   const collapseBtn = iconButton(top, tree, "Collapse all", "chevrons-down-up", () => h.onSetAll("collapsed"));
-  const gearBtn = iconButton(top, "clickable-icon syllabus-options-btn", "Book options", "settings", (ev) => h.onGear(ev));
+  const gearBtn = iconButton(top, "clickable-icon bookspaces-options-btn", "Book options", "settings", (ev) => h.onGear(ev));
   return { headerEl, backBtn, titleEl, gearBtn, expandBtn, collapseBtn, ...buildFilter(headerEl, h) };
 }
 

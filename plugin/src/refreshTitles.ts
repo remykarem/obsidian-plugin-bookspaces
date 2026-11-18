@@ -1,8 +1,8 @@
 // Pure planner for "Refresh titles from pages": rewrites the display text of link entries in
-// SYLLABUS.md to the linked page's current title, and drops the alias from wikilinks that resolve to a page
+// BOOKSPACE.md to the linked page's current title, and drops the alias from wikilinks that resolve to a page
 // (`[[Note|Alias]]` -> `[[Note]]`; the nav shows the live title). No Obsidian imports. See SPEC.md section 4a.
 
-import { parseSyllabus, walkEntries, type Entry } from "./parser";
+import { parseBookspace, walkEntries, type Entry } from "./parser";
 
 export interface TitleChange {
   /** 0-based line of the entry. */
@@ -81,7 +81,7 @@ function rewriteLine(line: string, entry: Entry, title: string): { line: string;
 export function planTitleRefresh(text: string, lookup: TitleLookup): TitlePlan {
   const parts = text.split(/(\r?\n)/); // even indexes are lines, odd are their line endings
   const changes: TitleChange[] = [];
-  walkEntries(parseSyllabus(text).nodes, (entry) => {
+  walkEntries(parseBookspace(text).nodes, (entry) => {
     if (!entry.target || entry.target.kind === "external") return;
     const title = lookup(entry);
     const r = title === null ? null : rewriteLine(parts[entry.line * 2], entry, title);

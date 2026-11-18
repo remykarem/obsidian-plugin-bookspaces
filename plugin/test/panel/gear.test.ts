@@ -8,7 +8,7 @@ import { lastMenu, mount, q, resetWorld, rowTexts, settle, type Panel } from "..
 beforeEach(resetWorld);
 
 const gear = async (p: Panel) => {
-  click(q(p.el, ".syllabus-options-btn")!);
+  click(q(p.el, ".bookspaces-options-btn")!);
   await settle();
   return lastMenu();
 };
@@ -23,7 +23,7 @@ describe("gear menu", () => {
       "[x] New pages go next to the parent", "[ ] New pages go in the book root", "[ ] Ask where new pages go",
       "Expand all", "Collapse all",
       "Add entry at end…", "Add part at end…", "Refresh titles from pages",
-      "Open SYLLABUS.md",
+      "Open BOOKSPACE.md",
     ]);
     expect(m.titles.filter((t) => /level|start expanded|expand to/i.test(t))).toEqual([]);
   });
@@ -40,50 +40,50 @@ describe("gear menu", () => {
     const p = await mount(makeVault(), { root: "Guide" });
     (await gear(p)).click("Numbered chapters");
     await settle();
-    expect(manifest(p)).toContain("syllabusNumbered: false");
-    expect(p.el.querySelector(".syllabus-number")).toBeNull();
+    expect(manifest(p)).toContain("bookspaceNumbered: false");
+    expect(p.el.querySelector(".bookspaces-number")).toBeNull();
     (await gear(p)).click("Numbered chapters");
     await settle();
-    expect(manifest(p)).toContain("syllabusNumbered: true");
-    expect(p.el.querySelector(".syllabus-number")).not.toBeNull();
+    expect(manifest(p)).toContain("bookspaceNumbered: true");
+    expect(p.el.querySelector(".bookspaces-number")).not.toBeNull();
   });
 
   it("'Show unsorted pages' writes show/hide and the Unsorted group follows", async () => {
     const p = await mount(makeVault(), { root: "Guide" });
     (await gear(p)).click("Show unsorted pages");
     await settle();
-    expect(manifest(p)).toContain("syllabusUnsorted: hide");
-    expect(p.el.querySelector(".syllabus-unsorted")).toBeNull();
+    expect(manifest(p)).toContain("bookspaceUnsorted: hide");
+    expect(p.el.querySelector(".bookspaces-unsorted")).toBeNull();
   });
 
   it("'Collapsible branches' off removes the chevrons", async () => {
     const p = await mount(makeVault(), { root: "Guide" });
     (await gear(p)).click("Collapsible branches");
     await settle();
-    expect(manifest(p)).toContain("syllabusCollapsible: false");
-    expect(p.el.querySelector(".syllabus-chevron[data-icon]")).toBeNull();
+    expect(manifest(p)).toContain("bookspaceCollapsible: false");
+    expect(p.el.querySelector(".bookspaces-chevron[data-icon]")).toBeNull();
   });
 
   it("a choice writes its value", async () => {
     const p = await mount(makeVault(), { root: "Guide" });
     (await gear(p)).click("Ask where new pages go");
     await settle();
-    expect(manifest(p)).toContain("syllabusNewPages: ask");
+    expect(manifest(p)).toContain("bookspaceNewPages: ask");
     expect((await gear(p)).find("Ask where new pages go").checked).toBe(true);
   });
 
-  it("adds syllabusVersion when a book has none", async () => {
+  it("adds bookspaceVersion when a book has none", async () => {
     const app = makeVault();
     const p = await mount(app, { root: "Courses/Math" });
     (await gear(p)).click("Numbered chapters");
     await settle();
-    expect(app.vault.content("Courses/Math/SYLLABUS.md")).toContain("syllabusNumbered: true");
-    expect(app.vault.content("Courses/Math/SYLLABUS.md")).toContain("syllabusVersion: 1");
+    expect(app.vault.content("Courses/Math/BOOKSPACE.md")).toContain("bookspaceNumbered: true");
+    expect(app.vault.content("Courses/Math/BOOKSPACE.md")).toContain("bookspaceVersion: 1");
   });
 
   it("is read-only for a newer format: Notice, nothing written, banner shown", async () => {
-    const p = await mount(makeVault({ guideFm: "syllabusVersion: 2" }), { root: "Guide" });
-    expect(q(p.el, ".syllabus-banner")?.textContent).toContain("format version 2");
+    const p = await mount(makeVault({ guideFm: "bookspaceVersion: 2" }), { root: "Guide" });
+    expect(q(p.el, ".bookspaces-banner")?.textContent).toContain("format version 2");
     const before = manifest(p);
     (await gear(p)).click("Numbered chapters");
     await settle();
@@ -101,9 +101,9 @@ describe("gear menu", () => {
     expect(manifest(p)).toBe(before); // a confirm modal is waiting (or nothing changed): never a silent write
   });
 
-  it("Open SYLLABUS.md opens the manifest", async () => {
+  it("Open BOOKSPACE.md opens the manifest", async () => {
     const p = await mount(makeVault(), { root: "Guide" });
-    (await gear(p)).click("Open SYLLABUS.md");
+    (await gear(p)).click("Open BOOKSPACE.md");
     await settle();
     expect(p.app.workspace.opened.map((f) => f.path)).toEqual([GUIDE]);
   });

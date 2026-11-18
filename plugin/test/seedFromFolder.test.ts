@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { isSeedable, naturalCompare, sanitiseTitle, syllabusHeader } from "../src/newBook";
-import { parseSyllabus, walkEntries, type Entry } from "../src/parser";
+import { isSeedable, naturalCompare, sanitiseTitle, bookspaceHeader } from "../src/newBook";
+import { parseBookspace, walkEntries, type Entry } from "../src/parser";
 import { seedFromFolder } from "../src/seedFromFolder";
 
-const H = (_t?: string) => `---\nsyllabusVersion: 1\n---\n\n`;
+const H = (_t?: string) => `---\nbookspaceVersion: 1\n---\n\n`;
 const seed = (paths: string[], root = "") => seedFromFolder(paths, root);
 const entries = (text: string): Entry[] => {
   const out: Entry[] = [];
-  walkEntries(parseSyllabus(text).nodes, (e) => out.push(e));
+  walkEntries(parseBookspace(text).nodes, (e) => out.push(e));
   return out;
 };
 /** Seeded text parses cleanly and lists exactly `n` entries. */
 function check(text: string, n: number): void {
-  const book = parseSyllabus(text);
+  const book = parseBookspace(text);
   expect(book.warnings).toEqual([]);
   expect(book.options.version).toBe(1);
   expect(entries(text)).toHaveLength(n);
@@ -20,7 +20,7 @@ function check(text: string, n: number): void {
 
 describe("newBook helpers", () => {
   it("header and sanitising", () => {
-    expect(syllabusHeader()).toBe(H());
+    expect(bookspaceHeader()).toBe(H());
     expect(sanitiseTitle('A "b" \\c')).toBe("A b c");
     expect(sanitiseTitle("x\ny")).toBe("x y");
   });
@@ -30,7 +30,7 @@ describe("newBook helpers", () => {
   it("seedable files", () => {
     expect(isSeedable("a.md")).toBe(true);
     expect(isSeedable("A.MD")).toBe(true);
-    for (const p of ["SYLLABUS.md", "x/SYLLABUS.md", "SUMMARY.md", "src/summary.md", ".hidden.md", ".git/a.md", "a/.b/c.md", "img.png", "a.txt"]) {
+    for (const p of ["BOOKSPACE.md", "x/BOOKSPACE.md", "SUMMARY.md", "src/summary.md", ".hidden.md", ".git/a.md", "a/.b/c.md", "img.png", "a.txt"]) {
       expect(isSeedable(p), p).toBe(false);
     }
   });
@@ -41,7 +41,7 @@ describe("seedFromFolder", () => {
     expect(seed([])).toBe(H("Book"));
     check(seed([]), 0);
   });
-  it("only SUMMARY.md / SYLLABUS.md / non-notes gives just the header", () => {
+  it("only SUMMARY.md / BOOKSPACE.md / non-notes gives just the header", () => {
     expect(seed(["SUMMARY.md", "pic.png", ".x.md", "notes.txt"])).toBe(H("Book"));
   });
   it("root notes come first as wikilinks, in natural order", () => {
@@ -52,7 +52,7 @@ describe("seedFromFolder", () => {
   it("subfolders become parts after root notes, one blank line between", () => {
     const t = seed(["a.md", "Zed/z.md", "Alpha/a1.md", "Alpha/a2.md"]);
     expect(t).toBe(H("Book") + "- [[a]]\n\n# Alpha\n\n- [[a1]]\n- [[a2]]\n\n# Zed\n\n- [[z]]\n");
-    const book = parseSyllabus(t);
+    const book = parseBookspace(t);
     expect(book.nodes.filter((n) => n.type === "part").map((n) => (n as { title: string }).title)).toEqual(["Alpha", "Zed"]);
     check(t, 4);
   });
@@ -90,8 +90,8 @@ describe("seedFromFolder", () => {
     expect(seed(["Empty/pic.png", "A/.hid/x.md"])).toBe(H("Book"));
     expect(seed(["A/B/c.md"])).toBe(H("Book") + "# A\n\n- B\n  - [[c]]\n");
   });
-  it("skips sub-books (folders with their own SYLLABUS.md)", () => {
-    const t = seed(["Other/SYLLABUS.md", "Other/x.md", "Keep/y.md", "Keep/Inner/SYLLABUS.md", "Keep/Inner/z.md"]);
+  it("skips sub-books (folders with their own BOOKSPACE.md)", () => {
+    const t = seed(["Other/BOOKSPACE.md", "Other/x.md", "Keep/y.md", "Keep/Inner/BOOKSPACE.md", "Keep/Inner/z.md"]);
     expect(t).toBe(H("Book") + "# Keep\n\n- [[y]]\n");
   });
   it("works for a book root inside the vault; ignores files outside it", () => {
@@ -125,7 +125,7 @@ describe("seedFromFolder", () => {
     const es = entries(t);
     expect(es).toHaveLength(3);
     expect(es.find((e) => e.title === "a [draft]")?.target).toEqual({ kind: "md", path: "./a%20%5Bdraft%5D.md" });
-    expect(parseSyllabus(t).warnings).toEqual([]);
+    expect(parseBookspace(t).warnings).toEqual([]);
   });
   it("is deterministic regardless of input order", () => {
     const paths = ["z/a.md", "a.md", "m/b.md", "m/n/c.md", "m/d.md"];
@@ -142,7 +142,7 @@ describe("fuzz", () => {
   it("random trees: no crash, parses with no unparsed lines, one entry per note (plus plain groups)", () => {
     let seedN = 99;
     const rnd = (n: number) => ((seedN = (seedN * 1103515245 + 12345) & 0x7fffffff), seedN % n);
-    const names = ["a", "B", "10", "2", "é", "x y", "(p)", "[q]", "n#1", "r|s", "index", "readme", ".h", "SUMMARY", "SYLLABUS"];
+    const names = ["a", "B", "10", "2", "é", "x y", "(p)", "[q]", "n#1", "r|s", "index", "readme", ".h", "SUMMARY", "BOOKSPACE"];
     for (let i = 0; i < 300; i++) {
       const paths = new Set<string>();
       for (let k = rnd(15); k > 0; k--) {
@@ -152,10 +152,10 @@ describe("fuzz", () => {
       }
       const root = "";
       const text = seed([...paths], root);
-      const book = parseSyllabus(text);
+      const book = parseBookspace(text);
       expect(book.warnings).toEqual([]);
       expect(text.startsWith(H("Book"))).toBe(true);
-      const notes = [...paths].filter((p) => isSeedable(p) && !p.split("/").slice(0, -1).some((_, j, a) => paths.has(a.slice(0, j + 1).join("/") + "/SYLLABUS.md")));
+      const notes = [...paths].filter((p) => isSeedable(p) && !p.split("/").slice(0, -1).some((_, j, a) => paths.has(a.slice(0, j + 1).join("/") + "/BOOKSPACE.md")));
       const linked = entries(text).filter((e) => e.target);
       expect(linked).toHaveLength(notes.length);
     }

@@ -7,7 +7,7 @@ import { lsToggled } from "../../src/deviceState";
 
 beforeEach(resetWorld);
 
-const chevron = (r: HTMLElement) => q(r, ".syllabus-chevron")!.getAttribute("data-icon");
+const chevron = (r: HTMLElement) => q(r, ".bookspaces-chevron")!.getAttribute("data-icon");
 const btn = (p: Panel, label: string) => q(p.el, `[aria-label="${label}"]`)!;
 const saved = (p: Panel) => JSON.parse(p.app.device.get(lsToggled("Guide")) as string);
 const AFTER_PART_ONE = ["---", "After", "Part Two", "Hello alias"];
@@ -18,7 +18,7 @@ describe("collapsible books", () => {
     expect(chevron(row(p, "Part One"))).toBe("chevron-down");
     expect(chevron(row(p, "Basics Live"))).toBe("chevron-down");
     expect(chevron(row(p, "Later"))).toBeNull(); // empty placeholder keeps the alignment
-    expect(bodyEl(p).classList.contains("syllabus-flat")).toBe(false);
+    expect(bodyEl(p).classList.contains("bookspaces-flat")).toBe(false);
   });
 
   it("clicking a part collapses only its own entries; entries after a --- stay", async () => {
@@ -32,7 +32,7 @@ describe("collapsible books", () => {
 
   it("clicking an entry chevron collapses just that branch (the row itself still opens the page)", async () => {
     const p = await mount(makeVault(), { root: "Guide" });
-    await clickAndSettle(q(row(p, "Basics Live"), ".syllabus-chevron")!);
+    await clickAndSettle(q(row(p, "Basics Live"), ".bookspaces-chevron")!);
     expect(rowTexts(p)).not.toContain("Advanced");
     expect(rowTexts(p)).toContain("Later");
     expect(p.app.workspace.opened).toEqual([]);
@@ -48,7 +48,7 @@ describe("collapsible books", () => {
   });
 
   it("hides the header icons and gear/book menu items for a static book", async () => {
-    const p = await mount(makeVault({ guideFm: "syllabusNumbered: true" }), { root: "Guide" });
+    const p = await mount(makeVault({ guideFm: "bookspaceNumbered: true" }), { root: "Guide" });
     expect(isHidden(btn(p, "Expand all"))).toBe(true);
     expect(isHidden(btn(p, "Collapse all"))).toBe(true);
     await clickAndSettle(btn(p, "Book options"));

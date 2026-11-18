@@ -1,7 +1,7 @@
 // Opening the Glossary page, and opening a source page from it.
 
 import { Platform, type App, type TFile, type WorkspaceLeaf } from "obsidian";
-export const VIEW_TYPE_GLOSSARY = "syllabus-glossary";
+export const VIEW_TYPE_GLOSSARY = "bookspaces-glossary";
 
 /** Open (or reuse) the Glossary page for the book at `root` in the main area. */
 export async function openGlossary(app: App, root: string): Promise<void> {

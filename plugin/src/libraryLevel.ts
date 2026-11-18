@@ -22,7 +22,7 @@ export interface LibraryLevelIn {
 
 /** Draw the Library (grouped, filtered book list). The header's filter input is left alone. */
 export function renderLibraryLevel(i: LibraryLevelIn): void {
-  applyHeaderMode(i.header, { title: "Library", showBack: false, showGear: false, placeholder: "Filter books…" });
+  applyHeaderMode(i.header, { title: "Bookspaces", showBack: false, showGear: false, placeholder: "Filter books…" });
   const infos = i.books.map((b) => ({ root: b.root, title: bookLabel(i.app, b), book: b.book }));
   const query = i.filter.trim();
   const items = libraryGroups(infos, query, i.currentRoot);

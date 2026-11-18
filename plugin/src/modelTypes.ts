@@ -37,7 +37,7 @@ export type Row =
   | {
       kind: "entry";
       key: string;
-      /** 0-based source line in SYLLABUS.md, used by edit mode */
+      /** 0-based source line in BOOKSPACE.md, used by edit mode */
       line: number;
       /** the entry's raw parsed title: used for keys and stale-line guards */
       title: string;

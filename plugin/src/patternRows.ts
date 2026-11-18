@@ -53,22 +53,22 @@ export function movePattern(list: PatternEntry[], i: number, by: -1 | 1): Patter
 }
 
 function showMessage(el: HTMLElement, m: RowMessage): void {
-  el.className = `syllabus-pattern-msg is-${m.kind}`;
+  el.className = `bookspaces-pattern-msg is-${m.kind}`;
   el.textContent = m.text;
 }
 
 function drawRow(host: HTMLElement, ed: PatternEditor, i: number): void {
   const s = ed.current();
   const p = s.patterns[i];
-  const row = host.createDiv({ cls: "syllabus-pattern-row" });
+  const row = host.createDiv({ cls: "bookspaces-pattern-row" });
   const msg = row.createDiv();
   const set = (patterns: PatternEntry[]) => ({ ...s, patterns });
   new Setting(row)
-    .setClass("syllabus-pattern-setting")
+    .setClass("bookspaces-pattern-setting")
     .addToggle((t) => t.setValue(p.enabled).setTooltip("Use this pattern").onChange((v) => ed.commit(set(withAt(s.patterns, i, { ...p, enabled: v })))))
     .addText((t) => {
       t.setValue(p.source).setPlaceholder(EXAMPLE);
-      t.inputEl.addClass("syllabus-pattern-input");
+      t.inputEl.addClass("bookspaces-pattern-input");
       t.inputEl.setAttribute("spellcheck", "false");
       t.inputEl.setAttribute("autocapitalize", "off");
       t.onChange((v) => {
@@ -86,7 +86,7 @@ function drawRow(host: HTMLElement, ed: PatternEditor, i: number): void {
 /** The ordered list of user patterns and the "Add pattern" button. */
 export function renderPatternRows(host: HTMLElement, ed: PatternEditor): void {
   const s = ed.current();
-  if (!s.patterns.length) host.createDiv({ cls: "syllabus-pattern-empty", text: "No patterns of your own yet. Yours are tried first, in this order; the first that matches wins." });
+  if (!s.patterns.length) host.createDiv({ cls: "bookspaces-pattern-empty", text: "No patterns of your own yet. Yours are tried first, in this order; the first that matches wins." });
   s.patterns.forEach((_p, i) => drawRow(host, ed, i));
   new Setting(host).addButton((b) =>
     b

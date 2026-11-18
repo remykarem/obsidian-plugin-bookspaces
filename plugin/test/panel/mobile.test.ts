@@ -18,7 +18,7 @@ describe("back swipe", () => {
       const p = await openGuide();
       swipe(bodyEl(p), from as [number, number], to as [number, number]);
       await settle();
-      expect(title(p)).toBe("Library");
+      expect(title(p)).toBe("Bookspaces");
       await closePanel(p);
     }
   });
@@ -27,7 +27,7 @@ describe("back swipe", () => {
     const p = await openGuide();
     swipe(row(p, "Later"), [200, 100], [60, 100]);
     await settle();
-    expect(title(p)).toBe("Library");
+    expect(title(p)).toBe("Bookspaces");
   });
 
   it("a vertical scroll does not go back", async () => {
@@ -49,7 +49,7 @@ describe("back swipe", () => {
     const p = await mount(makeVault(), { level: "library" });
     swipe(bodyEl(p), [200, 100], [60, 100]);
     await settle();
-    expect(title(p)).toBe("Library");
+    expect(title(p)).toBe("Bookspaces");
   });
 
   it("a swipe right after the list scrolled is ignored", async () => {

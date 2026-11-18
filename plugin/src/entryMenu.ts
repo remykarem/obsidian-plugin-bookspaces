@@ -15,7 +15,7 @@ import {
 } from "./edits";
 import { END, moveEntryGuarded, type Placement } from "./moveActions";
 import { entryBlockLines, lastEntryOfPart } from "./moveTargets";
-import { parseSyllabus } from "./parser";
+import { parseBookspace } from "./parser";
 import { item, type MenuEntry } from "./menuSpec";
 import { promptThenRun, type MenuHost } from "./menuHost";
 import type { EntryRow } from "./rowRenderer";
@@ -56,7 +56,7 @@ function placementForPick(t: PlaceTarget, text: string): Placement {
 function moveTo(c: EntryMenuCtx): void {
   const { host, row, manifest, text, line } = c;
   const blocked = entryBlockLines(text, line) ?? new Set([line]);
-  void pickTarget(host.app, parseSyllabus(text), text, blocked, makeDisplayTitle(host.app, manifest)).then((t) => {
+  void pickTarget(host.app, parseBookspace(text), text, blocked, makeDisplayTitle(host.app, manifest)).then((t) => {
     if (!t) return;
     const placement = placementForPick(t, text);
     const from = { line, title: row.title, raw: text.split(/\r?\n/)[line] };
@@ -144,6 +144,6 @@ export function entryMenuEntries(c: EntryMenuCtx): MenuEntry[] {
     "separator",
     ...insertSection(c),
     "separator",
-    item("Remove from syllabus", "trash", true, () => c.run((t) => removeEntry(t, c.line)), true),
+    item("Remove from book", "trash", true, () => c.run((t) => removeEntry(t, c.line)), true),
   ];
 }

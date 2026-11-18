@@ -33,7 +33,7 @@ export interface RowHost {
 const chevronIcon = (collapsed: boolean) => (collapsed ? "chevron-right" : "chevron-down");
 
 function renderSeparator(parent: HTMLElement, row: StructuralRow, host: RowHost): HTMLElement {
-  const sep = parent.createDiv({ cls: "syllabus-sep" });
+  const sep = parent.createDiv({ cls: "bookspaces-sep" });
   if (host.drag) {
     const source: DragSource = { kind: "separator", line: row.line, raw: host.drag.rawAt(row.line) };
     attachDragSource(sep, source, new Set(), host.drag.state);
@@ -43,16 +43,16 @@ function renderSeparator(parent: HTMLElement, row: StructuralRow, host: RowHost)
 }
 
 function renderPart(parent: HTMLElement, row: Extract<Row, { kind: "part" }>, host: RowHost): HTMLElement {
-  const el = parent.createDiv({ cls: "syllabus-part" });
+  const el = parent.createDiv({ cls: "bookspaces-part" });
   if (host.collapsible) {
-    const chev = el.createSpan({ cls: "syllabus-chevron" });
+    const chev = el.createSpan({ cls: "bookspaces-chevron" });
     setIcon(chev, chevronIcon(row.collapsed));
     el.addEventListener("click", () => host.toggle(row.key));
   } else {
     el.addClass("is-static");
   }
-  if (row.number) el.createSpan({ cls: "syllabus-number", text: row.number });
-  el.createSpan({ cls: "syllabus-part-title", text: row.title });
+  if (row.number) el.createSpan({ cls: "bookspaces-number", text: row.number });
+  el.createSpan({ cls: "bookspaces-part-title", text: row.title });
   attachContext(el, (pos) => void host.openStructuralMenu(row, pos), { lastScroll: () => host.lastScroll() });
   if (host.drag) {
     const raw = host.drag.rawAt(row.line);
@@ -64,7 +64,7 @@ function renderPart(parent: HTMLElement, row: Extract<Row, { kind: "part" }>, ho
 }
 
 function renderEntryChevron(el: HTMLElement, row: EntryRow, host: RowHost): void {
-  const chev = el.createSpan({ cls: "syllabus-chevron" });
+  const chev = el.createSpan({ cls: "bookspaces-chevron" });
   if (!(row.hasChildren && host.collapsible)) return;
   setIcon(chev, chevronIcon(row.collapsed));
   chev.addEventListener("click", (ev) => {
@@ -88,16 +88,16 @@ function renderEntry(
   host: RowHost,
   blocked: Set<number>,
 ): HTMLElement {
-  const el = parent.createDiv({ cls: "syllabus-entry" });
-  el.style.setProperty("--syllabus-depth", String(row.depth));
+  const el = parent.createDiv({ cls: "bookspaces-entry" });
+  el.style.setProperty("--bookspaces-depth", String(row.depth));
   if (row.stub) el.addClass("is-stub", `is-stub-${row.stub}`);
   if (row.active) el.addClass("is-active");
 
   renderEntryChevron(el, row, host);
-  if (row.number) el.createSpan({ cls: "syllabus-number", text: row.number });
-  el.createSpan({ cls: "syllabus-entry-title", text: row.label });
+  if (row.number) el.createSpan({ cls: "bookspaces-number", text: row.number });
+  el.createSpan({ cls: "bookspaces-entry-title", text: row.label });
   if (row.stub === "missing") {
-    const warn = el.createSpan({ cls: "syllabus-warn" });
+    const warn = el.createSpan({ cls: "bookspaces-warn" });
     setIcon(warn, "alert-triangle");
     warn.setAttr("title", "The linked page doesn't exist");
   }
@@ -127,17 +127,17 @@ export function renderUnsorted(
   active: TFile | null,
   host: RowHost,
 ): void {
-  const wrap = body.createDiv({ cls: "syllabus-unsorted" });
-  wrap.createDiv({ cls: "syllabus-sep" });
-  const head = wrap.createDiv({ cls: "syllabus-part" });
-  head.createSpan({ cls: "syllabus-part-title", text: `Unsorted (${files.length})` });
+  const wrap = body.createDiv({ cls: "bookspaces-unsorted" });
+  wrap.createDiv({ cls: "bookspaces-sep" });
+  const head = wrap.createDiv({ cls: "bookspaces-part" });
+  head.createSpan({ cls: "bookspaces-part-title", text: `Unsorted (${files.length})` });
   head.setAttr("title", `Pages in this book's folder that ${MANIFEST_NAME} doesn't list`);
   for (const f of files) {
-    const el = wrap.createDiv({ cls: "syllabus-entry is-unsorted" });
-    el.style.setProperty("--syllabus-depth", "0");
+    const el = wrap.createDiv({ cls: "bookspaces-entry is-unsorted" });
+    el.style.setProperty("--bookspaces-depth", "0");
     if (active && f.path === active.path) el.addClass("is-active");
-    el.createSpan({ cls: "syllabus-chevron" });
-    el.createSpan({ cls: "syllabus-entry-title", text: pageTitle(host.app, f) });
+    el.createSpan({ cls: "bookspaces-chevron" });
+    el.createSpan({ cls: "bookspaces-entry-title", text: pageTitle(host.app, f) });
     attachContext(el, (pos) => void host.openUnsortedMenu(f, pos), { lastScroll: () => host.lastScroll() });
     el.addEventListener("click", () => void host.openFile(f));
     if (host.drag) {

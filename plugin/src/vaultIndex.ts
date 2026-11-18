@@ -5,7 +5,8 @@ import { App, TFile, normalizePath } from "obsidian";
 import type { DisplayTitle, Resolver, Resolved } from "./model";
 import type { Target } from "./parser";
 
-export const MANIFEST_NAME = "SYLLABUS.md";
+import { MANIFEST_NAME } from "./manifestName";
+export { MANIFEST_NAME };
 
 /** Folder path of a file's parent, with the vault root as "". */
 export function rootOf(file: TFile): string {

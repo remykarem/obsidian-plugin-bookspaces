@@ -1,7 +1,7 @@
-// Shared bits for writing a brand-new SYLLABUS.md. Pure: no Obsidian imports.
+// Shared bits for writing a brand-new BOOKSPACE.md. Pure: no Obsidian imports.
 
 export const SUMMARY_NAME = "SUMMARY.md";
-const MANIFEST = "SYLLABUS.md";
+import { MANIFEST_NAME as MANIFEST } from "./manifestName";
 
 /** A title that is safe inside a double-quoted YAML scalar on one line. */
 export function sanitiseTitle(name: string): string {
@@ -9,11 +9,11 @@ export function sanitiseTitle(name: string): string {
 }
 
 /**
- * The frontmatter every new book starts with, followed by a blank line. No `syllabusTitle`:
+ * The frontmatter every new book starts with, followed by a blank line. No `bookspaceTitle`:
  * without one the panel shows the folder name, so renaming the folder renames the book.
  */
-export function syllabusHeader(): string {
-  return `---\nsyllabusVersion: 1\n---\n\n`;
+export function bookspaceHeader(): string {
+  return `---\nbookspaceVersion: 1\n---\n\n`;
 }
 
 /** Natural, numeric-aware, case-insensitive compare (`2 < 10`), with a stable tie-break. */

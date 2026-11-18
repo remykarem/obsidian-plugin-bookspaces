@@ -22,13 +22,13 @@ export function renderTryIt(host: HTMLElement, getSettings: () => GlossarySettin
     .setDesc("Type a line from a page, such as: - **TLS** — a protocol for secure connections")
     .addText((t) => {
       t.setValue(state.text).setPlaceholder("**term** — definition");
-      t.inputEl.addClass("syllabus-pattern-input");
+      t.inputEl.addClass("bookspaces-pattern-input");
       t.onChange((v) => {
         state.text = v;
         out?.setText(describeTry(v, getSettings()));
       });
     });
-  out = host.createDiv({ cls: "syllabus-try-result", text: describeTry(state.text, getSettings()) });
+  out = host.createDiv({ cls: "bookspaces-try-result", text: describeTry(state.text, getSettings()) });
 }
 
 /** The built-ins, one read-only box each so they can be selected and copied. */
@@ -40,7 +40,7 @@ export function renderBuiltins(host: HTMLElement): void {
       .addText((t) => {
         t.setValue(b.source);
         t.inputEl.readOnly = true;
-        t.inputEl.addClass("syllabus-pattern-input");
+        t.inputEl.addClass("bookspaces-pattern-input");
       });
   }
 }

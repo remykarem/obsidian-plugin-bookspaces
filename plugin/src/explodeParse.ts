@@ -1,4 +1,4 @@
-// Reading a note for "Convert note into a Syllabus": its ATX headings and the text between them.
+// Reading a note for "Convert note into a Bookspace": its ATX headings and the text between them.
 // Pure: no Obsidian imports. Setext headings (underlined with === or ---) are not headings here.
 
 export interface Heading {

@@ -1,5 +1,5 @@
 // Pure decisions for the two "reveal" features: which book owns a path, and whether a
-// Files-explorer item should offer "Reveal in Syllabus". No obsidian import.
+// Files-explorer item should offer "Reveal in Bookspaces". No obsidian import.
 
 /** The deepest book root containing `path` ("" is the vault root and contains everything). */
 export function ownerOf(roots: string[], path: string): string | null {
@@ -16,7 +16,7 @@ export type RevealTarget =
   | { kind: "page"; root: string; path: string }; // a file inside a book: show the book, reveal the row
 
 /**
- * What "Reveal in Syllabus" should do for an explorer item, or null to not offer it.
+ * What "Reveal in Bookspaces" should do for an explorer item, or null to not offer it.
  * A folder qualifies only if it is itself a book root; a file qualifies if a book contains it.
  * `path` is vault-relative; the vault root folder is "".
  */

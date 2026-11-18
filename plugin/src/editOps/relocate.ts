@@ -1,6 +1,6 @@
 // Drag and drop: move an entry (with its subtree) to a drop target, or insert a new entry there.
 // Both share `slotAt`, which resolves a target to an insertion line index, indent and bullet.
-import { parseSyllabus, type Entry } from "../parser";
+import { parseBookspace, type Entry } from "../parser";
 import { bulletOf, clean, indentOf, load, type Doc, type EditResult } from "./doc";
 import { defaultBullet, detectUnit, reindent } from "./indentation";
 import { endLine, findPart, locate } from "./locate";
@@ -67,7 +67,7 @@ export function moveEntryTo(text: string, fromLine: number, target: DropTarget):
   const size = end - fromLine + 1;
   const block = reindent(d.lines, fromLine, end, indentOf(d.lines[fromLine]), slot.indent);
   const rest = d.lines.slice(0, fromLine).concat(d.lines.slice(end + 1));
-  const rd: Doc = { ...d, lines: rest, nodes: parseSyllabus(rest.join(d.eol)).nodes };
+  const rd: Doc = { ...d, lines: rest, nodes: parseBookspace(rest.join(d.eol)).nodes };
   const res = insertLine(rd, slot.idx > end ? slot.idx - size : slot.idx, PLACEHOLDER, "entry");
   const lines = res.text.split(d.eol);
   lines.splice(res.line, 1, ...block);

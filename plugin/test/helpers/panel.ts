@@ -1,8 +1,8 @@
-// Mount the real SyllabusView on a fake app, and small DOM drivers.
+// Mount the real BookspaceView on a fake app, and small DOM drivers.
 import { vi } from "vitest";
 import type { WorkspaceLeaf } from "obsidian";
 import { saveLastRoot, saveLevel, type Level } from "../../src/deviceState";
-import { SyllabusView } from "../../src/view";
+import { BookspaceView } from "../../src/view";
 import { Menu, Notice, WorkspaceLeaf as FakeLeaf, setPlatform } from "./obsidian";
 import type { FakeApp } from "./fakeApp";
 
@@ -22,7 +22,7 @@ export function resetWorld(): void {
 }
 
 export interface Panel {
-  view: SyllabusView;
+  view: BookspaceView;
   app: FakeApp;
   el: HTMLElement;
 }
@@ -36,7 +36,7 @@ export interface MountOpts {
 export async function mount(app: FakeApp, o: MountOpts = {}): Promise<Panel> {
   if (o.root !== undefined) saveLastRoot(app, o.root);
   if (o.level) saveLevel(app, o.level);
-  const view = new SyllabusView(new FakeLeaf(app) as unknown as WorkspaceLeaf);
+  const view = new BookspaceView(new FakeLeaf(app) as unknown as WorkspaceLeaf);
   document.body.appendChild(view.contentEl);
   await view.onOpen();
   await settle();
@@ -46,32 +46,32 @@ export async function mount(app: FakeApp, o: MountOpts = {}): Promise<Panel> {
 const all = (el: HTMLElement, sel: string) => Array.from(el.querySelectorAll<HTMLElement>(sel));
 export const q = (el: HTMLElement, sel: string) => el.querySelector<HTMLElement>(sel);
 
-export const title = (p: Panel) => q(p.el, ".syllabus-title")!.textContent;
-export const bodyEl = (p: Panel) => q(p.el, ".syllabus-body")!;
-export const filterInput = (p: Panel) => q(p.el, ".syllabus-filter") as HTMLInputElement;
+export const title = (p: Panel) => q(p.el, ".bookspaces-title")!.textContent;
+export const bodyEl = (p: Panel) => q(p.el, ".bookspaces-body")!;
+export const filterInput = (p: Panel) => q(p.el, ".bookspaces-filter") as HTMLInputElement;
 export const isHidden = (e: HTMLElement | null) => !!e?.classList.contains("is-hidden");
 
 /** Text of each row in the Book list: entries, parts, and separators (as "---"). */
 export function rowTexts(p: Panel): string[] {
-  return all(bodyEl(p), ".syllabus-list > div").map((r) =>
-    r.classList.contains("syllabus-sep") ? "---" : (r.querySelector(".syllabus-entry-title, .syllabus-part-title")?.textContent ?? ""),
+  return all(bodyEl(p), ".bookspaces-list > div").map((r) =>
+    r.classList.contains("bookspaces-sep") ? "---" : (r.querySelector(".bookspaces-entry-title, .bookspaces-part-title")?.textContent ?? ""),
   );
 }
 
-export const rows = (p: Panel) => all(bodyEl(p), ".syllabus-list > div");
+export const rows = (p: Panel) => all(bodyEl(p), ".bookspaces-list > div");
 
 /** The entry or part row with this title (in the list or the Unsorted group). */
 export function row(p: Panel, text: string): HTMLElement {
-  const hit = all(bodyEl(p), ".syllabus-entry, .syllabus-part").find(
-    (r) => r.querySelector(".syllabus-entry-title, .syllabus-part-title")?.textContent === text,
+  const hit = all(bodyEl(p), ".bookspaces-entry, .bookspaces-part").find(
+    (r) => r.querySelector(".bookspaces-entry-title, .bookspaces-part-title")?.textContent === text,
   );
   if (!hit) throw new Error(`No row "${text}"`);
   return hit;
 }
 
-export const separators = (p: Panel) => all(bodyEl(p), ".syllabus-list > .syllabus-sep");
-export const libraryRows = (p: Panel) => all(bodyEl(p), ".syllabus-book");
-export const bookTitles = (p: Panel) => libraryRows(p).map((r) => q(r, ".syllabus-book-title")!.textContent);
+export const separators = (p: Panel) => all(bodyEl(p), ".bookspaces-list > .bookspaces-sep");
+export const libraryRows = (p: Panel) => all(bodyEl(p), ".bookspaces-book");
+export const bookTitles = (p: Panel) => libraryRows(p).map((r) => q(r, ".bookspaces-book-title")!.textContent);
 
 export const lastMenu = () => Menu.last!;
 

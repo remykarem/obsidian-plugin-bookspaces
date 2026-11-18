@@ -2,25 +2,25 @@ import { Notice, Plugin, TFolder } from "obsidian";
 import { makeBook } from "./makeBook";
 import { pickBook } from "./bookPicker";
 import { MANIFEST_NAME, findManifests, owningRoot, rootOf } from "./vaultIndex";
-import { registerRevealInSyllabus } from "./revealActions";
+import { registerRevealInBookspace } from "./revealActions";
 import { registerExplode } from "./explodeNote";
 import { GlossaryView } from "./glossaryView";
 import { VIEW_TYPE_GLOSSARY, openGlossary } from "./glossaryOpen";
 import { loadLastRoot } from "./deviceState";
-import { SyllabusView, VIEW_TYPE } from "./view";
+import { BookspaceView, VIEW_TYPE } from "./view";
 import type { GlossarySettings } from "./glossaryPatterns";
 import { loadPluginData, saveGlossarySettings } from "./pluginData";
-import { SyllabusSettingTab } from "./settingsTab";
+import { BookspacesSettingTab } from "./settingsTab";
 
-export default class SyllabusPlugin extends Plugin {
+export default class BookspacesPlugin extends Plugin {
   async onload(): Promise<void> {
     await loadPluginData(this);
-    this.addSettingTab(new SyllabusSettingTab(this.app, this));
-    this.registerView(VIEW_TYPE, (leaf) => new SyllabusView(leaf));
+    this.addSettingTab(new BookspacesSettingTab(this.app, this));
+    this.registerView(VIEW_TYPE, (leaf) => new BookspaceView(leaf));
     this.registerView(VIEW_TYPE_GLOSSARY, (leaf) => new GlossaryView(leaf));
-    this.addRibbonIcon("book-open", "Open Syllabus", () => void this.activateView());
+    this.addRibbonIcon("book-open", "Open Bookspaces", () => void this.activateView());
     this.registerCommands();
-    registerRevealInSyllabus(this, () => this.activateView());
+    registerRevealInBookspace(this, () => this.activateView());
     this.registerFolderMenu();
     registerExplode(this, (root) => void this.activateView().then((v) => v?.showBook(root)));
     this.placePanel();
@@ -32,9 +32,9 @@ export default class SyllabusPlugin extends Plugin {
   }
 
   private registerCommands(): void {
-    const onView = (use: (v: SyllabusView) => void) => () => void this.activateView().then((v) => v && use(v));
+    const onView = (use: (v: BookspaceView) => void) => () => void this.activateView().then((v) => v && use(v));
     this.addCommand({ id: "open-panel", name: "Open panel", callback: () => void this.activateView() });
-    this.addCommand({ id: "show-library", name: "Show library", callback: onView((v) => v.showLibrary()) });
+    this.addCommand({ id: "show-bookspaces", name: "Show bookspaces", callback: onView((v) => v.showLibrary()) });
     this.addCommand({
       id: "refresh-titles",
       name: "Refresh titles from pages",
@@ -43,7 +43,7 @@ export default class SyllabusPlugin extends Plugin {
     this.addCommand({ id: "open-glossary", name: "Open glossary", callback: () => void this.openGlossaryOfBook() });
     this.addCommand({ id: "open-book", name: "Open book…", callback: () => void this.openBook() });
     this.addCommand({
-      id: "create-syllabus",
+      id: "create-bookspace",
       name: `Create ${MANIFEST_NAME} in this note's folder`,
       callback: () => this.createManifest(),
     });
@@ -55,7 +55,7 @@ export default class SyllabusPlugin extends Plugin {
       this.app.workspace.on("file-menu", (menu, file) => {
         if (!(file instanceof TFolder)) return;
         menu.addItem((item) =>
-          item.setTitle("Make this a Syllabus book").setIcon("book-open").onClick(() => void makeBook(this.app, file)),
+          item.setTitle("Make this a Bookspace").setIcon("book-open").onClick(() => void makeBook(this.app, file)),
         );
       }),
     );
@@ -98,7 +98,7 @@ export default class SyllabusPlugin extends Plugin {
     (await this.activateView())?.showBook(root);
   }
 
-  private async activateView(): Promise<SyllabusView | null> {
+  private async activateView(): Promise<BookspaceView | null> {
     const { workspace } = this.app;
     let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
     if (!leaf) {
@@ -108,6 +108,6 @@ export default class SyllabusPlugin extends Plugin {
       leaf = created;
     }
     await workspace.revealLeaf(leaf);
-    return leaf.view instanceof SyllabusView ? leaf.view : null;
+    return leaf.view instanceof BookspaceView ? leaf.view : null;
   }
 }

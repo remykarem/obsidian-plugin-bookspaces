@@ -21,7 +21,7 @@ class BookPicker extends FuzzySuggestModal<LoadedBook> {
   }
 }
 
-/** Fuzzy-pick a book from every SYLLABUS.md in the vault. */
+/** Fuzzy-pick a book from every BOOKSPACE.md in the vault. */
 export async function pickBook(app: App): Promise<string | null> {
   const books = await loadBooks(app);
   if (!books.length) return null;

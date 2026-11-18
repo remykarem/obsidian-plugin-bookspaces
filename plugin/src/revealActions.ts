@@ -1,7 +1,7 @@
 import { Notice, TFile, TFolder, type App, type Plugin, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
 import { MANIFEST_NAME, findManifests, rootOf } from "./vaultIndex";
 import { revealTarget, type RevealTarget } from "./reveal";
-import type { SyllabusView } from "./view";
+import type { BookspaceView } from "./view";
 
 /** The explorer view's undocumented API; every use is type-checked. */
 interface ExplorerLike {
@@ -27,20 +27,20 @@ export async function revealInFiles(app: App, root: string): Promise<void> {
       return;
     }
   } catch (e) {
-    console.error("Syllabus: reveal in Files failed", e);
+    console.error("Bookspaces: reveal in Files failed", e);
   }
   new Notice("Couldn't highlight the folder in Files; this Obsidian version doesn't support it.");
 }
 
-/** Show the book (and the page's row) in the Syllabus panel. */
-async function applyTarget(activate: () => Promise<SyllabusView | null>, t: RevealTarget): Promise<void> {
+/** Show the book (and the page's row) in the Bookspaces panel. */
+async function applyTarget(activate: () => Promise<BookspaceView | null>, t: RevealTarget): Promise<void> {
   const view = await activate();
-  if (!view) return void new Notice("Couldn't open the Syllabus panel.");
+  if (!view) return void new Notice("Couldn't open the Bookspaces panel.");
   view.showBook(t.root, t.kind === "page" ? t.path : undefined);
 }
 
-/** Wire the "Reveal in Syllabus" file-menu item and command. */
-export function registerRevealInSyllabus(plugin: Plugin, activate: () => Promise<SyllabusView | null>): void {
+/** Wire the "Reveal in Bookspaces" file-menu item and command. */
+export function registerRevealInBookspace(plugin: Plugin, activate: () => Promise<BookspaceView | null>): void {
   const { app } = plugin;
   const targetFor = (file: TAbstractFile): RevealTarget | null => {
     if (file instanceof TFile && file.name === MANIFEST_NAME) return null; // the manifest is not a page
@@ -53,17 +53,17 @@ export function registerRevealInSyllabus(plugin: Plugin, activate: () => Promise
       const t = targetFor(file);
       if (!t) return;
       menu.addItem((i) =>
-        i.setTitle("Reveal in Syllabus").setIcon("book-open").onClick(() => void applyTarget(activate, t)),
+        i.setTitle("Reveal in Bookspaces").setIcon("book-open").onClick(() => void applyTarget(activate, t)),
       );
     }),
   );
   plugin.addCommand({
     id: "reveal-active-file",
-    name: "Reveal active file in Syllabus",
+    name: "Reveal active file in Bookspaces",
     callback: () => {
       const file = app.workspace.getActiveFile();
       const t = file && targetFor(file);
-      if (!t) return void new Notice("The active file isn't in a Syllabus book.");
+      if (!t) return void new Notice("The active file isn't in a bookspace.");
       void applyTarget(activate, t);
     },
   });

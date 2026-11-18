@@ -14,7 +14,7 @@ Goal: every module does one job, pure logic is kept apart from Obsidian glue, an
 
 ### Result (done 2026-11-14)
 
-Behaviour was checked by two independent reviewers against the original at git HEAD: the `view.ts` split by a method-by-method comparison (27 of 27 preserved), and model, edits, actions and parser by running old and new code on 600 fuzzed documents plus the real fixtures. The only difference found is cosmetic: when both `syllabusNumbered` and `syllabusCollapsible` are invalid, their two warnings appear in the opposite order.
+Behaviour was checked by two independent reviewers against the original at git HEAD: the `view.ts` split by a method-by-method comparison (27 of 27 preserved), and model, edits, actions and parser by running old and new code on 600 fuzzed documents plus the real fixtures. The only difference found is cosmetic: when both `bookspaceNumbered` and `bookspaceCollapsible` are invalid, their two warnings appear in the opposite order.
 
 | File | Before | After |
 |---|---|---|
@@ -25,19 +25,19 @@ Behaviour was checked by two independent reviewers against the original at git H
 | `parser.ts` | 306 | 175, plus `frontmatter` and `options` (a table-driven option schema that also generates the gear menu) |
 
 - [x] Split `view.ts`, `model.ts`, `edits.ts`, `actions.ts` and `parser.ts`.
-- [x] Break up `buildRows`, `render`, `onOpen`, `openEntryMenu`, `openOptionsMenu`, `parseSyllabus`, `createPageForStub`.
+- [x] Break up `buildRows`, `render`, `onOpen`, `openEntryMenu`, `openOptionsMenu`, `parseBookspace`, `createPageForStub`.
 - [x] Make the options table-driven (`OPTION_SCHEMA` in `options.ts`), used by validation and by the gear menu.
 - [x] All tests pass (150), `tsc` is clean, and a fresh reviewer confirmed behaviour.
 
 ## Features not built yet
 
-- [x] Glossary: generated read-only page (`syllabus-glossary` view) of every boldfaced term, opened from a plain row above Unsorted; option `syllabusGlossary` (default on); pure extractor `glossaryExtract.ts`, cache `glossaryIndex.ts`. See SPEC section 6a.
+- [x] Glossary: generated read-only page (`bookspaces-glossary` view) of every boldfaced term, opened from a plain row above Unsorted; option `bookspaceGlossary` (default on); pure extractor `glossaryExtract.ts`, cache `glossaryIndex.ts`. See SPEC section 6a.
 - [ ] Glossary: verify in real Obsidian (not possible in tests): the click jump (editing mode `setSelection` + `scrollIntoView`, reading mode `setEphemeralState` with `match`, `eState` on open), the leaf choice (most recent Markdown tab, new tab if none), the view restoring after a restart, the row's active state on `active-leaf-change`, focus not raising the keyboard on a phone, and scan smoothness on a large book on a phone (chunks of 8 files / 8 ms).
 - [x] Glossary definition patterns: settings tab (`settingsTab.ts`, `patternRows.ts`, `patternTry.ts`), `data.json` via `pluginData.ts`, pure `glossaryPatterns.ts` / `glossaryDefinition.ts`, built-in dash and colon patterns, label stoplist. See SPEC sections 5a and 6a.
-- [ ] Glossary patterns: verify in real Obsidian (not possible in tests): the settings tab renders and is usable on a phone (row layout with toggle, text box and three icon buttons; keyboard; 44 px targets), `loadData` / `saveData` round-trip to `.obsidian/plugins/syllabus/data.json`, open Glossary pages and the panel row refresh after a change, and `RegExp` named groups plus the `d` flag on the oldest supported iOS (a fallback without `d` exists but is untested on a device). JavaScript cannot interrupt a catastrophic regex: only the length limits and the settings-tab probe mitigate it; check the probe's 30 ms threshold on a phone.
+- [ ] Glossary patterns: verify in real Obsidian (not possible in tests): the settings tab renders and is usable on a phone (row layout with toggle, text box and three icon buttons; keyboard; 44 px targets), `loadData` / `saveData` round-trip to `.obsidian/plugins/bookspaces/data.json`, open Glossary pages and the panel row refresh after a change, and `RegExp` named groups plus the `d` flag on the oldest supported iOS (a fallback without `d` exists but is untested on a device). JavaScript cannot interrupt a catastrophic regex: only the length limits and the settings-tab probe mitigate it; check the probe's 30 ms threshold on a phone.
 - [ ] Glossary: tune noise on real books (bold that is a whole sentence ending in a full stop, short acronyms such as `CA`, bold with a trailing dash definition `**term** \u2014 ...`).
 
-- [x] "Make this a Syllabus book": folder context menu (`file-menu`, also the mobile long-press menu) and the existing command share one flow with a start modal (folder structure, SUMMARY.md, empty). Pure: `seedFromFolder.ts`, `convertSummary.ts`, `newBook.ts`; glue: `makeBook.ts`, `makeBookModal.ts`. Output of `convertSummary` is identical to `summary_to_syllabus.py` on all 20 real SUMMARY.md bodies. Differences: frontmatter title is the folder name (the script reads `book.toml`); an empty stub title `[]()` becomes `- Untitled`; link targets with one level of parentheses are recognised; stray lines (such as `## Goals`) are reported.
+- [x] "Make this a Bookspace": folder context menu (`file-menu`, also the mobile long-press menu) and the existing command share one flow with a start modal (folder structure, SUMMARY.md, empty). Pure: `seedFromFolder.ts`, `convertSummary.ts`, `newBook.ts`; glue: `makeBook.ts`, `makeBookModal.ts`. Output of `convertSummary` is identical to `summary_to_bookspace.py` on all 20 real SUMMARY.md bodies. Differences: frontmatter title is the folder name (the script reads `book.toml`); an empty stub title `[]()` becomes `- Untitled`; link targets with one level of parentheses are recognised; stray lines (such as `## Goals`) are reported.
 - [ ] Make-book: check on a real phone and in real Obsidian (menu item appears for folders only, modal tap sizes, Notice length, `file-menu` on the vault root).
 
 - [x] Move separators. A `---` is a single line, so it moves alone, by drag or by "Move up" / "Move down" in its menu. Reuse the insert boundary rules and the leading-`---` guard (never make it line 0 in a file with no frontmatter). (Superseded: a part now ends at its first separator, so a separator never travels with a part.) Reuse the insert padding rules for blank lines.
@@ -45,9 +45,9 @@ Behaviour was checked by two independent reviewers against the original at git H
 - [x] A part's scope ends at the first `---` or the next part (collapse, depth, numbering with one running counter, move/drop targets, new-page folders). Entries after a separator are top-level. Needs a check in real Obsidian, and on a real book that used `---` inside parts.
 - [x] Create a page for a missing link, not just a stub (`missingTarget.ts` plans, `missingPage.ts` creates; the link text is never changed).
 
-- [x] Library view: searchable book list (`library.ts` pure, `libraryView.ts` DOM), "‹ Library" back control replacing the dropdown, "Open book…" and "Show library" commands, per-device level.
-- [x] Library grouped by parent folder (deep parents as "A / B"), alphabetical, no stub count, last-opened marked in place.
-- [x] "Reveal in Files" (Library row menu) and "Reveal in Syllabus" (file-menu + command); pure logic tested.
+- [x] Bookspaces list view: searchable book list (`library.ts` pure, `libraryView.ts` DOM), "‹ Bookspaces" back control replacing the dropdown, "Open book…" and "Show bookspaces" commands, per-device level.
+- [x] Bookspaces list grouped by parent folder (deep parents as "A / B"), alphabetical, no stub count, last-opened marked in place.
+- [x] "Reveal in Files" (Bookspaces row menu) and "Reveal in Bookspaces" (file-menu + command); pure logic tested.
 - [x] "Refresh titles from pages": pure `refreshTitles.ts` (19 tests incl. a 300-document fuzz), glue `refreshActions.ts`, modal `refreshModal.ts`; gear menu, empty-space menu, command, and automatic after import.
 - [x] Titles: bare `[[Note]]` stays bare and shows the page's live title (`Entry.titled`, `displayTitle` lookup in `buildRows`, `Row.label`, `TitleWatch` on metadata `changed`); refresh no longer touches bare links; `linkTo` no longer writes aliases for wikilinks.
 - [ ] Live titles: verify in real Obsidian that retitling a page updates the nav without losing scroll, collapse state or the filter text, and that the file name shows (not blank) before indexing.
@@ -55,7 +55,7 @@ Behaviour was checked by two independent reviewers against the original at git H
 - [x] Refresh titles now also drops aliases from resolved wikilinks (`kind: "retitle" | "dropAlias"`, `refreshSummary.ts` wording, modal explains titles come from pages); tests updated (380 total).
 - [ ] Refresh titles: verify in real Obsidian that after an import the cache wait (`changed` / `resolved`, 5 s timeout) lets titles refresh, that the Notice reads well, and that the confirm modal is comfortable on a phone.
 - [ ] Reveal: verify in real Obsidian (desktop + phone) that the explorer leaf `revealInFolder` highlights the folder.
-- [ ] Library: check on a real phone (tap sizes, keyboard behaviour). (The DOM-level test is done: see "Panel tests".)
+- [ ] Bookspaces list: check on a real phone (tap sizes, keyboard behaviour). (The DOM-level test is done: see "Panel tests".)
 
 ### Still over the guidelines (re-measured 2026-11-15)
 
@@ -65,8 +65,8 @@ Done: `view.ts` went from 432 to 305 lines. Moved out: `bookRender.ts` (Book ren
 - [ ] Optional: bring those four to about 30 lines; `view.ts` is 305, about on target.
 - [x] Add a DOM-level test for the panel (fake `obsidian` module plus a DOM) so view changes aren't checked only by review. See "Panel tests" below.
 
-- [x] "Convert note into a Syllabus" (`explode`): file-menu item on Markdown files plus a command; pure `explodeParse.ts`, `explodePlan.ts`; glue `explodeNote.ts`, `explodeModal.ts`. See SPEC section 3b.
-- [ ] Convert note: verify in real Obsidian (not possible in tests): the item appears on Markdown files only (desktop right-click and mobile long-press), the `<select>` and buttons are comfortable to tap, `generateMarkdownLink` with a not-yet-existing SYLLABUS.md path (links are written after the notes exist), `vault.delete(folder, true)` in the rollback, the panel opening on the new book once the index catches up, and a large note on a phone.
+- [x] "Convert note into a Bookspace" (`explode`): file-menu item on Markdown files plus a command; pure `explodeParse.ts`, `explodePlan.ts`; glue `explodeNote.ts`, `explodeModal.ts`. See SPEC section 3b.
+- [ ] Convert note: verify in real Obsidian (not possible in tests): the item appears on Markdown files only (desktop right-click and mobile long-press), the `<select>` and buttons are comfortable to tap, `generateMarkdownLink` with a not-yet-existing BOOKSPACE.md path (links are written after the notes exist), `vault.delete(folder, true)` in the rollback, the panel opening on the new book once the index catches up, and a large note on a phone.
 - [ ] Convert note: known gaps. Setext headings are not split; the note's frontmatter is not copied; relative links, footnotes and attachments inside copied text are left as they are.
 
 ## Rename part (done 2026-11-18)
@@ -76,13 +76,13 @@ Done: `view.ts` went from 432 to 305 lines. Moved out: `bookRender.ts` (Book ren
 
 ## Expand all / Collapse all (done 2026-11-14)
 
-Gear menu and empty-space menu, collapsible books only. Per-device, never touches `SYLLABUS.md`. `syllabusExpand` was removed (2026-11-14): the device remembers a collapse mode (`expanded`/`collapsed`) per book plus hand-toggled flips (`{mode, keys}`); a node is collapsed iff mode is collapsed XOR flipped. Expand/Collapse all set the mode and clear flips (`setAll` in `view.ts`; `toggleAll.ts` deleted). Old `{expand, keys}` state loads as expanded, no flips. Not yet checked in a running Obsidian (menu placement, desktop and mobile).
+Gear menu and empty-space menu, collapsible books only. Per-device, never touches `BOOKSPACE.md`. `bookspaceExpand` was removed (2026-11-14): the device remembers a collapse mode (`expanded`/`collapsed`) per book plus hand-toggled flips (`{mode, keys}`); a node is collapsed iff mode is collapsed XOR flipped. Expand/Collapse all set the mode and clear flips (`setAll` in `view.ts`; `toggleAll.ts` deleted). Old `{expand, keys}` state loads as expanded, no flips. Not yet checked in a running Obsidian (menu placement, desktop and mobile).
 
 ## Panel tests
 
-DOM-level tests mount the real `SyllabusView` on a fake Obsidian (`test/helpers/`) under happy-dom (`test/panel/*.test.ts`, each file opts in with `// @vitest-environment happy-dom`). Run the refactor of `view.ts` against them; they pin Library, Book, collapse, filter, context and gear menus, mobile gestures, and desktop drag and drop.
+DOM-level tests mount the real `BookspaceView` on a fake Obsidian (`test/helpers/`) under happy-dom (`test/panel/*.test.ts`, each file opts in with `// @vitest-environment happy-dom`). Run the refactor of `view.ts` against them; they pin the Bookspaces list, Book, collapse, filter, context and gear menus, mobile gestures, and desktop drag and drop.
 
 - `vitest.config.mts` aliases `obsidian` to `test/helpers/obsidian.ts` (Menu records items, Notice records messages, `setPlatform("phone" | "desktop")`, the `createDiv`/`addClass`/... helpers on `HTMLElement`). `test/helpers/fakeApp.ts` is the in-memory vault, metadata cache (computed live from the file text; fire `metadataCache.trigger("changed", file)` yourself), workspace and per-device storage. `fixtures.ts` is the small vault; `panel.ts`/`events.ts` mount and drive it.
 - Fake timers are always on; call `settle()` after an action to run the debounced refresh and pending promises.
 - Not covered by the fake: real layout (happy-dom reports no sizes; drop zones use a stubbed `getBoundingClientRect`), scroll position and `scrollIntoView`, CSS, real `Modal`/suggest dialogs (Add entry, Link to existing page, Place under and the Refresh confirm are only checked up to the point the dialog opens), and Obsidian's own indexing timing.
-- Two bugs found while writing them were fixed (2026-11-15) and their `it.fails` dropped: the Library filter re-rendered the Book (`setFilter` now draws the level on show, leaving the filter input alone), and reopening the panel did not restore the saved collapse mode and flips (`onOpen` now goes through `select`).
+- Two bugs found while writing them were fixed (2026-11-15) and their `it.fails` dropped: the Bookspaces filter re-rendered the Book (`setFilter` now draws the level on show, leaving the filter input alone), and reopening the panel did not restore the saved collapse mode and flips (`onOpen` now goes through `select`).

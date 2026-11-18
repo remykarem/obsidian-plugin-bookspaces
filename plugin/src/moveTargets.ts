@@ -1,11 +1,11 @@
 // Pure helpers for "where can this entry go?". No Obsidian imports.
 
-import { parseSyllabus, walkEntries, type Entry } from "./parser";
+import { parseBookspace, walkEntries, type Entry } from "./parser";
 
 /** The entry at `line` together with the lines of everything nested under it, or null. */
 export function entryBlockLines(text: string, line: number): Set<number> | null {
   let found: Entry | null = null;
-  walkEntries(parseSyllabus(text).nodes, (e) => {
+  walkEntries(parseBookspace(text).nodes, (e) => {
     if (e.line === line) found = e;
   });
   if (!found) return null;
@@ -16,7 +16,7 @@ export function entryBlockLines(text: string, line: number): Set<number> | null 
 
 /** The last top-level entry in a part's scope (before the first separator or next part), or null if it has none. */
 export function lastEntryOfPart(text: string, partLine: number): Entry | null {
-  const { nodes } = parseSyllabus(text);
+  const { nodes } = parseBookspace(text);
   const start = nodes.findIndex((n) => n.type === "part" && n.line === partLine);
   if (start < 0) return null;
   let last: Entry | null = null;

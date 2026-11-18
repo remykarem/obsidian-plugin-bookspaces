@@ -24,9 +24,9 @@ describe("entry context menu", () => {
     expect(await menuOf(row(p, "Setup guide"))).toEqual([
       "Open", "Move up", "Move down", "Indent", "x Outdent", "Move to…",
       "Add child entry…", "Add entry below…", "Make stub",
-      "Insert separator above", "Insert part above…", "Remove from syllabus",
+      "Insert separator above", "Insert part above…", "Remove from book",
     ]);
-    expect(lastMenu().find("Remove from syllabus").warning).toBe(true);
+    expect(lastMenu().find("Remove from book").warning).toBe(true);
   });
 
   it("disables moves that are not possible (first entry, nested entry)", async () => {
@@ -57,7 +57,7 @@ describe("entry context menu", () => {
   });
 
   it("a book newer than the plugin supports is read-only: no menu, a Notice", async () => {
-    const p = await mount(makeVault({ guideFm: "syllabusVersion: 2" }), { root: "Guide" });
+    const p = await mount(makeVault({ guideFm: "bookspaceVersion: 2" }), { root: "Guide" });
     rightClick(row(p, "Welcome"));
     await settle();
     expect(Notice.messages.some((m) => m.includes("newer format version"))).toBe(true);
@@ -97,7 +97,7 @@ describe("part and separator menus", () => {
   });
 });
 
-describe("menu actions rewrite SYLLABUS.md", () => {
+describe("menu actions rewrite BOOKSPACE.md", () => {
   it("Move up on an entry swaps it with the one above", async () => {
     const p = await open();
     const before = lines(p);
@@ -140,10 +140,10 @@ describe("menu actions rewrite SYLLABUS.md", () => {
     expect(separators(p)).toHaveLength(3);
   });
 
-  it("Remove from syllabus deletes the entry's line", async () => {
+  it("Remove from book deletes the entry's line", async () => {
     const p = await open();
     await menuOf(row(p, "Later"));
-    lastMenu().click("Remove from syllabus");
+    lastMenu().click("Remove from book");
     await settle();
     expect(manifest(p)).not.toContain("later.md");
   });
@@ -217,6 +217,6 @@ describe("Library row menu", () => {
     rightClick(libraryRows(p)[1]);
     lastMenu().click("Open book");
     await settle();
-    expect(p.el.querySelector(".syllabus-title")!.textContent).toBe("Notes");
+    expect(p.el.querySelector(".bookspaces-title")!.textContent).toBe("Notes");
   });
 });

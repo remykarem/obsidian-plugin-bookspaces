@@ -1,7 +1,7 @@
-// Best-effort mdBook SUMMARY.md to SYLLABUS.md conversion. Pure: no Obsidian imports.
-// Mirrors scripts/summary_to_syllabus.py (see SPEC.md section 7); differences are listed in TODO.md.
+// Best-effort mdBook SUMMARY.md to BOOKSPACE.md conversion. Pure: no Obsidian imports.
+// Mirrors scripts/summary_to_bookspace.py (see SPEC.md section 7); differences are listed in TODO.md.
 
-import { isSeedable, syllabusHeader } from "./newBook";
+import { isSeedable, bookspaceHeader } from "./newBook";
 
 export interface ConvertResult {
   text: string;
@@ -160,6 +160,6 @@ export function convertSummary(input: ConvertInput): ConvertResult {
   for (const raw of input.summary.replace(/^﻿/, "").split(/\r?\n/)) handleLine(raw, st);
   while (st.out.length && !st.out[0].trim()) st.out.shift();
   const body = st.out.join("\n").replace(/\n+$/, "");
-  const text = syllabusHeader() + (body ? body + "\n" : "");
+  const text = bookspaceHeader() + (body ? body + "\n" : "");
   return { text, warnings: problems(st, input), entries: st.entries, stubs: st.stubs };
 }

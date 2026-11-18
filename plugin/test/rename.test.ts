@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renamePart } from "../src/edits";
 import { cleanPartTitle } from "../src/editOps/rename";
 import { moveFlip, partKeyAt } from "../src/renameKeys";
-import { parseSyllabus, walkEntries } from "../src/parser";
+import { parseBookspace, walkEntries } from "../src/parser";
 
 const BOOK = "- intro\n\n# A\n\n- a1\n  - a1x\n\n---\n\n# B\n\n- b1\n";
 
@@ -23,7 +23,7 @@ describe("renamePart", () => {
   it("keeps a title of only dashes: it is still a part, not a separator", () => {
     const r = renamePart(BOOK, 2, "---")!;
     expect(r).toContain("# ---\n");
-    const nodes = parseSyllabus(r).nodes;
+    const nodes = parseBookspace(r).nodes;
     expect(nodes.filter((n) => n.type === "part").map((n) => n.type === "part" && n.title)).toEqual(["---", "B"]);
     expect(nodes.filter((n) => n.type === "separator")).toHaveLength(1);
   });
@@ -37,7 +37,7 @@ describe("renamePart", () => {
   it("accepts brackets, pipes, quotes, emoji and very long titles", () => {
     for (const t of ["[[x|y]] [z](u)", '"q" | `c` *s*', "🚀 Launch", "x".repeat(5000), "a: b # c", "- item", "<!-- c"]) {
       const r = renamePart(BOOK, 2, t)!;
-      const p = parseSyllabus(r).nodes.filter((n) => n.type === "part");
+      const p = parseBookspace(r).nodes.filter((n) => n.type === "part");
       expect(p[0].type === "part" && p[0].title).toBe(cleanPartTitle(t));
       expect(p).toHaveLength(2);
     }
@@ -67,7 +67,7 @@ describe("renamePart fuzz", () => {
       const eol = rand() < 0.3 ? "\r\n" : "\n";
       const lines = Array.from({ length: 3 + Math.floor(rand() * 15) }, () => PIECES[Math.floor(rand() * PIECES.length)]);
       const text = lines.join(eol);
-      const book = parseSyllabus(text);
+      const book = parseBookspace(text);
       for (const part of book.nodes.filter((x) => x.type === "part")) {
         const out = renamePart(text, part.line, "Renamed! " + n);
         expect(out).not.toBeNull();
@@ -75,7 +75,7 @@ describe("renamePart fuzz", () => {
         expect(b).toHaveLength(a.length);
         expect(a.flatMap((l, i) => (l === b[i] ? [] : [i]))).toEqual([part.line]);
         expect(out!.includes("\r\n")).toBe(eol === "\r\n");
-        const nb = parseSyllabus(out!);
+        const nb = parseBookspace(out!);
         const strip = (x: typeof book) => JSON.stringify(x.nodes.map((m) => (m.line === part.line && m.type === "part" ? { ...m, title: "" } : m)));
         expect(strip(nb)).toBe(strip(book));
         let c1 = 0, c2 = 0;

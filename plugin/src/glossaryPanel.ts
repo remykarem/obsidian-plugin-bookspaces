@@ -41,12 +41,12 @@ export class GlossaryPanel {
   /** `addSep`: draw a divider above the row (the book's last row is not a separator). */
   render(body: HTMLElement, root: string, s: GlossaryRowState, addSep: boolean): void {
     if (!s.visible) return;
-    const wrap = body.createDiv({ cls: "syllabus-glossary" });
-    if (addSep) wrap.createDiv({ cls: "syllabus-sep" });
-    const el = wrap.createDiv({ cls: "syllabus-entry is-glossary-row" });
-    el.style.setProperty("--syllabus-depth", "0");
+    const wrap = body.createDiv({ cls: "bookspaces-glossary" });
+    if (addSep) wrap.createDiv({ cls: "bookspaces-sep" });
+    const el = wrap.createDiv({ cls: "bookspaces-entry is-glossary-row" });
+    el.style.setProperty("--bookspaces-depth", "0");
     if (s.active) el.addClass("is-active");
-    el.createSpan({ cls: "syllabus-entry-title", text: "Glossary" });
+    el.createSpan({ cls: "bookspaces-entry-title", text: "Glossary" });
     el.setAttr("title", "Every boldfaced term in this book, as a page");
     el.addEventListener("click", () => void openGlossary(this.app, root));
   }

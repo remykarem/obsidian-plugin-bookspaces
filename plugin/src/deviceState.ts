@@ -8,8 +8,8 @@ export interface DeviceStorage {
   saveLocalStorage(key: string, data: unknown): void;
 }
 
-export const LS_LAST_ROOT = "syllabus:last-root";
-export const lsToggled = (root: string) => `syllabus:toggled:${root}`;
+export const LS_LAST_ROOT = "bookspaces:last-root";
+export const lsToggled = (root: string) => `bookspaces:toggled:${root}`;
 
 export interface ToggleState {
   mode: CollapseMode;
@@ -31,7 +31,7 @@ const emptyState = (): ToggleState => ({ mode: "expanded", toggled: new Set() })
 /**
  * Read a book's saved collapse state, stored as `{mode, keys}`. Missing, unreadable or
  * old-format state (`{expand, keys}`, no `mode`) yields mode "expanded" with no flips: the
- * old keys were relative to the retired `syllabusExpand` option, so they are discarded.
+ * old keys were relative to the retired `bookspaceExpand` option, so they are discarded.
  */
 export function loadToggleState(store: DeviceStorage, root: string): ToggleState {
   try {
@@ -49,7 +49,7 @@ export function saveToggleState(store: DeviceStorage, root: string, state: Toggl
   store.saveLocalStorage(lsToggled(root), JSON.stringify({ mode: state.mode, keys: [...state.toggled] }));
 }
 
-export const LS_LEVEL = "syllabus:level";
+export const LS_LEVEL = "bookspaces:level";
 export type Level = "library" | "book";
 
 /** Which level the panel was last on. Anything unreadable means "book". */

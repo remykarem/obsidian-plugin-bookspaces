@@ -5,7 +5,7 @@ import { GlossaryView } from "../../src/glossaryView";
 import { glossaryFromData } from "../../src/glossaryPatterns";
 import { settingsFor } from "../../src/glossarySettings";
 import { saveGlossarySettings } from "../../src/pluginData";
-import { SAVE_DELAY_MS, SyllabusSettingTab, type SettingsHost } from "../../src/settingsTab";
+import { SAVE_DELAY_MS, BookspacesSettingTab, type SettingsHost } from "../../src/settingsTab";
 import { click, type as typeInto } from "../helpers/events";
 import type { FakeApp } from "../helpers/fakeApp";
 import { makeVault } from "../helpers/fixtures";
@@ -29,7 +29,7 @@ async function openView(app: FakeApp) {
   await v.onOpen();
   await v.setState({ root: "Guide" }, {} as never);
   await settle(600);
-  return { v, el: v.contentEl, entries: () => [...v.contentEl.querySelectorAll<HTMLElement>(".syllabus-glossary-entry")].map((e) => e.textContent) };
+  return { v, el: v.contentEl, entries: () => [...v.contentEl.querySelectorAll<HTMLElement>(".bookspaces-glossary-entry")].map((e) => e.textContent) };
 }
 
 describe("Glossary page with definition patterns", () => {
@@ -37,13 +37,13 @@ describe("Glossary page with definition patterns", () => {
     const g = await openView(await vault());
     expect(g.entries()).toContain("some keyword phrase — xxx");
     expect(g.entries().some((t) => t!.startsWith("Note"))).toBe(false);
-    const e = [...g.el.querySelectorAll(".syllabus-glossary-entry")].find((x) => x.textContent!.startsWith("some keyword"))!;
-    expect(e.querySelector(".syllabus-glossary-sentence strong")).toBeNull();
+    const e = [...g.el.querySelectorAll(".bookspaces-glossary-entry")].find((x) => x.textContent!.startsWith("some keyword"))!;
+    expect(e.querySelector(".bookspaces-glossary-sentence strong")).toBeNull();
   });
 
   it("the filter matches the definition", async () => {
     const g = await openView(await vault());
-    typeInto(g.el.querySelector<HTMLInputElement>(".syllabus-glossary-filter")!, "xxx");
+    typeInto(g.el.querySelector<HTMLInputElement>(".bookspaces-glossary-filter")!, "xxx");
     expect(g.entries()).toEqual(["some keyword phrase — xxx"]);
   });
 
@@ -64,10 +64,10 @@ describe("Glossary page with definition patterns", () => {
     for (const p of ["Guide/Basics.md", "Guide/Extra.md"]) await app.vault.modify(file(app, p), "text");
     await app.vault.modify(file(app, "Guide/Intro.md"), "**Key** is **Foo**: bar");
     const p = await mount(app, { root: "Guide" });
-    expect(p.el.querySelector(".syllabus-glossary")).not.toBeNull();
+    expect(p.el.querySelector(".bookspaces-glossary")).not.toBeNull();
     settingsFor(app).set({ useBuiltins: false });
     await settle(900);
-    expect(p.el.querySelector(".syllabus-glossary")).not.toBeNull(); // Key still a sentence term
+    expect(p.el.querySelector(".bookspaces-glossary")).not.toBeNull(); // Key still a sentence term
   });
 });
 
@@ -78,16 +78,16 @@ function setup(data: unknown = null) {
   plugin.data = data;
   plugin.saveGlossary = (g) => saveGlossarySettings(plugin as never, g);
   settingsFor(app).set(glossaryFromData(data));
-  const tab = new SyllabusSettingTab(app as never, plugin);
+  const tab = new BookspacesSettingTab(app as never, plugin);
   document.body.appendChild(tab.containerEl);
   tab.display();
   const el = tab.containerEl;
   return {
     app, plugin, tab, el,
-    rows: () => [...el.querySelectorAll<HTMLElement>(".syllabus-pattern-row")],
+    rows: () => [...el.querySelectorAll<HTMLElement>(".bookspaces-pattern-row")],
     saved: () => glossaryFromData(plugin.data),
-    msg: (i: number) => el.querySelectorAll(".syllabus-pattern-row")[i].querySelector(".syllabus-pattern-msg")!.textContent,
-    input: (i: number) => el.querySelectorAll(".syllabus-pattern-row")[i].querySelector<HTMLInputElement>("input[type=text]")!,
+    msg: (i: number) => el.querySelectorAll(".bookspaces-pattern-row")[i].querySelector(".bookspaces-pattern-msg")!.textContent,
+    input: (i: number) => el.querySelectorAll(".bookspaces-pattern-row")[i].querySelector<HTMLInputElement>("input[type=text]")!,
     btn: (label: string) => [...el.querySelectorAll<HTMLElement>("button, [aria-label]")].find((b) => b.textContent === label || b.getAttribute("aria-label") === label)!,
   };
 }
@@ -99,7 +99,7 @@ describe("settings tab", () => {
     const t = setup(withData);
     expect(t.rows()).toHaveLength(3);
     expect(t.input(0).value).toBe(OK);
-    expect(t.input(0).classList.contains("syllabus-pattern-input")).toBe(true);
+    expect(t.input(0).classList.contains("bookspaces-pattern-input")).toBe(true);
     expect(t.msg(0)).toBe("Valid.");
     expect(t.msg(1)).toContain("Syntax error");
     expect(t.msg(2)).toBe("Missing named group: (?<def>…).");
@@ -107,7 +107,7 @@ describe("settings tab", () => {
 
   it("lists the built-ins read-only and the stoplist hint", () => {
     const t = setup();
-    const boxes = [...t.el.querySelectorAll<HTMLInputElement>(".syllabus-builtin-list input")];
+    const boxes = [...t.el.querySelectorAll<HTMLInputElement>(".bookspaces-builtin-list input")];
     expect(boxes).toHaveLength(5);
     expect(boxes.every((b) => b.readOnly && b.value.includes("(?<term>"))).toBe(true);
     expect(t.el.textContent).toContain("Skips labels such as Note");
@@ -179,7 +179,7 @@ describe("settings tab", () => {
     const box = t.el.querySelectorAll<HTMLInputElement>("input[type=text]");
     const tryBox = [...box].find((b) => b.getAttribute("placeholder") === "**term** — definition")!;
     typeInto(tryBox, "- **Arrow** => points **here**");
-    const out = () => t.el.querySelector(".syllabus-try-result")!.textContent;
+    const out = () => t.el.querySelector(".bookspaces-try-result")!.textContent;
     expect(out()).toBe('Matched your pattern "Pattern 1". Term: Arrow. Definition: points here');
     typeInto(tryBox, "**x** — y");
     expect(out()).toContain('Matched built-in pattern "Em dash');

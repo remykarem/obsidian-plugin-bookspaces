@@ -15,18 +15,18 @@ describe("deviceState", () => {
     const s = fakeStore();
     expect(loadLastRoot(s)).toBeNull();
     saveLastRoot(s, "Books/A");
-    expect(s.data["syllabus:last-root"]).toBe("Books/A");
+    expect(s.data["bookspaces:last-root"]).toBe("Books/A");
     expect(loadLastRoot(s)).toBe("Books/A");
   });
 
   it("ignores a non-string last root", () => {
-    expect(loadLastRoot(fakeStore({ "syllabus:last-root": 5 }))).toBeNull();
+    expect(loadLastRoot(fakeStore({ "bookspaces:last-root": 5 }))).toBeNull();
   });
 
   it("saves {mode, keys} JSON per root and round-trips it", () => {
     const s = fakeStore();
     saveToggleState(s, "A", { mode: "collapsed", toggled: new Set(["x", "y"]) });
-    expect(JSON.parse(s.data["syllabus:toggled:A"] as string)).toEqual({ mode: "collapsed", keys: ["x", "y"] });
+    expect(JSON.parse(s.data["bookspaces:toggled:A"] as string)).toEqual({ mode: "collapsed", keys: ["x", "y"] });
     const back = loadToggleState(s, "A");
     expect(back.mode).toBe("collapsed");
     expect([...back.toggled]).toEqual(["x", "y"]);
@@ -36,22 +36,22 @@ describe("deviceState", () => {
   it("returns expanded with no flips for missing, partial or corrupt data", () => {
     expect(loadToggleState(fakeStore(), "A")).toEqual(empty);
     for (const raw of ["{}", "{nope", "null", "[]", '"x"', 5, '{"mode":"sideways","keys":["a"]}']) {
-      expect(loadToggleState(fakeStore({ "syllabus:toggled:A": raw }), "A")).toEqual(empty);
+      expect(loadToggleState(fakeStore({ "bookspaces:toggled:A": raw }), "A")).toEqual(empty);
     }
   });
 
   it("migrates old {expand, keys} state to expanded with no flips (old keys are discarded)", () => {
     for (const expand of ["all", "2", null]) {
       const raw = JSON.stringify({ expand, keys: ["/a", "part:B"] });
-      expect(loadToggleState(fakeStore({ "syllabus:toggled:A": raw }), "A")).toEqual(empty);
+      expect(loadToggleState(fakeStore({ "bookspaces:toggled:A": raw }), "A")).toEqual(empty);
     }
   });
 
   it("keeps only string keys of a new-format state", () => {
     const raw = JSON.stringify({ mode: "expanded", keys: ["a", 3, null] });
-    expect([...loadToggleState(fakeStore({ "syllabus:toggled:A": raw }), "A").toggled]).toEqual(["a"]);
+    expect([...loadToggleState(fakeStore({ "bookspaces:toggled:A": raw }), "A").toggled]).toEqual(["a"]);
     const noKeys = JSON.stringify({ mode: "collapsed" });
-    expect(loadToggleState(fakeStore({ "syllabus:toggled:A": noKeys }), "A")).toEqual({ mode: "collapsed", toggled: new Set() });
+    expect(loadToggleState(fakeStore({ "bookspaces:toggled:A": noKeys }), "A")).toEqual({ mode: "collapsed", toggled: new Set() });
   });
 });
 
@@ -61,10 +61,10 @@ describe("level", () => {
     const s = fakeStore();
     expect(loadLevel(s)).toBe("book");
     saveLevel(s, "library");
-    expect(s.data["syllabus:level"]).toBe("library");
+    expect(s.data["bookspaces:level"]).toBe("library");
     expect(loadLevel(s)).toBe("library");
     saveLevel(s, "book");
     expect(loadLevel(s)).toBe("book");
-    expect(loadLevel(fakeStore({ "syllabus:level": 7 }))).toBe("book");
+    expect(loadLevel(fakeStore({ "bookspaces:level": 7 }))).toBe("book");
   });
 });

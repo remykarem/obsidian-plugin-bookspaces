@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildRows, referencedPaths, type Resolver, type ViewState } from "../src/model";
-import { parseSyllabus, type Target } from "../src/parser";
+import { parseBookspace, type Target } from "../src/parser";
 
 // A fake vault: these targets exist. "empty.md" exists but has no content.
 const files: Record<string, { empty: boolean }> = {
@@ -40,29 +40,29 @@ const SRC = `
 
 describe("buildRows", () => {
   it("flattens in order, with parts, separators and nesting", () => {
-    const rows = buildRows(parseSyllabus(SRC), resolver, state());
+    const rows = buildRows(parseBookspace(SRC), resolver, state());
     expect(titles(rows)).toEqual([
       "a", "---", "# Part One", "b", "  Draft child", "    c", "Gone", "empty", "# Part Two", "Later",
     ]);
   });
 
-  it("marks stub kinds according to syllabusStubs", () => {
-    const rows = buildRows(parseSyllabus(SRC), resolver, state()).filter((r) => r.kind === "entry") as any[];
+  it("marks stub kinds according to bookspaceStubs", () => {
+    const rows = buildRows(parseBookspace(SRC), resolver, state()).filter((r) => r.kind === "entry") as any[];
     const by = Object.fromEntries(rows.map((r) => [r.title, r.stub]));
     expect(by).toMatchObject({ a: null, b: null, "Draft child": "draft", Gone: "missing", empty: null, Later: "draft" });
-    const withEmpty = buildRows(parseSyllabus("---\nsyllabusStubs: [draft, missing, empty]\n---\n" + SRC), resolver, state());
+    const withEmpty = buildRows(parseBookspace("---\nbookspaceStubs: [draft, missing, empty]\n---\n" + SRC), resolver, state());
     expect((withEmpty.find((r) => r.kind === "entry" && r.title === "empty") as any).stub).toBe("empty");
-    const draftOnly = buildRows(parseSyllabus("---\nsyllabusStubs: [draft]\n---\n" + SRC), resolver, state());
+    const draftOnly = buildRows(parseBookspace("---\nbookspaceStubs: [draft]\n---\n" + SRC), resolver, state());
     expect((draftOnly.find((r) => r.kind === "entry" && r.title === "Gone") as any).stub).toBeNull();
   });
 
   it("highlights the active page, including duplicates", () => {
-    const rows = buildRows(parseSyllabus("- [[a]]\n- [[b]]\n- [[a]]\n"), resolver, state({ activePath: "a.md" })) as any[];
+    const rows = buildRows(parseBookspace("- [[a]]\n- [[b]]\n- [[a]]\n"), resolver, state({ activePath: "a.md" })) as any[];
     expect(rows.map((r) => r.active)).toEqual([true, false, true]);
   });
 
   it("collapse: toggling flips the default; a stub parent can still have children", () => {
-    const book = parseSyllabus("---\nsyllabusCollapsible: true\n---\n" + SRC);
+    const book = parseBookspace("---\nbookspaceCollapsible: true\n---\n" + SRC);
     const key = (buildRows(book, resolver, state()).find((r) => r.kind === "entry" && r.title === "b") as any).key;
     const collapsed = buildRows(book, resolver, state({ toggled: new Set([key]) }));
     expect(titles(collapsed)).not.toContain("  Draft child");
@@ -72,7 +72,7 @@ describe("buildRows", () => {
   });
 
   it("mode collapsed starts everything closed; a flip then opens one node", () => {
-    const book = parseSyllabus("---\nsyllabusCollapsible: true\n---\n" + SRC);
+    const book = parseBookspace("---\nbookspaceCollapsible: true\n---\n" + SRC);
     const closed = buildRows(book, resolver, state({ mode: "collapsed" }));
     expect(titles(closed)).toEqual(["a", "---", "# Part One", "# Part Two"]);
     const partKey = (closed.find((r) => r.kind === "part") as any).key;
@@ -80,28 +80,28 @@ describe("buildRows", () => {
     expect(titles(open)).toEqual(["a", "---", "# Part One", "b", "Gone", "empty", "# Part Two"]);
   });
 
-  it("an old syllabusExpand line is ignored without a warning", () => {
-    const book = parseSyllabus("---\nsyllabusCollapsible: true\nsyllabusExpand: 1\n---\n" + SRC);
+  it("an old bookspaceExpand line is ignored without a warning", () => {
+    const book = parseBookspace("---\nbookspaceCollapsible: true\nbookspaceExpand: 1\n---\n" + SRC);
     expect(book.warnings).toEqual([]);
     expect(titles(buildRows(book, resolver, state()))).toContain("  Draft child");
   });
 
-  it("numbers parts as chapters, with their entries under them (syllabusNumbered)", () => {
-    const rows = buildRows(parseSyllabus("---\nsyllabusNumbered: true\n---\n- [[a]]\n# P\n- [[b]]\n  - Kid\n- [[b]]\n# Q\n- Later\n"), resolver, state()) as any[];
+  it("numbers parts as chapters, with their entries under them (bookspaceNumbered)", () => {
+    const rows = buildRows(parseBookspace("---\nbookspaceNumbered: true\n---\n- [[a]]\n# P\n- [[b]]\n  - Kid\n- [[b]]\n# Q\n- Later\n"), resolver, state()) as any[];
     expect(rows.filter((r) => r.kind !== "separator").map((r) => `${r.number} ${r.title}`)).toEqual([
       "1 a", "2 P", "2.1 b", "2.1.1 Kid", "2.2 b", "3 Q", "3.1 Later",
     ]);
   });
 
   it("numbering is off by default: no numbers on parts or entries", () => {
-    const rows = buildRows(parseSyllabus("# P\n- [[a]]\n"), resolver, state()) as any[];
+    const rows = buildRows(parseBookspace("# P\n- [[a]]\n"), resolver, state()) as any[];
     expect(rows.every((r) => r.kind === "separator" || r.number === null)).toBe(true);
   });
 
   it("cybersecurity: Preface is 1, Principles is 2, Principle of Least Privilege is 2.1", async () => {
     const { readFileSync } = await import("node:fs");
-    const text = readFileSync(new URL("./fixtures/cybersecurity.SYLLABUS.md", import.meta.url), "utf8");
-    const rows = buildRows(parseSyllabus("---\nsyllabusNumbered: true\n---\n" + text.replace(/^---[\s\S]*?---\n/, "")), resolver, state()) as any[];
+    const text = readFileSync(new URL("./fixtures/cybersecurity.BOOKSPACE.md", import.meta.url), "utf8");
+    const rows = buildRows(parseBookspace("---\nbookspaceNumbered: true\n---\n" + text.replace(/^---[\s\S]*?---\n/, "")), resolver, state()) as any[];
     const num = (title: string) => rows.find((r) => r.title === title)?.number;
     expect(num("Preface")).toBe("1");
     expect(num("Principles")).toBe("2");
@@ -111,29 +111,29 @@ describe("buildRows", () => {
   });
 
   it("filter keeps ancestors of matches, drops separators and empty parts", () => {
-    const rows = buildRows(parseSyllabus(SRC), resolver, state({ filter: "draft" }));
+    const rows = buildRows(parseBookspace(SRC), resolver, state({ filter: "draft" }));
     expect(titles(rows)).toEqual(["# Part One", "b", "  Draft child"]);
   });
 
   it("filter expands collapsed branches to reach a match", () => {
-    const book = parseSyllabus("---\nsyllabusCollapsible: true\n---\n" + SRC);
+    const book = parseBookspace("---\nbookspaceCollapsible: true\n---\n" + SRC);
     expect(titles(buildRows(book, resolver, state({ mode: "collapsed", filter: "c" })))).toContain("    c");
   });
 
   it("duplicate titles get distinct keys", () => {
-    const rows = buildRows(parseSyllabus("- [[a]]\n- [[a]]\n"), resolver, state());
+    const rows = buildRows(parseBookspace("- [[a]]\n- [[a]]\n"), resolver, state());
     const keys = rows.map((r) => r.key);
     expect(new Set(keys).size).toBe(2);
   });
 
   it("referencedPaths lists linked files only", () => {
-    const set = referencedPaths(parseSyllabus(SRC), resolver);
+    const set = referencedPaths(parseBookspace(SRC), resolver);
     expect([...set].sort()).toEqual(["a.md", "b.md", "deep/c.md", "empty.md"]);
   });
 });
 
 describe("reveal", () => {
-  const book = () => parseSyllabus("---\nsyllabusCollapsible: true\n---\n" + SRC);
+  const book = () => parseBookspace("---\nbookspaceCollapsible: true\n---\n" + SRC);
   const mode = "collapsed" as const;
   it("opens collapsed ancestors of the active page, then leaves them user-controlled", () => {
     const toggled = new Set<string>();
@@ -150,16 +150,16 @@ describe("reveal", () => {
   });
 
   it("also opens the part that contains the active page", () => {
-    const b = parseSyllabus("---\nsyllabusCollapsible: true\n---\n" + SRC);
+    const b = parseBookspace("---\nbookspaceCollapsible: true\n---\n" + SRC);
     const partKey = (buildRows(b, resolver, state()).find((r) => r.kind === "part") as any).key;
     const rows = buildRows(b, resolver, { mode: "expanded", toggled: new Set([partKey]), filter: "", activePath: "b.md", reveal: true });
     expect(titles(rows)).toContain("b");
   });
 });
 
-describe("syllabusCollapsible: false (static list)", () => {
+describe("bookspaceCollapsible: false (static list)", () => {
   it("ignores the mode and saved toggles: everything is always shown", () => {
-    const b = parseSyllabus("---\nsyllabusCollapsible: false\n---\n" + SRC);
+    const b = parseBookspace("---\nbookspaceCollapsible: false\n---\n" + SRC);
     const partKey = (buildRows(b, resolver, state()).find((r) => r.kind === "part") as any).key;
     const rows = buildRows(b, resolver, state({ mode: "collapsed", toggled: new Set([partKey, "/b"]) }));
     expect(titles(rows)).toEqual([
@@ -170,12 +170,12 @@ describe("syllabusCollapsible: false (static list)", () => {
 });
 
 describe("a part's scope ends at the first separator or the next part", () => {
-  const src = "---\nsyllabusCollapsible: true\n---\n# A\n- [[a]]\n---\n# B\n- [[b]]\n- Later\n---\n- [[a]]\n---\n# C\n- [[b]]\n";
+  const src = "---\nbookspaceCollapsible: true\n---\n# A\n- [[a]]\n---\n# B\n- [[b]]\n- Later\n---\n- [[a]]\n---\n# C\n- [[b]]\n";
   const partKey = (rows: ReturnType<typeof buildRows>, title: string) =>
     (rows.find((r) => r.kind === "part" && r.title === title) as any).key;
 
   it("collapsing a part hides only its own entries; separators and later entries stay", () => {
-    const book = parseSyllabus(src);
+    const book = parseBookspace(src);
     const open = buildRows(book, resolver, state());
     expect(titles(open)).toEqual(["# A", "a", "---", "# B", "b", "Later", "---", "a", "---", "# C", "b"]);
     expect(titles(buildRows(book, resolver, state({ toggled: new Set([partKey(open, "A")]) })))).toEqual([
@@ -188,26 +188,26 @@ describe("a part's scope ends at the first separator or the next part", () => {
   });
 
   it("collapsing every part leaves separators and post-separator entries", () => {
-    const book = parseSyllabus(src);
+    const book = parseBookspace(src);
     const open = buildRows(book, resolver, state());
     const all = new Set(["A", "B", "C"].map((t) => partKey(open, t)));
     expect(titles(buildRows(book, resolver, state({ toggled: all })))).toEqual(["# A", "---", "# B", "---", "a", "---", "# C"]);
   });
 
   it("a part with no separator still owns everything up to the next part", () => {
-    const book = parseSyllabus("---\nsyllabusCollapsible: true\n---\n# A\n- [[a]]\n- [[b]]\n# B\n- Later\n");
+    const book = parseBookspace("---\nbookspaceCollapsible: true\n---\n# A\n- [[a]]\n- [[b]]\n# B\n- Later\n");
     const open = buildRows(book, resolver, state());
     expect(titles(buildRows(book, resolver, state({ toggled: new Set([partKey(open, "A")]) })))).toEqual(["# A", "# B", "Later"]);
   });
 
   it("two parts back to back: collapsing the first hides nothing of the second", () => {
-    const book = parseSyllabus("---\nsyllabusCollapsible: true\n---\n# A\n# B\n- [[b]]\n");
+    const book = parseBookspace("---\nbookspaceCollapsible: true\n---\n# A\n# B\n- [[b]]\n");
     const open = buildRows(book, resolver, state());
     expect(titles(buildRows(book, resolver, state({ toggled: new Set([partKey(open, "A")]) })))).toEqual(["# A", "# B", "b"]);
   });
 
   it("separator then no part: later entries render at depth 0 and survive a collapsed part", () => {
-    const book = parseSyllabus("---\nsyllabusCollapsible: true\n---\n# A\n- [[a]]\n---\n- [[b]]\n  - Kid\n");
+    const book = parseBookspace("---\nbookspaceCollapsible: true\n---\n# A\n- [[a]]\n---\n- [[b]]\n  - Kid\n");
     const open = buildRows(book, resolver, state());
     const rows = buildRows(book, resolver, state({ mode: "collapsed" }));
     expect(titles(rows)).toEqual(["# A", "---", "b"]);
@@ -216,11 +216,11 @@ describe("a part's scope ends at the first separator or the next part", () => {
   });
 
   it("separators stay hidden while filtering, as before", () => {
-    expect(titles(buildRows(parseSyllabus(src), resolver, state({ filter: "later" })))).toEqual(["# B", "Later"]);
+    expect(titles(buildRows(parseBookspace(src), resolver, state({ filter: "later" })))).toEqual(["# B", "Later"]);
   });
 
   it("reveal opens the part only for an active page inside its scope", () => {
-    const book = parseSyllabus(src);
+    const book = parseBookspace(src);
     const rows = buildRows(book, resolver, state({ mode: "collapsed", reveal: true, activePath: "b.md" }));
     // b.md is in B's scope and also after C: both open; the entry after the 2nd `---` (a.md) is top-level
     expect(titles(rows)).toContain("Later");
@@ -230,9 +230,9 @@ describe("a part's scope ends at the first separator or the next part", () => {
   });
 });
 
-describe("numbering with a running counter (syllabusNumbered)", () => {
+describe("numbering with a running counter (bookspaceNumbered)", () => {
   const num = (text: string) =>
-    (buildRows(parseSyllabus("---\nsyllabusNumbered: true\n---\n" + text), resolver, state()) as any[])
+    (buildRows(parseBookspace("---\nbookspaceNumbered: true\n---\n" + text), resolver, state()) as any[])
       .filter((r) => r.kind !== "separator")
       .map((r) => `${r.number} ${r.title}`);
 
@@ -255,7 +255,7 @@ describe("display titles (live page titles for bare wikilinks)", () => {
   let live: Record<string, string> = { a: "Alpha Page" };
   const display = (e: any) => (e.target?.kind === "wikilink" ? live[e.target.link] ?? null : (live[e.title] ?? null));
   const src = "- [[a]]\n- [[b|Beta alias]]\n- [Gamma](./deep/c.md)\n- [[deep/c]]\n";
-  const entries = (filter = "") => buildRows(parseSyllabus(src), resolver, state({ filter }), display).filter((r) => r.kind === "entry") as any[];
+  const entries = (filter = "") => buildRows(parseBookspace(src), resolver, state({ filter }), display).filter((r) => r.kind === "entry") as any[];
 
   it("bare shows the page title; alias and markdown keep their text", () => {
     live = { a: "Alpha Page", b: "IGNORED", "deep/c": "Ignored too" };
@@ -266,7 +266,7 @@ describe("display titles (live page titles for bare wikilinks)", () => {
   it("falls back to the basename when the page is not resolved or has no title yet", () => {
     live = {};
     expect(entries().map((r) => r.label)).toEqual(["a", "Beta alias", "Gamma", "c"]);
-    expect(buildRows(parseSyllabus(src), resolver, state()).map((r: any) => r.label).filter(Boolean)).toEqual(["a", "Beta alias", "Gamma", "c"]);
+    expect(buildRows(parseBookspace(src), resolver, state()).map((r: any) => r.label).filter(Boolean)).toEqual(["a", "Beta alias", "Gamma", "c"]);
   });
   it("keys do not change when the title does, so toggle state survives", () => {
     live = { a: "One" };

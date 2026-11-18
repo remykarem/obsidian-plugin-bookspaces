@@ -21,8 +21,8 @@ Modal.prototype.open = function (this: Modal) {
 const dialog = () => lastModal!.contentEl;
 const button = (text: string) => Array.from(dialog().querySelectorAll("button")).find((b) => b.textContent === text)!;
 const select = () => dialog().querySelector("select")!;
-const preview = () => dialog().querySelector(".syllabus-explode-preview")!.textContent!;
-const counts = () => dialog().querySelector(".syllabus-explode-counts")!.textContent!;
+const preview = () => dialog().querySelector(".bookspaces-explode-preview")!.textContent!;
+const counts = () => dialog().querySelector(".bookspaces-explode-counts")!.textContent!;
 const choose = (level: number) => {
   select().value = String(level);
   select().dispatchEvent(new Event("change"));
@@ -68,20 +68,20 @@ describe("dialog", () => {
 });
 
 describe("creating the book", () => {
-  it("creates folders, pages and SYLLABUS.md for example 1, leaving the note untouched", async () => {
+  it("creates folders, pages and BOOKSPACE.md for example 1, leaving the note untouched", async () => {
     const app = new FakeApp({ "Doc.md": EX1 });
     const stamp = file(app, "Doc.md").stat.mtime;
     const pending = (await fire(app, "Doc.md"));
     click(button("OK"));
     await pending.done;
-    expect(app.vault.content("Doc/SYLLABUS.md")).toBe(
-      "---\nsyllabusVersion: 1\n---\n\n# Heading 1\n\n- [[Heading 1.1]]\n- [[Heading 1.2]]\n",
+    expect(app.vault.content("Doc/BOOKSPACE.md")).toBe(
+      "---\nbookspaceVersion: 1\n---\n\n# Heading 1\n\n- [[Heading 1.1]]\n- [[Heading 1.2]]\n",
     );
     expect(app.vault.content("Doc/Heading 1/Heading 1.1.md")).toBe("hello\n");
     expect(app.vault.content("Doc/Heading 1/Heading 1.2.md")).toBe("world\n");
     expect(app.vault.content("Doc.md")).toBe(EX1);
     expect(file(app, "Doc.md").stat.mtime).toBe(stamp);
-    expect(Notice.messages).toEqual(["Created 2 pages, 2 folders and SYLLABUS.md in Doc."]);
+    expect(Notice.messages).toEqual(["Created 2 pages, 2 folders and BOOKSPACE.md in Doc."]);
     expect(opened).toEqual(["Doc"]);
   });
 
@@ -91,7 +91,7 @@ describe("creating the book", () => {
     const pending = (await fire(app, "Doc.md"));
     click(button("OK"));
     await pending.done;
-    expect(app.vault.content("Doc/SYLLABUS.md")).toContain("- [Heading 1.1](Doc/Heading%201/Heading%201.1.md)");
+    expect(app.vault.content("Doc/BOOKSPACE.md")).toContain("- [Heading 1.1](Doc/Heading%201/Heading%201.1.md)");
   });
 
   it("numbers the book folder when it already exists", async () => {
@@ -99,7 +99,7 @@ describe("creating the book", () => {
     const pending = (await fire(app, "Notes/Doc.md"));
     click(button("OK"));
     await pending.done;
-    expect(app.vault.content("Notes/Doc 2/SYLLABUS.md")).toBeDefined();
+    expect(app.vault.content("Notes/Doc 2/BOOKSPACE.md")).toBeDefined();
     expect(app.vault.content("Notes/doc/keep.md")).toBe("k");
     expect(opened).toEqual(["Notes/Doc 2"]);
   });
@@ -123,11 +123,11 @@ describe("creating the book", () => {
     expect(opened).toEqual([]);
   });
 
-  it("rolls back when SYLLABUS.md itself cannot be written", async () => {
+  it("rolls back when BOOKSPACE.md itself cannot be written", async () => {
     const app = new FakeApp({ "Doc.md": EX1 });
     const create = app.vault.create.bind(app.vault);
     app.vault.create = async (p: string, d: string) => {
-      if (p.endsWith("SYLLABUS.md")) throw new Error("nope");
+      if (p.endsWith("BOOKSPACE.md")) throw new Error("nope");
       return create(p, d);
     };
     const pending = (await fire(app, "Doc.md"));
@@ -159,7 +159,7 @@ describe("registration", () => {
   it("adds the file-menu item to Markdown files only", () => {
     const app = new FakeApp({ "a.md": EX1, "b.png": "x", "Folder/c.md": "x" });
     const { events } = plugin(app);
-    expect(menuFor(events, file(app, "a.md")).titles).toEqual(["Convert note into a Syllabus"]);
+    expect(menuFor(events, file(app, "a.md")).titles).toEqual(["Convert note into a Bookspace"]);
     expect(menuFor(events, file(app, "b.png")).titles).toEqual([]);
     expect(menuFor(events, app.vault.getAbstractFileByPath("Folder") as TFolder).titles).toEqual([]);
   });
@@ -167,18 +167,18 @@ describe("registration", () => {
   it("the menu item and the command convert the right note", async () => {
     const app = new FakeApp({ "a.md": EX1, "b.md": EX1 });
     const { events, commands } = plugin(app);
-    expect(commands.map((c) => c.name)).toEqual(["Convert active note into a Syllabus"]);
-    menuFor(events, file(app, "a.md")).click("Convert note into a Syllabus");
+    expect(commands.map((c) => c.name)).toEqual(["Convert active note into a Bookspace"]);
+    menuFor(events, file(app, "a.md")).click("Convert note into a Bookspace");
     await settle();
     click(button("OK"));
     await settle();
-    expect(app.vault.content("a/SYLLABUS.md")).toBeDefined();
+    expect(app.vault.content("a/BOOKSPACE.md")).toBeDefined();
     app.workspace.open(file(app, "b.md"));
     commands[0].callback();
     await settle();
     click(button("OK"));
     await settle();
-    expect(app.vault.content("b/SYLLABUS.md")).toBeDefined();
+    expect(app.vault.content("b/BOOKSPACE.md")).toBeDefined();
     expect(opened).toEqual(["a", "b"]);
   });
 
@@ -188,7 +188,7 @@ describe("registration", () => {
     expect(Notice.messages).toEqual(["Open a note to convert first."]);
   });
 
-  it("opens the new book in the Syllabus panel", async () => {
+  it("opens the new book in the Bookspaces panel", async () => {
     const app = new FakeApp({ "Doc.md": EX1 });
     const p = await mount(app);
     const done = explodeNote(app as never, file(app, "Doc.md"), (root) => p.view.showBook(root));

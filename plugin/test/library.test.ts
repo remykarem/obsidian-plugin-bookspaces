@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupHeader, libraryGroups, summarizeBook, summaryHint } from "../src/library";
-import { parseSyllabus } from "../src/parser";
+import { parseBookspace } from "../src/parser";
 
 const body = `# Part
 - [One](./one.md)
@@ -12,10 +12,10 @@ const body = `# Part
 
 describe("summarizeBook", () => {
   it("counts entries at any depth", () => {
-    expect(summarizeBook(parseSyllabus(body))).toBe(5);
+    expect(summarizeBook(parseBookspace(body))).toBe(5);
   });
   it("is zero for an empty book", () => {
-    expect(summarizeBook(parseSyllabus(""))).toBe(0);
+    expect(summarizeBook(parseBookspace(""))).toBe(0);
   });
 });
 
@@ -37,7 +37,7 @@ describe("groupHeader", () => {
 });
 
 describe("libraryGroups", () => {
-  const mk = (root: string, title: string) => ({ root, title, book: parseSyllabus(body) });
+  const mk = (root: string, title: string) => ({ root, title, book: parseBookspace(body) });
   const books = [
     mk("b/zeta", "Zeta"),
     mk("a/alpha", "alpha"),

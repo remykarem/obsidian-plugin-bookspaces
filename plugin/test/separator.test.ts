@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { moveSeparatorDown, moveSeparatorTo, moveSeparatorUp } from "../src/edits";
-import { parseSyllabus, type Entry, type Node } from "../src/parser";
+import { parseBookspace, type Entry, type Node } from "../src/parser";
 
 const BOOK = "# A\n\n- a1\n  - a1x\n- a2\n\n---\n\n# B\n\n- b1\n- b2\n";
 
@@ -104,7 +104,7 @@ describe("fuzz: moving separators", () => {
     let moved = 0;
     for (let i = 0; i < 400; i++) {
       const text = genDoc(r);
-      const book = parseSyllabus(text);
+      const book = parseBookspace(text);
       for (const n of book.nodes) {
         if (n.type !== "separator") continue;
         for (const op of [moveSeparatorUp, moveSeparatorDown]) {
@@ -113,7 +113,7 @@ describe("fuzz: moving separators", () => {
           moved++;
           expect(seps(res.text)).toBe(seps(text));
           expect(content(res.text)).toEqual(content(text));
-          expect(sig(parseSyllabus(res.text).nodes).filter((s) => s !== "---")).toEqual(
+          expect(sig(parseBookspace(res.text).nodes).filter((s) => s !== "---")).toEqual(
             sig(book.nodes).filter((s) => s !== "---"),
           );
           expect(res.text.split(/\r?\n/)[res.line]).toBe("---");
@@ -128,13 +128,13 @@ describe("fuzz: moving separators", () => {
     const r = rng(7);
     for (let i = 0; i < 400; i++) {
       const text = genDoc(r);
-      for (const n of parseSyllabus(text).nodes) {
+      for (const n of parseBookspace(text).nodes) {
         if (n.type !== "separator") continue;
         const up = moveSeparatorUp(text, n.line);
         if (!up) continue;
         const back = moveSeparatorDown(up.text, up.line);
         if (back) {
-          expect(sig(parseSyllabus(back.text).nodes)).toEqual(sig(parseSyllabus(text).nodes));
+          expect(sig(parseBookspace(back.text).nodes)).toEqual(sig(parseBookspace(text).nodes));
           expect(content(back.text)).toEqual(content(text));
         }
         const again = moveSeparatorTo(up.text, up.line, { where: "end" });

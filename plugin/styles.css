@@ -1,172 +1,172 @@
-.syllabus-view { padding: 0; display: flex; flex-direction: column; height: 100%; }
-.syllabus-header {
+.bookspaces-view { padding: 0; display: flex; flex-direction: column; height: 100%; }
+.bookspaces-header {
   position: sticky; top: 0; z-index: 1;
   display: flex; flex-direction: column; gap: 6px;
   padding: 8px 10px; background: var(--background-secondary);
   border-bottom: 1px solid var(--background-modifier-border);
 }
-.syllabus-title { font-weight: var(--font-semibold); }
-.syllabus-filter { width: 100%; }
-.syllabus-body { padding: 6px 0 24px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+.bookspaces-title { font-weight: var(--font-semibold); }
+.bookspaces-filter { width: 100%; }
+.bookspaces-body { padding: 6px 0 24px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
 
-.syllabus-banner {
+.bookspaces-banner {
   margin: 6px 10px; padding: 6px 8px; font-size: var(--font-smallest);
   color: var(--text-muted); background: var(--background-modifier-hover); border-radius: 4px;
 }
-.syllabus-empty, .syllabus-hint { padding: 8px 12px; color: var(--text-muted); font-size: var(--font-ui-small); }
+.bookspaces-empty, .bookspaces-hint { padding: 8px 12px; color: var(--text-muted); font-size: var(--font-ui-small); }
 
-.syllabus-part {
+.bookspaces-part {
   display: flex; align-items: center; gap: 4px; cursor: pointer;
   padding: 10px 10px 4px; margin-top: 4px;
   font-weight: var(--font-semibold); font-size: var(--font-ui-small);
   text-transform: none; color: var(--text-normal);
 }
-.syllabus-sep { position: relative; height: 17px; }
-.syllabus-sep::before { content: ""; position: absolute; left: 10px; right: 10px; top: 8px; height: 1px; background: var(--background-modifier-border); }
+.bookspaces-sep { position: relative; height: 17px; }
+.bookspaces-sep::before { content: ""; position: absolute; left: 10px; right: 10px; top: 8px; height: 1px; background: var(--background-modifier-border); }
 
-.syllabus-entry {
+.bookspaces-entry {
   display: flex; align-items: center; gap: 4px; cursor: pointer;
-  padding: 3px 10px 3px calc(10px + var(--syllabus-depth, 0) * 16px);
+  padding: 3px 10px 3px calc(10px + var(--bookspaces-depth, 0) * 16px);
   min-height: 26px; font-size: var(--font-ui-small); border-radius: 4px; margin: 0 4px;
 }
-.syllabus-entry:hover { background: var(--background-modifier-hover); }
-.syllabus-entry.is-active { background: var(--background-modifier-active-hover); color: var(--text-accent); font-weight: var(--font-semibold); }
-.syllabus-entry-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.syllabus-number { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.bookspaces-entry:hover { background: var(--background-modifier-hover); }
+.bookspaces-entry.is-active { background: var(--background-modifier-active-hover); color: var(--text-accent); font-weight: var(--font-semibold); }
+.bookspaces-entry-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.bookspaces-number { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 /* Stubs: the point of the whole thing is that they look unfamiliar-territory grey. */
-.syllabus-entry.is-stub { color: var(--text-faint); }
-.syllabus-entry.is-stub .syllabus-entry-title { opacity: 0.75; }
-.syllabus-entry.is-stub-missing .syllabus-entry-title { text-decoration: line-through; text-decoration-color: var(--text-faint); }
-.syllabus-warn { display: inline-flex; color: var(--text-warning); }
-.syllabus-warn .svg-icon { width: 14px; height: 14px; }
+.bookspaces-entry.is-stub { color: var(--text-faint); }
+.bookspaces-entry.is-stub .bookspaces-entry-title { opacity: 0.75; }
+.bookspaces-entry.is-stub-missing .bookspaces-entry-title { text-decoration: line-through; text-decoration-color: var(--text-faint); }
+.bookspaces-warn { display: inline-flex; color: var(--text-warning); }
+.bookspaces-warn .svg-icon { width: 14px; height: 14px; }
 
-.syllabus-chevron { display: inline-flex; width: 16px; flex: 0 0 16px; color: var(--text-muted); }
-.syllabus-chevron .svg-icon { width: 14px; height: 14px; }
-.syllabus-unsorted .syllabus-part { cursor: default; color: var(--text-muted); }
-.syllabus-entry.is-unsorted { color: var(--text-muted); font-style: italic; }
+.bookspaces-chevron { display: inline-flex; width: 16px; flex: 0 0 16px; color: var(--text-muted); }
+.bookspaces-chevron .svg-icon { width: 14px; height: 14px; }
+.bookspaces-unsorted .bookspaces-part { cursor: default; color: var(--text-muted); }
+.bookspaces-entry.is-unsorted { color: var(--text-muted); font-style: italic; }
 
 /* Touch devices: comfortable tap targets. */
-body.is-mobile .syllabus-entry { min-height: 44px; }
-body.is-mobile .syllabus-part { min-height: 44px; padding-top: 14px; }
-body.is-mobile .syllabus-chevron { width: 24px; flex-basis: 24px; }
-body.is-mobile .syllabus-chevron .svg-icon { width: 18px; height: 18px; }
+body.is-mobile .bookspaces-entry { min-height: 44px; }
+body.is-mobile .bookspaces-part { min-height: 44px; padding-top: 14px; }
+body.is-mobile .bookspaces-chevron { width: 24px; flex-basis: 24px; }
+body.is-mobile .bookspaces-chevron .svg-icon { width: 18px; height: 18px; }
 
 /* Header: switcher/title plus the options gear */
-.syllabus-header-top { display: flex; align-items: center; gap: 6px; }
-.syllabus-options-btn, .syllabus-tree-btn { flex: 0 0 auto; }
+.bookspaces-header-top { display: flex; align-items: center; gap: 6px; }
+.bookspaces-options-btn, .bookspaces-tree-btn { flex: 0 0 auto; }
 
 /* Filter with a clear button (the native one is hidden so there's only one) */
-.syllabus-filter-wrap { position: relative; }
-.syllabus-filter { width: 100%; padding-right: 30px; }
-.syllabus-filter::-webkit-search-cancel-button,
-.syllabus-filter::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
-.syllabus-filter-clear {
+.bookspaces-filter-wrap { position: relative; }
+.bookspaces-filter { width: 100%; padding-right: 30px; }
+.bookspaces-filter::-webkit-search-cancel-button,
+.bookspaces-filter::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.bookspaces-filter-clear {
   position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
   display: none; align-items: center; justify-content: center;
   width: 28px; height: 28px; color: var(--text-muted); cursor: pointer;
 }
-.syllabus-filter-clear.is-visible { display: flex; }
-.syllabus-filter-clear .svg-icon { width: 16px; height: 16px; }
-body.is-mobile .syllabus-filter-clear { width: 36px; height: 36px; }
+.bookspaces-filter-clear.is-visible { display: flex; }
+.bookspaces-filter-clear .svg-icon { width: 16px; height: 16px; }
+body.is-mobile .bookspaces-filter-clear { width: 36px; height: 36px; }
 
-/* Static mode (syllabusCollapsible: false): no chevrons, nothing to expand or collapse */
-.syllabus-flat .syllabus-chevron { display: none; }
-.syllabus-flat .syllabus-entry { padding-left: calc(10px + var(--syllabus-depth, 0) * 14px); }
-.syllabus-part.is-static { cursor: default; }
+/* Static mode (bookspaceCollapsible: false): no chevrons, nothing to expand or collapse */
+.bookspaces-flat .bookspaces-chevron { display: none; }
+.bookspaces-flat .bookspaces-entry { padding-left: calc(10px + var(--bookspaces-depth, 0) * 14px); }
+.bookspaces-part.is-static { cursor: default; }
 
 /* Right-click / long-press menus: stop iOS from selecting text or showing its own callout */
-.syllabus-view .syllabus-body,
-.syllabus-view .syllabus-entry,
-.syllabus-view .syllabus-part,
-.syllabus-view .syllabus-sep {
+.bookspaces-view .bookspaces-body,
+.bookspaces-view .bookspaces-entry,
+.bookspaces-view .bookspaces-part,
+.bookspaces-view .bookspaces-sep {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
 }
 
 /* Shown while a long-press is armed, before the finger lifts and the menu opens */
-.syllabus-entry.is-pressing,
-.syllabus-part.is-pressing,
-.syllabus-sep.is-pressing { background: var(--background-modifier-active-hover); }
+.bookspaces-entry.is-pressing,
+.bookspaces-part.is-pressing,
+.bookspaces-sep.is-pressing { background: var(--background-modifier-active-hover); }
 
 /* Drag and drop (desktop): where a drop would land */
-.syllabus-entry.is-dragging { opacity: 0.4; }
-.syllabus-entry.is-drop-before,
-.syllabus-part.is-drop-before { box-shadow: inset 0 2px 0 var(--interactive-accent); }
-.syllabus-entry.is-drop-after,
-.syllabus-part.is-drop-after { box-shadow: inset 0 -2px 0 var(--interactive-accent); }
-.syllabus-entry.is-drop-child,
-.syllabus-part.is-drop-child {
+.bookspaces-entry.is-dragging { opacity: 0.4; }
+.bookspaces-entry.is-drop-before,
+.bookspaces-part.is-drop-before { box-shadow: inset 0 2px 0 var(--interactive-accent); }
+.bookspaces-entry.is-drop-after,
+.bookspaces-part.is-drop-after { box-shadow: inset 0 -2px 0 var(--interactive-accent); }
+.bookspaces-entry.is-drop-child,
+.bookspaces-part.is-drop-child {
   background: var(--background-modifier-hover);
   box-shadow: inset 0 0 0 1px var(--interactive-accent);
 }
-.syllabus-body.is-drop-end { box-shadow: inset 0 -3px 0 var(--interactive-accent); }
-.syllabus-sep.is-dragging { opacity: 0.4; }
-.syllabus-sep[draggable="true"] { cursor: grab; }
+.bookspaces-body.is-drop-end { box-shadow: inset 0 -3px 0 var(--interactive-accent); }
+.bookspaces-sep.is-dragging { opacity: 0.4; }
+.bookspaces-sep[draggable="true"] { cursor: grab; }
 
 /* Header: back control and title */
-.syllabus-back {
+.bookspaces-back {
   display: inline-flex; align-items: center; flex: 0 0 auto; gap: 2px; cursor: pointer;
   color: var(--text-muted); font-size: var(--font-ui-small); padding: 4px 6px 4px 0; min-height: 28px;
 }
-.syllabus-back:hover { color: var(--text-normal); }
-.syllabus-back .svg-icon { width: 18px; height: 18px; }
-.syllabus-back.is-hidden, .syllabus-options-btn.is-hidden, .syllabus-tree-btn.is-hidden { display: none; }
-.syllabus-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-body.is-mobile .syllabus-back { min-height: 44px; }
+.bookspaces-back:hover { color: var(--text-normal); }
+.bookspaces-back .svg-icon { width: 18px; height: 18px; }
+.bookspaces-back.is-hidden, .bookspaces-options-btn.is-hidden, .bookspaces-tree-btn.is-hidden { display: none; }
+.bookspaces-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.is-mobile .bookspaces-back { min-height: 44px; }
 
 /* Library: group headers (non-interactive) and one tappable row per book */
-.syllabus-library-header {
+.bookspaces-library-header {
   padding: 14px 14px 4px; min-height: 32px; display: flex; align-items: flex-end;
   font-size: var(--font-smallest); font-weight: var(--font-semibold); letter-spacing: 0.04em;
   text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--background-modifier-border);
   margin: 0 4px 2px; cursor: default; user-select: none; overflow-wrap: anywhere;
 }
-body.is-mobile .syllabus-library-header { min-height: 44px; padding-top: 18px; }
-.syllabus-book {
+body.is-mobile .bookspaces-library-header { min-height: 44px; padding-top: 18px; }
+.bookspaces-book {
   display: flex; align-items: center; gap: 8px; cursor: pointer;
   padding: 6px 10px; min-height: 40px; margin: 0 4px; border-radius: 4px;
 }
-.syllabus-book:hover { background: var(--background-modifier-hover); }
-.syllabus-book.is-last .syllabus-book-title { color: var(--text-accent); }
-.syllabus-book-text { flex: 1 1 auto; min-width: 0; }
-.syllabus-book-title { font-size: var(--font-ui-small); overflow-wrap: anywhere; }
-.syllabus-book-hint { font-size: var(--font-smallest); color: var(--text-muted); }
-.syllabus-book-pin { display: inline-flex; color: var(--text-accent); }
-.syllabus-book-pin .svg-icon { width: 14px; height: 14px; }
-body.is-mobile .syllabus-book { min-height: 52px; }
+.bookspaces-book:hover { background: var(--background-modifier-hover); }
+.bookspaces-book.is-last .bookspaces-book-title { color: var(--text-accent); }
+.bookspaces-book-text { flex: 1 1 auto; min-width: 0; }
+.bookspaces-book-title { font-size: var(--font-ui-small); overflow-wrap: anywhere; }
+.bookspaces-book-hint { font-size: var(--font-smallest); color: var(--text-muted); }
+.bookspaces-book-pin { display: inline-flex; color: var(--text-accent); }
+.bookspaces-book-pin .svg-icon { width: 14px; height: 14px; }
+body.is-mobile .bookspaces-book { min-height: 52px; }
 
 /* Glossary page (generated view) */
-.syllabus-glossary-view .syllabus-glossary-page { max-width: 46rem; margin: 0 auto; padding: 8px 4px 48px; }
-.syllabus-glossary-filter { width: 100%; margin-bottom: 8px; }
-body.is-mobile .syllabus-glossary-filter { min-height: 44px; }
-.syllabus-glossary-letter {
+.bookspaces-glossary-view .bookspaces-glossary-page { max-width: 46rem; margin: 0 auto; padding: 8px 4px 48px; }
+.bookspaces-glossary-filter { width: 100%; margin-bottom: 8px; }
+body.is-mobile .bookspaces-glossary-filter { min-height: 44px; }
+.bookspaces-glossary-letter {
   font-size: var(--font-ui-small); color: var(--text-muted); text-transform: none;
   margin: 18px 0 4px; padding-bottom: 2px; border-bottom: 1px solid var(--background-modifier-border);
 }
-.syllabus-glossary-lone { color: var(--text-muted); font-style: italic; }
-.syllabus-glossary-entry { padding: 6px 8px; border-radius: 4px; cursor: pointer; line-height: 1.5; }
-.syllabus-glossary-entry:hover { background: var(--background-modifier-hover); }
-body.is-mobile .syllabus-glossary-entry { min-height: 44px; padding: 10px 8px; }
+.bookspaces-glossary-lone { color: var(--text-muted); font-style: italic; }
+.bookspaces-glossary-entry { padding: 6px 8px; border-radius: 4px; cursor: pointer; line-height: 1.5; }
+.bookspaces-glossary-entry:hover { background: var(--background-modifier-hover); }
+body.is-mobile .bookspaces-glossary-entry { min-height: 44px; padding: 10px 8px; }
 
-/* Convert note into a Syllabus dialog */
-.syllabus-explode-level { width: 100%; min-height: 44px; }
-.syllabus-explode-counts { color: var(--text-muted); margin: 0.5em 0; }
-.syllabus-explode-preview { max-height: 18em; overflow: auto; white-space: pre-wrap; padding: 0.5em; background: var(--background-secondary); border-radius: 4px; }
+/* Convert note into a Bookspace dialog */
+.bookspaces-explode-level { width: 100%; min-height: 44px; }
+.bookspaces-explode-counts { color: var(--text-muted); margin: 0.5em 0; }
+.bookspaces-explode-preview { max-height: 18em; overflow: auto; white-space: pre-wrap; padding: 0.5em; background: var(--background-secondary); border-radius: 4px; }
 
 /* Settings tab: Glossary definition patterns */
-.syllabus-settings .syllabus-pattern-input { font-family: var(--font-monospace); font-size: var(--font-smallest); width: 100%; min-width: 0; }
-.syllabus-settings .syllabus-pattern-setting { flex-wrap: wrap; gap: 6px; padding-bottom: 2px; border-top: none; }
-.syllabus-settings .syllabus-pattern-setting .setting-item-info { display: none; }
-.syllabus-settings .syllabus-pattern-setting .setting-item-control { flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; }
-.syllabus-settings .syllabus-pattern-setting .setting-item-control input[type="text"] { flex: 1 1 auto; min-width: 0; }
-.syllabus-pattern-msg { font-size: var(--font-smallest); padding: 0 2px 10px; overflow-wrap: anywhere; }
-.syllabus-pattern-msg.is-error { color: var(--text-error); }
-.syllabus-pattern-msg.is-warn { color: var(--text-warning, var(--text-error)); }
-.syllabus-pattern-msg.is-ok, .syllabus-pattern-msg.is-hint { color: var(--text-muted); }
-.syllabus-pattern-empty, .syllabus-try-result { color: var(--text-muted); font-size: var(--font-ui-small); padding: 4px 2px 10px; overflow-wrap: anywhere; }
-.syllabus-settings .extra-setting-button[data-disabled] { opacity: 0.3; }
-body.is-mobile .syllabus-settings .syllabus-pattern-input { min-height: 44px; font-size: 16px; }
-body.is-mobile .syllabus-settings .clickable-icon { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
-body.is-mobile .syllabus-settings .checkbox-container { transform: scale(1.15); }
+.bookspaces-settings .bookspaces-pattern-input { font-family: var(--font-monospace); font-size: var(--font-smallest); width: 100%; min-width: 0; }
+.bookspaces-settings .bookspaces-pattern-setting { flex-wrap: wrap; gap: 6px; padding-bottom: 2px; border-top: none; }
+.bookspaces-settings .bookspaces-pattern-setting .setting-item-info { display: none; }
+.bookspaces-settings .bookspaces-pattern-setting .setting-item-control { flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; }
+.bookspaces-settings .bookspaces-pattern-setting .setting-item-control input[type="text"] { flex: 1 1 auto; min-width: 0; }
+.bookspaces-pattern-msg { font-size: var(--font-smallest); padding: 0 2px 10px; overflow-wrap: anywhere; }
+.bookspaces-pattern-msg.is-error { color: var(--text-error); }
+.bookspaces-pattern-msg.is-warn { color: var(--text-warning, var(--text-error)); }
+.bookspaces-pattern-msg.is-ok, .bookspaces-pattern-msg.is-hint { color: var(--text-muted); }
+.bookspaces-pattern-empty, .bookspaces-try-result { color: var(--text-muted); font-size: var(--font-ui-small); padding: 4px 2px 10px; overflow-wrap: anywhere; }
+.bookspaces-settings .extra-setting-button[data-disabled] { opacity: 0.3; }
+body.is-mobile .bookspaces-settings .bookspaces-pattern-input { min-height: 44px; font-size: 16px; }
+body.is-mobile .bookspaces-settings .clickable-icon { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+body.is-mobile .bookspaces-settings .checkbox-container { transform: scale(1.15); }

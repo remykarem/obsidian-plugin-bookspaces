@@ -1,10 +1,10 @@
-// Obsidian glue for "Make this a Syllabus book": gathers the folder's files, asks how to start,
-// writes SYLLABUS.md. All text building is in the pure modules.
+// Obsidian glue for "Make this a Bookspace": gathers the folder's files, asks how to start,
+// writes BOOKSPACE.md. All text building is in the pure modules.
 
 import { Notice, TFile, TFolder, normalizePath, type App } from "obsidian";
 import { convertSummary } from "./convertSummary";
 import { askStart, type StartChoice } from "./makeBookModal";
-import { SUMMARY_NAME, syllabusHeader } from "./newBook";
+import { SUMMARY_NAME, bookspaceHeader } from "./newBook";
 import { refreshTitles, whenIndexed } from "./refreshActions";
 import { seedFromFolder } from "./seedFromFolder";
 import { MANIFEST_NAME } from "./vaultIndex";
@@ -34,7 +34,7 @@ function filesUnder(folder: TFolder): string[] {
 
 async function buildText(app: App, folder: TFolder, choice: StartChoice): Promise<{ text: string; note: string }> {
   const dir = dirOf(folder);
-  if (choice === "empty") return { text: syllabusHeader(), note: "Open the Syllabus panel and use the pencil to add entries." };
+  if (choice === "empty") return { text: bookspaceHeader(), note: "Open the Bookspaces panel and use the pencil to add entries." };
   if (choice === "folder") {
     const text = seedFromFolder(filesUnder(folder), dir);
     return { text, note: "Entries were seeded from the folder." };

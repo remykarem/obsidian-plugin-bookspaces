@@ -43,9 +43,9 @@ export class GlossaryView extends ItemView {
   async onOpen(): Promise<void> {
     const el = this.contentEl;
     el.empty();
-    el.addClass("syllabus-glossary-view");
-    const page = el.createDiv({ cls: "syllabus-glossary-page" });
-    const input = page.createEl("input", { cls: "syllabus-glossary-filter", type: "search" });
+    el.addClass("bookspaces-glossary-view");
+    const page = el.createDiv({ cls: "bookspaces-glossary-page" });
+    const input = page.createEl("input", { cls: "bookspaces-glossary-filter", type: "search" });
     input.setAttribute("placeholder", "Filter glossary…");
     input.addEventListener("input", () => {
       this.filter = input.value;
@@ -53,7 +53,7 @@ export class GlossaryView extends ItemView {
     });
     page.createEl("hr");
     page.createEl("h1", { text: "Glossary" });
-    this.listEl = page.createDiv({ cls: "syllabus-glossary-list" });
+    this.listEl = page.createDiv({ cls: "bookspaces-glossary-list" });
     page.createEl("hr");
     this.registerEvents();
     await this.refresh();
@@ -92,7 +92,7 @@ export class GlossaryView extends ItemView {
 
   private message(text: string): void {
     this.listEl.empty();
-    this.listEl.createDiv({ cls: "syllabus-hint", text });
+    this.listEl.createDiv({ cls: "bookspaces-hint", text });
   }
 
   private draw(): void {
@@ -101,26 +101,26 @@ export class GlossaryView extends ItemView {
     if (!loaded.book.options.glossary) return this.message("The glossary is turned off for this book.");
     const d = this.model.data(loaded, this.books, this.filter);
     this.listEl.empty();
-    if (d.loading) this.listEl.createDiv({ cls: "syllabus-hint", text: "Scanning glossary…" });
+    if (d.loading) this.listEl.createDiv({ cls: "bookspaces-hint", text: "Scanning glossary…" });
     if (!d.entries.length && !d.loading) {
       return this.message(this.filter.trim() ? "No matches." : "No boldfaced terms found in this book.");
     }
     for (const g of groupByLetter(d.entries)) {
-      this.listEl.createEl("h2", { cls: "syllabus-glossary-letter", text: g.letter });
+      this.listEl.createEl("h2", { cls: "bookspaces-glossary-letter", text: g.letter });
       for (const e of g.entries) this.drawEntry(e);
     }
   }
 
   private drawEntry(e: GlossaryEntry): void {
-    const el = this.listEl.createDiv({ cls: "syllabus-glossary-entry" });
+    const el = this.listEl.createDiv({ cls: "bookspaces-glossary-entry" });
     el.setAttr("title", e.title);
-    el.createEl("strong", { cls: "syllabus-glossary-term", text: e.term });
+    el.createEl("strong", { cls: "bookspaces-glossary-term", text: e.term });
     el.appendChild(document.createTextNode(" — "));
     if (e.lone) {
-      el.createSpan({ cls: "syllabus-glossary-lone", text: LONE_TEXT }); // nothing but the term on the page
+      el.createSpan({ cls: "bookspaces-glossary-lone", text: LONE_TEXT }); // nothing but the term on the page
       return this.onEntryClick(el, e);
     }
-    const s = el.createSpan({ cls: "syllabus-glossary-sentence" });
+    const s = el.createSpan({ cls: "bookspaces-glossary-sentence" });
     s.appendChild(document.createTextNode(e.sentence.slice(0, e.hl[0])));
     if (e.hl[1] > e.hl[0]) s.createEl("strong", { text: e.sentence.slice(e.hl[0], e.hl[1]) });
     s.appendChild(document.createTextNode(e.sentence.slice(e.hl[1])));

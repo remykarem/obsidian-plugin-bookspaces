@@ -1,18 +1,18 @@
-# Syllabus (prototype)
+# Bookspaces (prototype)
 
-An Obsidian plugin that shows each book as a side nav panel, driven by a `SYLLABUS.md` file in the book's folder. See [../SPEC.md](../SPEC.md).
+An Obsidian plugin that shows each book as a side nav panel, driven by a `BOOKSPACE.md` file in the book's folder. See [../SPEC.md](../SPEC.md).
 
-**What this prototype does (M0 + M1, read-only):** parses `SYLLABUS.md`; shows parts, separators, nesting and a fixed order; greys out stubs (plain `- Title` entries, links to missing pages); highlights the current page; groups unlisted pages under "Unsorted"; has a Library (searchable list of books, grouped by the parent folder of each book, alphabetical) with a back control from each book, "Open book…" and "Show library" commands, and a title filter; remembers per device whether each book is fully expanded or collapsed, plus branches you toggled by hand (collapsible books also get "Expand all" / "Collapse all" in the gear and empty-space menus).
+**What this prototype does (M0 + M1, read-only):** parses `BOOKSPACE.md`; shows parts, separators, nesting and a fixed order; greys out stubs (plain `- Title` entries, links to missing pages); highlights the current page; groups unlisted pages under "Unsorted"; has a Bookspaces list (searchable list of books, grouped by the parent folder of each book, alphabetical) with a back control from each book, "Open book…" and "Show bookspaces" commands, and a title filter; remembers per device whether each book is fully expanded or collapsed, plus branches you toggled by hand (collapsible books also get "Expand all" / "Collapse all" in the gear and empty-space menus).
 
-**Glossary:** a "Glossary" row above Unsorted opens a generated, read-only page listing every boldfaced term of the book alphabetically with its sentence (like a printed glossary). A definition is extracted from lines such as `**term** — definition` (also `–`, ` - `, `**term**: …`, `**term:** …`), so the entry reads `term — definition` without repeating the term. Add your own regexes (named groups `(?<term>…)` and `(?<def>…)`) in Settings, Syllabus, Glossary definition patterns; there is a "Try it" box. Click an entry to jump to the page and highlight the term. Turn it off with `syllabusGlossary: false` or "Show glossary" in the gear menu; command "Open glossary".
+**Glossary:** a "Glossary" row above Unsorted opens a generated, read-only page listing every boldfaced term of the book alphabetically with its sentence (like a printed glossary). A definition is extracted from lines such as `**term** — definition` (also `–`, ` - `, `**term**: …`, `**term:** …`), so the entry reads `term — definition` without repeating the term. Add your own regexes (named groups `(?<term>…)` and `(?<def>…)`) in Settings, Bookspaces, Glossary definition patterns; there is a "Try it" box. Click an entry to jump to the page and highlight the term. Turn it off with `bookspaceGlossary: false` or "Show glossary" in the gear menu; command "Open glossary".
 
 **Editing:** right-click (desktop) or long-press (phone) a row, a part, a separator, an Unsorted page, or empty space. The menu lets you move, indent, add, create a page from a stub, link, make a stub, insert or remove separators and parts, rename a part (only its heading line changes; no file is renamed), and place Unsorted pages. The gear in the header sets per-book options.
 
-**Reveal:** right-click or long-press a Library row for "Open book" / "Reveal in Files"; in the Files explorer, book folders and pages get "Reveal in Syllabus" (also a command for the active file).
+**Reveal:** right-click or long-press a Bookspaces row for "Open book" / "Reveal in Files"; in the Files explorer, book folders and pages get "Reveal in Bookspaces" (also a command for the active file).
 
-**Convert a note:** right-click (or long-press) a note in the Files explorer and choose "Convert note into a Syllabus" (or run the command on the active note). Pick the deepest heading level to split at, check the preview, and the note is split into a new book folder next to it with a page per heading. The note itself is never changed. See [../SPEC.md](../SPEC.md) section 3b.
+**Convert a note:** right-click (or long-press) a note in the Files explorer and choose "Convert note into a Bookspace" (or run the command on the active note). Pick the deepest heading level to split at, check the preview, and the note is split into a new book folder next to it with a page per heading. The note itself is never changed. See [../SPEC.md](../SPEC.md) section 3b.
 
-**Mobile:** in a book, swipe left or right anywhere on the panel to go back to the Library (the swipe does not block scrolling or Obsidian's drawer gestures).
+**Mobile:** in a book, swipe left or right anywhere on the panel to go back to the Bookspaces list (the swipe does not block scrolling or Obsidian's drawer gestures).
 
 **Drag and drop (desktop):** drag an entry or an Unsorted page onto the top, middle or bottom of an entry, onto a part heading, or onto empty space below the list. On a phone use "Move to…" in the entry menu.
 
@@ -25,8 +25,8 @@ Requires Obsidian 1.8.7 or newer (for the per-device local storage API).
 `../test-vault` is a vault made from copies of two of your books (cybersecurity and number theory), with the plugin already installed.
 
 1. In Obsidian: **Open folder as vault** and pick `test-vault`.
-2. **Settings, Community plugins**: turn off Restricted mode if it is on, then make sure **Syllabus** is switched on.
-3. Open the **Syllabus** tab in the left sidebar (book icon), or run the command **Syllabus: Open panel**.
+2. **Settings, Community plugins**: turn off Restricted mode if it is on, then make sure **Bookspaces** is switched on.
+3. Open the **Bookspaces** tab in the left sidebar (book icon), or run the command **Bookspaces: Open panel**.
 4. Open a page in a book. The panel should show that book.
 
 ## Install in your own vault
@@ -37,13 +37,13 @@ npm run build
 node install.mjs /path/to/your/vault
 ```
 
-This copies `main.js`, `manifest.json` and `styles.css` to `<vault>/.obsidian/plugins/syllabus/`. Then enable the plugin as above. The vault syncs it to your phone the same way it syncs everything else.
+This copies `main.js`, `manifest.json` and `styles.css` to `<vault>/.obsidian/plugins/bookspaces/`. Then enable the plugin as above. The vault syncs it to your phone the same way it syncs everything else.
 
 ## Titles
 
 A page made from a stub has one title: its file name, exactly as you typed it (only characters that can't be in file names or wikilinks are dropped; a name already taken gets ` 2`, ` 3`). The new file is empty, with no `# Title` line; add a heading or `title` property later if you want a different display title.
 
-A bare `[[Note]]` entry stays bare in `SYLLABUS.md` and the nav shows that page's current title (its `title` property, first heading or file name), updating as you retitle the page. The plugin never writes `[[Note|Alias]]`. "Refresh titles from pages" (gear menu, empty-space menu or the command) makes the pages the source of truth: it turns older aliased wikilinks into bare ones (`[[a/Note#Intro|X]]` becomes `[[a/Note#Intro]]`; links that don't resolve keep their alias) and refreshes `[Title](page.md)` text. It asks before changing anything, and runs by itself right after "Make this a Syllabus book" imports from SUMMARY.md.
+A bare `[[Note]]` entry stays bare in `BOOKSPACE.md` and the nav shows that page's current title (its `title` property, first heading or file name), updating as you retitle the page. The plugin never writes `[[Note|Alias]]`. "Refresh titles from pages" (gear menu, empty-space menu or the command) makes the pages the source of truth: it turns older aliased wikilinks into bare ones (`[[a/Note#Intro|X]]` becomes `[[a/Note#Intro]]`; links that don't resolve keep their alias) and refreshes `[Title](page.md)` text. It asks before changing anything, and runs by itself right after "Make this a Bookspace" imports from SUMMARY.md.
 
 ## Behaviour notes
 
@@ -63,7 +63,7 @@ npm run typecheck
 npm run dev         # rebuilds main.js on change
 ```
 
-Start a book from any folder: right-click it (long-press on mobile) and choose **Make this a Syllabus book**, or run **Create SYLLABUS.md in this note's folder**. Pick *From the folder structure*, *From SUMMARY.md* (mdBook; offered when the folder has one) or *Start empty*. Nothing existing is modified. The one-off script `../scripts/summary_to_syllabus.py` still works for batch conversion.
+Start a book from any folder: right-click it (long-press on mobile) and choose **Make this a Bookspace**, or run **Create BOOKSPACE.md in this note's folder**. Pick *From the folder structure*, *From SUMMARY.md* (mdBook; offered when the folder has one) or *Start empty*. Nothing existing is modified. The one-off script `../scripts/summary_to_bookspace.py` still works for batch conversion.
 
 **Renaming parts:** "Rename part…" in a part's menu rewrites just its `# heading` line (typed `#` and extra spaces are dropped; empty or unchanged titles are refused). Pages and folders are not renamed, and a part you collapsed by hand stays collapsed.
 

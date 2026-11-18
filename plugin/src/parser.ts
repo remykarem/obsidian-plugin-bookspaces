@@ -1,4 +1,4 @@
-// Pure parser for SYLLABUS.md (see SPEC.md section 3). No Obsidian imports.
+// Pure parser for BOOKSPACE.md (see SPEC.md section 3). No Obsidian imports.
 
 import { readFrontmatter } from "./frontmatter";
 import { DEFAULT_OPTIONS, toOptions, type Options, type StubKind } from "./options";
@@ -152,7 +152,7 @@ function parseLine(line: string, i: number, nodes: Node[], stack: Stack, warning
   warnings.push(`line ${i + 1}: not understood, ignored: ${line.trim().slice(0, 60)}`);
 }
 
-export function parseSyllabus(text: string): Book {
+export function parseBookspace(text: string): Book {
   const { lines, fm } = readFrontmatter(text);
   const warnings: string[] = [];
   const options = toOptions(fm.raw, warnings);
