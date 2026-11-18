@@ -6,7 +6,7 @@ An Obsidian plugin that shows each book as a side nav panel, driven by a `SYLLAB
 
 **Glossary:** a "Glossary" row above Unsorted opens a generated, read-only page listing every boldfaced term of the book alphabetically with its sentence (like a printed glossary). Click an entry to jump to the page and highlight the term. Turn it off with `syllabusGlossary: false` or "Show glossary" in the gear menu; command "Open glossary".
 
-**Editing:** right-click (desktop) or long-press (phone) a row, a part, a separator, an Unsorted page, or empty space. The menu lets you move, indent, add, create a page from a stub, link, make a stub, insert or remove separators and parts, and place Unsorted pages. The gear in the header sets per-book options.
+**Editing:** right-click (desktop) or long-press (phone) a row, a part, a separator, an Unsorted page, or empty space. The menu lets you move, indent, add, create a page from a stub, link, make a stub, insert or remove separators and parts, rename a part (only its heading line changes; no file is renamed), and place Unsorted pages. The gear in the header sets per-book options.
 
 **Reveal:** right-click or long-press a Library row for "Open book" / "Reveal in Files"; in the Files explorer, book folders and pages get "Reveal in Syllabus" (also a command for the active file).
 
@@ -64,6 +64,8 @@ npm run dev         # rebuilds main.js on change
 ```
 
 Start a book from any folder: right-click it (long-press on mobile) and choose **Make this a Syllabus book**, or run **Create SYLLABUS.md in this note's folder**. Pick *From the folder structure*, *From SUMMARY.md* (mdBook; offered when the folder has one) or *Start empty*. Nothing existing is modified. The one-off script `../scripts/summary_to_syllabus.py` still works for batch conversion.
+
+**Renaming parts:** "Rename part…" in a part's menu rewrites just its `# heading` line (typed `#` and extra spaces are dropped; empty or unchanged titles are refused). Pages and folders are not renamed, and a part you collapsed by hand stays collapsed.
 
 **Moving parts:** a `# Part` heading moves with its own entries, up to the first `---` or the next part (separators and the entries after them stay put). Drag it (desktop) onto another part heading (lands before it) or empty space (the end), or use "Move up" / "Move down" in its menu.
 

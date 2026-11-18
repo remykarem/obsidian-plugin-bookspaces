@@ -92,6 +92,7 @@ export class SyllabusView extends ItemView {
       setAll: (t) => v.setAll(t),
       toggle: (key) => v.toggle(key),
       refreshSoon: () => v.refreshSoon(),
+      renamedPart: (a, b) => v.book.renameKey(a, b),
       addAtEnd: (loaded, what) => v.addAtEndAndRefresh(loaded, what),
     };
   }

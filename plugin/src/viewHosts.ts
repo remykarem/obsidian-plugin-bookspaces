@@ -19,6 +19,7 @@ export interface ViewOps {
   setAll(target: "expanded" | "collapsed"): void;
   toggle(key: string): void;
   refreshSoon(): void;
+  renamedPart(oldKey: string, newKey: string): void;
   addAtEnd(loaded: LoadedBook, what: "entry" | "part"): Promise<void>;
 }
 
@@ -32,6 +33,7 @@ export function makeMenuHost(v: ViewOps): MenuHost {
     writable: () => v.writable(),
     setAll: (t) => v.setAll(t),
     refreshSoon: () => v.refreshSoon(),
+    renamedPart: (a, b) => v.renamedPart(a, b),
     openFile: (f) => openFile(v.app, f),
     activateEntry: (row, manifest) => activateEntry(v.app, row, manifest),
     addAtEnd: (loaded, what) => v.addAtEnd(loaded, what),

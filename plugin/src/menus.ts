@@ -20,6 +20,7 @@ import { DEFAULT_OPTIONS } from "./options";
 import { MANIFEST_NAME, makeDisplayTitle, pageTitle } from "./vaultIndex";
 import { refreshTitles } from "./refreshActions";
 import { entryMenuEntries } from "./entryMenu";
+import { renamePartFlow } from "./renamePartFlow";
 import type { EntryRow, StructuralRow } from "./rowRenderer";
 
 const addAtEndEntries = (host: MenuHost, loaded: LoadedBook): MenuEntry[] => [
@@ -100,9 +101,10 @@ function moveEntries(row: StructuralRow, text: string, run: Run): MenuEntry[] {
   ];
 }
 
-function structuralEntries(host: MenuHost, row: StructuralRow, text: string, run: Run): MenuEntry[] {
+function structuralEntries(host: MenuHost, row: StructuralRow, text: string, run: Run, rename: MenuEntry[]): MenuEntry[] {
   const line = row.line;
   return [
+    ...rename,
     ...moveEntries(row, text, run),
     ...addEntryHere(host, row, run),
     item("Insert separator above", "minus", !!insertSeparator(text, line), () =>
@@ -134,7 +136,11 @@ export async function openStructuralMenu(host: MenuHost, row: StructuralRow, pos
       ? { type: "part" as const, title: row.title, raw }
       : { type: "separator" as const, raw };
   const run: Run = (fn) => void applyEdit(host.app, manifest, line, exp, fn).then(() => host.refreshSoon());
-  showAt(structuralEntries(host, row, text, run), pos);
+  const rename: MenuEntry[] =
+    row.kind === "part"
+      ? [{ title: "Rename part…", icon: "pencil", onClick: () => void renamePartFlow(host, row, loaded, raw) }]
+      : [];
+  showAt(structuralEntries(host, row, text, run, rename), pos);
 }
 
 export async function openUnsortedMenu(host: MenuHost, file: TFile, pos: Pos): Promise<void> {

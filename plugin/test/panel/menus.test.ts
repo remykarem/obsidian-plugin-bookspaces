@@ -68,7 +68,7 @@ describe("part and separator menus", () => {
   it("part menu", async () => {
     const p = await open();
     expect(await menuOf(row(p, "Part One"))).toEqual([
-      "x Move up", "Move down", "Add entry here…", "Insert separator above", "Insert part above…",
+      "Rename part…", "x Move up", "Move down", "Add entry here…", "Insert separator above", "Insert part above…",
       "Remove heading (keeps its entries)",
     ]);
     expect(await menuOf(row(p, "Part Two"))).toEqual(expect.arrayContaining(["Move up", "x Move down"]));

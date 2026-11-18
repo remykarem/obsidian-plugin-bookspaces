@@ -67,6 +67,11 @@ Done: `view.ts` went from 432 to 305 lines. Moved out: `bookRender.ts` (Book ren
 - [ ] Convert note: verify in real Obsidian (not possible in tests): the item appears on Markdown files only (desktop right-click and mobile long-press), the `<select>` and buttons are comfortable to tap, `generateMarkdownLink` with a not-yet-existing SYLLABUS.md path (links are written after the notes exist), `vault.delete(folder, true)` in the rollback, the panel opening on the new book once the index catches up, and a large note on a phone.
 - [ ] Convert note: known gaps. Setext headings are not split; the note's frontmatter is not copied; relative links, footnotes and attachments inside copied text are left as they are.
 
+## Rename part (done 2026-11-18)
+
+- [x] "Rename part…" in the part menu: pure `renamePart` (editOps/rename.ts), guarded write, saved collapse flip moved to the new key (renameKeys.ts), tests in test/rename.test.ts and test/panel/rename.test.ts.
+- [ ] Verify in real Obsidian: the prompt opens with the title selected (desktop and phone keyboard), the row updates and a hand-collapsed part stays collapsed.
+
 ## Expand all / Collapse all (done 2026-11-14)
 
 Gear menu and empty-space menu, collapsible books only. Per-device, never touches `SYLLABUS.md`. `syllabusExpand` was removed (2026-11-14): the device remembers a collapse mode (`expanded`/`collapsed`) per book plus hand-toggled flips (`{mode, keys}`); a node is collapsed iff mode is collapsed XOR flipped. Expand/Collapse all set the mode and clear flips (`setAll` in `view.ts`; `toggleAll.ts` deleted). Old `{expand, keys}` state loads as expanded, no flips. Not yet checked in a running Obsidian (menu placement, desktop and mobile).

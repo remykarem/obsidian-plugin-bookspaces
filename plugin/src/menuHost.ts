@@ -12,6 +12,8 @@ export interface MenuHost {
   refreshSoon(): void;
   /** Per-device: expand or collapse every part and parent entry of the current book. */
   setAll(target: "expanded" | "collapsed"): void;
+  /** A part was renamed: its saved collapse flip moves to the new key. */
+  renamedPart(oldKey: string, newKey: string): void;
   openFile(file: TFile): Promise<void>;
   activateEntry(row: EntryRow, manifest: TFile): void;
   addAtEnd(loaded: LoadedBook, what: "entry" | "part"): Promise<void>;

@@ -1,4 +1,5 @@
 import { loadToggleState, saveLastRoot, saveToggleState, type CollapseMode, type DeviceStorage } from "./deviceState";
+import { moveFlip } from "./renameKeys";
 
 /** The book on show and its per-device collapse state, saved as it changes. */
 export class BookState {
@@ -25,6 +26,12 @@ export class BookState {
   setAll(target: CollapseMode): void {
     this.mode = target;
     this.toggled = new Set();
+    this.save();
+  }
+
+  /** A part was renamed: its flip moves to the new key. */
+  renameKey(from: string, to: string): void {
+    this.toggled = moveFlip(this.toggled, from, to);
     this.save();
   }
 

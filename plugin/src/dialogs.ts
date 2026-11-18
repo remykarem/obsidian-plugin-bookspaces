@@ -45,7 +45,10 @@ class TextPrompt extends Modal {
     new Setting(this.contentEl)
       .addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
       .addButton((b) => b.setButtonText("OK").setCta().onClick(() => this.submit()));
-    window.setTimeout(() => input.focus(), 0);
+    window.setTimeout(() => {
+      input.focus();
+      input.select();
+    }, 0);
   }
   private buildInput(): HTMLInputElement {
     const input = this.contentEl.createEl("input", {

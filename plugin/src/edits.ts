@@ -12,6 +12,7 @@ export { moveUp, moveDown, indent, outdent } from "./editOps/move";
 export { addEntry, placeEntry, type AddWhere } from "./editOps/add";
 export { makeStub, linkEntry } from "./editOps/link";
 export { removeEntry, removeStructural } from "./editOps/remove";
+export { renamePart } from "./editOps/rename";
 export { insertSeparator, insertPart } from "./editOps/structural";
 export { moveEntryTo, insertEntryAt, type DropTarget } from "./editOps/relocate";
 export { moveSeparatorTo, moveSeparatorUp, moveSeparatorDown, type SepTarget } from "./editOps/separator";
