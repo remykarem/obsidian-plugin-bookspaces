@@ -1,5 +1,7 @@
 import type { TFile } from "obsidian";
-import { createPageForMissing, createPageForStub, linkTo, pickFile, pickTarget, type PlaceTarget } from "../../edits/actions";
+import { createPageForMissing } from "../../bookCreation/missingPage";
+import { createPageForStub, linkTo } from "../../bookCreation/pageCreation";
+import { pickFile, pickTarget, type PlaceTarget } from "./dialogs";
 import {
   addEntry,
   indent,
@@ -13,7 +15,7 @@ import {
   removeEntry,
   type EditResult,
 } from "../../edits/edits";
-import { END, moveEntryGuarded, type Placement } from "../../edits/moveActions";
+import { END, moveEntryGuarded, type Placement } from "../moveActions";
 import { entryBlockLines, lastEntryOfPart } from "../../edits/moveTargets";
 import { parseBookspace } from "../../core/parser";
 import { item, type MenuEntry } from "./menuSpec";

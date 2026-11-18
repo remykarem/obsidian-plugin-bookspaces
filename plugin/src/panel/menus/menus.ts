@@ -1,5 +1,7 @@
 import type { TFile } from "obsidian";
-import { applyEdit, linkTo, pickTarget } from "../../edits/actions";
+import { applyEdit } from "../../edits/guardedWrite";
+import { linkTo } from "../../bookCreation/pageCreation";
+import { pickTarget } from "./dialogs";
 import type { LoadedBook } from "../../vault/books";
 import type { Pos } from "../gestures/contextGesture";
 import {

@@ -1,7 +1,7 @@
 import { Platform, type App } from "obsidian";
 import { SUPPORTED_VERSION, type LoadedBook } from "../../vault/books";
 import { attachEndDrop, newDragState, resetDrag } from "./dragDrop";
-import { END, performDrop, placementFor } from "../../edits/moveActions";
+import { END, performDrop, placementFor } from "../moveActions";
 import type { DragApi } from "../rowRenderer";
 
 export interface DragContext {

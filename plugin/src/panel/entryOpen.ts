@@ -1,6 +1,7 @@
 import { Notice, Platform, TFile, type App } from "obsidian";
 import { addEntry, insertPart } from "../edits/edits";
-import { applyEdit, promptText } from "../edits/actions";
+import { applyEdit } from "../edits/guardedWrite";
+import { promptText } from "./menus/dialogs";
 import type { LoadedBook } from "../vault/books";
 import type { EntryRow } from "./rowRenderer";
 

@@ -1,5 +1,5 @@
 import type { App, TFile } from "obsidian";
-import { promptText } from "../../edits/actions";
+import { promptText } from "./dialogs";
 import type { LoadedBook } from "../../vault/books";
 import type { EditResult } from "../../edits/edits";
 import type { EntryRow } from "../rowRenderer";

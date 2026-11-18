@@ -4,7 +4,7 @@ import {
   glossaryFromData, normalizeSettings, patternsKey, type GlossarySettings,
 } from "../../src/glossary/glossaryPatterns";
 import { GlossarySettingsStore } from "../../src/glossary/glossarySettings";
-import { loadPluginData, saveGlossarySettings, type DataHost } from "../../src/vault/pluginData";
+import { loadPluginData, saveGlossarySettings, type DataHost } from "../../src/glossary/pluginData";
 import { settingsFor } from "../../src/glossary/glossarySettings";
 import { isSlow, probesOf } from "../../src/glossary/patternProbe";
 

@@ -9,7 +9,7 @@ import { VIEW_TYPE_GLOSSARY, openGlossary } from "./glossary";
 import { loadLastRoot } from "./vault/deviceState";
 import { BookspaceView, VIEW_TYPE } from "./panel/view";
 import type { GlossarySettings } from "./glossary";
-import { loadPluginData, saveGlossarySettings } from "./vault/pluginData";
+import { loadPluginData, saveGlossarySettings } from "./glossary/pluginData";
 import { BookspacesSettingTab } from "./settings/settingsTab";
 
 export default class BookspacesPlugin extends Plugin {

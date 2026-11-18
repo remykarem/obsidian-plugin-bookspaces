@@ -53,21 +53,12 @@ describe("layering", () => {
     expect(violations("core", [], true)).toEqual([]);
   });
 
-  // Known, deliberate edges today (to be untangled later): vault/pluginData imports the glossary barrel;
-  // edits/ imports panel/gestures/dragDrop (types), panel/menus/dialogs, bookCreation/pageCreation and
-  // bookCreation/missingPage.
-  it("vault/ imports only core/ (and the glossary barrel)", () => {
-    expect(violations("vault", ["core", "glossary"])).toEqual([]);
+  it("vault/ imports only core/", () => {
+    expect(violations("vault", ["core"])).toEqual([]);
   });
 
-  it("edits/ imports only core/, vault/ (plus known panel/ and bookCreation/ edges)", () => {
-    expect(violations("edits", ["core", "vault", "panel", "bookCreation"])).toEqual([]);
-  });
-
-  it("vault/ and edits/ do not reach into library/, explode/, titles/, settings/ or main", () => {
-    for (const d of ["vault", "edits"]) {
-      expect(violations(d, ["core", "vault", "edits", "glossary", "panel", "bookCreation"])).toEqual([]);
-    }
+  it("edits/ imports only core/ and vault/", () => {
+    expect(violations("edits", ["core", "vault"])).toEqual([]);
   });
 
   it("src/ has no import cycles", () => {

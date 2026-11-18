@@ -1,10 +1,10 @@
 // What a drop (or "Move to…") actually does to BOOKSPACE.md: guarded, atomic edits.
 
 import { TFile, type App } from "obsidian";
-import { insertEntryAt, moveEntryTo, movePartTo, moveSeparatorTo, type DropTarget, type SepTarget } from "./edits";
-import type { DropInfo, DragSource, Zone } from "../panel/gestures/dragDrop";
+import { insertEntryAt, moveEntryTo, movePartTo, moveSeparatorTo, type DropTarget, type SepTarget } from "../edits/edits";
+import type { DropInfo, DragSource, Zone } from "./gestures/dragDrop";
 import { Notice } from "obsidian";
-import { applyEdit, describeAt, matchesExpect, type Expect } from "./guardedWrite";
+import { applyEdit, describeAt, matchesExpect, type Expect } from "../edits/guardedWrite";
 import { referencedPaths } from "../core/model";
 import { linkTo } from "../bookCreation/pageCreation";
 import { parseBookspace } from "../core/parser";

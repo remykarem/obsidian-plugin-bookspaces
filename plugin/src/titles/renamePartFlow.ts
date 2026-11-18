@@ -1,4 +1,4 @@
-import { applyEdit } from "../edits/actions";
+import { applyEdit } from "../edits/guardedWrite";
 import type { LoadedBook } from "../vault/books";
 import { promptText } from "../panel/menus/dialogs";
 import { renamePart } from "../edits/edits";

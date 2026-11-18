@@ -1,7 +1,7 @@
 // data.json of the plugin: loaded into the per-app settings holder, saved when the settings tab changes it.
 
-import { glossaryFromData, type GlossarySettings } from "../glossary";
-import { settingsFor } from "../glossary";
+import { glossaryFromData, type GlossarySettings } from "./glossaryPatterns";
+import { settingsFor } from "./glossarySettings";
 
 /** The part of an Obsidian `Plugin` this module uses. */
 export interface DataHost {

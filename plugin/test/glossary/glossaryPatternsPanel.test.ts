@@ -4,7 +4,7 @@ import type { TFile, WorkspaceLeaf } from "obsidian";
 import { GlossaryView } from "../../src/glossary/glossaryView";
 import { glossaryFromData } from "../../src/glossary/glossaryPatterns";
 import { settingsFor } from "../../src/glossary/glossarySettings";
-import { saveGlossarySettings } from "../../src/vault/pluginData";
+import { saveGlossarySettings } from "../../src/glossary/pluginData";
 import { SAVE_DELAY_MS, BookspacesSettingTab, type SettingsHost } from "../../src/settings/settingsTab";
 import { click, type as typeInto } from "../helpers/events";
 import type { FakeApp } from "../helpers/fakeApp";
