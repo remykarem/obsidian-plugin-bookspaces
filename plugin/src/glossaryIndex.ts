@@ -2,9 +2,10 @@
 
 import type { App, TFile } from "obsidian";
 import { extractTerms, type Term } from "./glossaryExtract";
+import { settingsFor } from "./glossarySettings";
 
 interface Cached {
-  /** mtime and size when scanned; "" marks it stale. */
+  /** mtime, size and pattern set when scanned; "" marks it stale. */
   key: string;
   terms: Term[];
 }
@@ -12,7 +13,7 @@ interface Cached {
 export const CHUNK_FILES = 8;
 export const CHUNK_MS = 8;
 
-const keyOf = (f: TFile) => `${f.stat?.mtime ?? 0}:${f.stat?.size ?? 0}`;
+const keyOf = (f: TFile, patterns: string) => `${f.stat?.mtime ?? 0}:${f.stat?.size ?? 0}|${patterns}`;
 const signature = (terms: Term[]) => terms.map((t) => `${t.term}\u0001${t.sentence}`).join("\u0002");
 const yieldToUi = () => new Promise<void>((r) => setTimeout(r, 0));
 
@@ -30,6 +31,10 @@ export class GlossaryIndex {
 
   constructor(private app: App) {}
 
+  private get settings() {
+    return settingsFor(this.app).compiled();
+  }
+
   /** Call `cb` when scanning changed some page's terms. Returns the unsubscribe function. */
   subscribe(cb: () => void): () => void {
     this.listeners.add(cb);
@@ -39,12 +44,13 @@ export class GlossaryIndex {
   /** The cached terms of `pages`; stale or unseen pages are queued for a scan. `loading`: some page has no terms yet. */
   collect(pages: TFile[]): { terms: Map<string, Term[]>; loading: boolean } {
     const terms = new Map<string, Term[]>();
+    const patterns = this.settings.key;
     let loading = false;
     for (const f of pages) {
       const c = this.cache.get(f.path);
       if (c) terms.set(f.path, c.terms);
       else loading = true;
-      if (!c || c.key !== keyOf(f)) this.queue.set(f.path, f);
+      if (!c || c.key !== keyOf(f, patterns)) this.queue.set(f.path, f);
     }
     if (this.queue.size && !this.running) void this.run();
     return { terms, loading };
@@ -94,9 +100,10 @@ export class GlossaryIndex {
   private async scan(f: TFile): Promise<void> {
     if (!this.app.vault.getAbstractFileByPath(f.path)) return;
     let terms: Term[] = [];
-    const key = keyOf(f);
+    const { compiled, key: patterns } = this.settings;
+    const key = keyOf(f, patterns);
     try {
-      terms = extractTerms(await this.app.vault.cachedRead(f));
+      terms = extractTerms(await this.app.vault.cachedRead(f), compiled);
     } catch {
       terms = [];
     }

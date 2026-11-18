@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { App } from "obsidian";
 import { GlossaryIndex } from "../src/glossaryIndex";
+import { settingsFor } from "../src/glossarySettings";
 import { FakeApp } from "./helpers/fakeApp";
 
 beforeEach(() => vi.useFakeTimers());
@@ -43,6 +44,26 @@ describe("GlossaryIndex", () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(idx.scanned).toBe(6);
     expect(idx.collect(pages()).terms.get(f.path)![0].term).toBe("changed");
+  });
+
+  it("a settings change rescans unchanged files; the same effective set does not", async () => {
+    const files = { "b/p.md": "A **x** - the def. Tail." };
+    const app = new FakeApp(files);
+    const idx = new GlossaryIndex(app as unknown as App);
+    const pages = () => app.vault.getMarkdownFiles();
+    idx.collect(pages());
+    await vi.advanceTimersByTimeAsync(100);
+    expect(idx.collect(pages()).terms.get("b/p.md")![0].sentence).toBe("the def. Tail.");
+    expect(idx.scanned).toBe(1);
+    settingsFor(app).set({ useBuiltins: false });
+    idx.collect(pages());
+    await vi.advanceTimersByTimeAsync(100);
+    expect(idx.scanned).toBe(2);
+    expect(idx.collect(pages()).terms.get("b/p.md")![0].sentence).toBe("A x - the def.");
+    settingsFor(app).set({ useBuiltins: false, patterns: [{ source: "(", enabled: true }] }); // invalid: same set
+    idx.collect(pages());
+    await vi.advanceTimersByTimeAsync(100);
+    expect(idx.scanned).toBe(2);
   });
 
   it("a changed mtime is noticed even without an event", async () => {

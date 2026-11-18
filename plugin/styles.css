@@ -154,3 +154,19 @@ body.is-mobile .syllabus-glossary-entry { min-height: 44px; padding: 10px 8px; }
 .syllabus-explode-level { width: 100%; min-height: 44px; }
 .syllabus-explode-counts { color: var(--text-muted); margin: 0.5em 0; }
 .syllabus-explode-preview { max-height: 18em; overflow: auto; white-space: pre-wrap; padding: 0.5em; background: var(--background-secondary); border-radius: 4px; }
+
+/* Settings tab: Glossary definition patterns */
+.syllabus-settings .syllabus-pattern-input { font-family: var(--font-monospace); font-size: var(--font-smallest); width: 100%; min-width: 0; }
+.syllabus-settings .syllabus-pattern-setting { flex-wrap: wrap; gap: 6px; padding-bottom: 2px; border-top: none; }
+.syllabus-settings .syllabus-pattern-setting .setting-item-info { display: none; }
+.syllabus-settings .syllabus-pattern-setting .setting-item-control { flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; }
+.syllabus-settings .syllabus-pattern-setting .setting-item-control input[type="text"] { flex: 1 1 auto; min-width: 0; }
+.syllabus-pattern-msg { font-size: var(--font-smallest); padding: 0 2px 10px; overflow-wrap: anywhere; }
+.syllabus-pattern-msg.is-error { color: var(--text-error); }
+.syllabus-pattern-msg.is-warn { color: var(--text-warning, var(--text-error)); }
+.syllabus-pattern-msg.is-ok, .syllabus-pattern-msg.is-hint { color: var(--text-muted); }
+.syllabus-pattern-empty, .syllabus-try-result { color: var(--text-muted); font-size: var(--font-ui-small); padding: 4px 2px 10px; overflow-wrap: anywhere; }
+.syllabus-settings .extra-setting-button[data-disabled] { opacity: 0.3; }
+body.is-mobile .syllabus-settings .syllabus-pattern-input { min-height: 44px; font-size: 16px; }
+body.is-mobile .syllabus-settings .clickable-icon { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+body.is-mobile .syllabus-settings .checkbox-container { transform: scale(1.15); }

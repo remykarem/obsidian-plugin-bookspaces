@@ -8,9 +8,14 @@ import { GlossaryView } from "./glossaryView";
 import { VIEW_TYPE_GLOSSARY, openGlossary } from "./glossaryOpen";
 import { loadLastRoot } from "./deviceState";
 import { SyllabusView, VIEW_TYPE } from "./view";
+import type { GlossarySettings } from "./glossaryPatterns";
+import { loadPluginData, saveGlossarySettings } from "./pluginData";
+import { SyllabusSettingTab } from "./settingsTab";
 
 export default class SyllabusPlugin extends Plugin {
   async onload(): Promise<void> {
+    await loadPluginData(this);
+    this.addSettingTab(new SyllabusSettingTab(this.app, this));
     this.registerView(VIEW_TYPE, (leaf) => new SyllabusView(leaf));
     this.registerView(VIEW_TYPE_GLOSSARY, (leaf) => new GlossaryView(leaf));
     this.addRibbonIcon("book-open", "Open Syllabus", () => void this.activateView());
@@ -19,6 +24,11 @@ export default class SyllabusPlugin extends Plugin {
     this.registerFolderMenu();
     registerExplode(this, (root) => void this.activateView().then((v) => v?.showBook(root)));
     this.placePanel();
+  }
+
+  /** Called by the settings tab: update the glossary and write data.json. */
+  saveGlossary(g: GlossarySettings): Promise<void> {
+    return saveGlossarySettings(this, g);
   }
 
   private registerCommands(): void {

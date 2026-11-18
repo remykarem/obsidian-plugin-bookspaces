@@ -190,30 +190,108 @@ export class SuggestModal extends Modal {
   setPlaceholder(): void {}
 }
 export class FuzzySuggestModal extends SuggestModal {}
+/** A Setting row built from real elements, so tests can find and drive its controls. */
 export class Setting {
-  constructor(public el: HTMLElement) {}
-  private chain(cb: (b: any) => void) {
-    const b: any = new Proxy({}, { get: (_t, _k) => (..._a: any[]) => b });
-    cb(b);
+  settingEl: HTMLElement;
+  nameEl: HTMLElement;
+  descEl: HTMLElement;
+  controlEl: HTMLElement;
+  constructor(public containerEl: HTMLElement) {
+    const doc = containerEl.ownerDocument ?? document;
+    const mk = (parent: HTMLElement, cls: string) => {
+      const d = doc.createElement("div");
+      d.className = cls;
+      parent.appendChild(d);
+      return d;
+    };
+    this.settingEl = mk(containerEl, "setting-item");
+    const info = mk(this.settingEl, "setting-item-info");
+    this.nameEl = mk(info, "setting-item-name");
+    this.descEl = mk(info, "setting-item-description");
+    this.controlEl = mk(this.settingEl, "setting-item-control");
+  }
+  setName(n: string) { this.nameEl.textContent = n; return this; }
+  setDesc(d: string) { this.descEl.textContent = d; return this; }
+  setHeading() { this.settingEl.classList.add("setting-item-heading"); return this; }
+  setClass(c: string) { this.settingEl.classList.add(c); return this; }
+  private el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = ""): HTMLElementTagNameMap[K] {
+    const e = (this.controlEl.ownerDocument ?? document).createElement(tag);
+    e.className = cls;
+    this.controlEl.appendChild(e);
+    return e;
+  }
+  addToggle(cb: (t: any) => void) {
+    const inp = this.el("input", "syllabus-test-toggle");
+    inp.type = "checkbox";
+    const t: any = {
+      toggleEl: inp,
+      setValue: (v: boolean) => ((inp.checked = v), t),
+      getValue: () => inp.checked,
+      setDisabled: (d: boolean) => ((inp.disabled = d), t),
+      setTooltip: () => t,
+      onChange: (fn: (v: boolean) => unknown) => (inp.addEventListener("change", () => fn(inp.checked)), t),
+    };
+    cb(t);
     return this;
   }
-  setName() { return this; }
-  setDesc() { return this; }
-  /** A real <button> inside the setting's element, so tests can click it. */
+  addText(cb: (t: any) => void) {
+    const inp = this.el("input");
+    inp.type = "text";
+    const t: any = {
+      inputEl: inp,
+      setValue: (v: string) => ((inp.value = v), t),
+      getValue: () => inp.value,
+      setPlaceholder: (p: string) => (inp.setAttribute("placeholder", p), t),
+      setDisabled: (d: boolean) => ((inp.disabled = d), t),
+      onChange: (fn: (v: string) => unknown) => (inp.addEventListener("input", () => fn(inp.value)), t),
+    };
+    cb(t);
+    return this;
+  }
+  /** A real <button> inside the setting's control, so tests can click it. */
   addButton(cb: (b: any) => void) {
-    const btn = (this.el.ownerDocument ?? document).createElement("button");
-    this.el.appendChild(btn);
+    const btn = this.el("button");
     const b: any = {
-      setButtonText: (t: string) => (btn.textContent = t, b),
+      buttonEl: btn,
+      setButtonText: (t: string) => ((btn.textContent = t), b),
       setCta: () => (btn.classList.add("mod-cta"), b),
+      setWarning: () => (btn.classList.add("mod-warning"), b),
+      setDisabled: (d: boolean) => ((btn.disabled = d), b),
+      setTooltip: (t: string) => (btn.setAttribute("aria-label", t), b),
       onClick: (fn: () => void) => (btn.addEventListener("click", fn), b),
     };
     cb(b);
     return this;
   }
-  addText(cb: (b: any) => void) { return this.chain(cb); }
+  /** A small icon button (`div.clickable-icon`), with `data-icon` and `aria-label` set. */
+  addExtraButton(cb: (b: any) => void) {
+    const el = this.el("div", "clickable-icon extra-setting-button");
+    const b: any = {
+      extraSettingsEl: el,
+      setIcon: (i: string) => (el.setAttribute("data-icon", i), b),
+      setTooltip: (t: string) => (el.setAttribute("aria-label", t), b),
+      setDisabled: (d: boolean) => (el.classList.toggle("is-disabled", d), el.toggleAttribute("data-disabled", d), b),
+      onClick: (fn: () => void) => (el.addEventListener("click", () => !el.hasAttribute("data-disabled") && fn()), b),
+    };
+    cb(b);
+    return this;
+  }
 }
-export class Plugin {}
+
+/** A plugin shell: `data` stands in for data.json. */
+export class Plugin {
+  data: unknown = null;
+  tabs: any[] = [];
+  constructor(public app: any = null, public manifest: any = {}) {}
+  async loadData(): Promise<unknown> { return this.data === null ? null : JSON.parse(JSON.stringify(this.data)); }
+  async saveData(d: unknown): Promise<void> { this.data = JSON.parse(JSON.stringify(d)); }
+  addSettingTab(t: any): void { this.tabs.push(t); }
+}
+
+export class PluginSettingTab {
+  containerEl: HTMLElement = document.createElement("div");
+  constructor(public app: any, public plugin: any) {}
+}
 
 export class WorkspaceLeaf {
   view: any = null;

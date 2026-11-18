@@ -1,6 +1,8 @@
 // Click on a glossary entry: open the page and highlight the term.
 
 import { MarkdownView, Platform, type App, type TFile } from "obsidian";
+import type { CompiledPattern } from "./glossaryPatterns";
+import { settingsFor } from "./glossarySettings";
 import { extractTerms } from "./glossaryExtract";
 import type { GlossaryEntry } from "./glossary";
 
@@ -16,8 +18,12 @@ export interface Target {
  * hold the same term; otherwise the same term (case-insensitive) nearest the old line.
  * Null when the term is gone.
  */
-export function locateTerm(text: string, e: Pick<GlossaryEntry, "term" | "start" | "end" | "line">): Target | null {
-  const terms = extractTerms(text);
+export function locateTerm(
+  text: string,
+  e: Pick<GlossaryEntry, "term" | "start" | "end" | "line">,
+  patterns?: CompiledPattern[],
+): Target | null {
+  const terms = extractTerms(text, patterns);
   const same = terms.filter((t) => t.term.toLowerCase() === e.term.toLowerCase());
   if (!same.length) return null;
   const exact = same.find((t) => t.start === e.start && t.end === e.end);
@@ -72,7 +78,7 @@ export async function openGlossaryEntry(app: App, entry: GlossaryEntry, openFile
   let target: Target | null = null;
   try {
     text = await app.vault.cachedRead(file);
-    target = locateTerm(text, entry);
+    target = locateTerm(text, entry, settingsFor(app).compiled().compiled);
   } catch {
     target = null;
   }

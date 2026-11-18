@@ -1,14 +1,18 @@
 // Finds the boldfaced terms of a Markdown page, each with its sentence. Pure (no obsidian).
 
+import { LineMatcher, type Definition } from "./glossaryDefinition";
+import { BUILTIN_COMPILED, type CompiledPattern } from "./glossaryPatterns";
 import { proseBlocks, splitLines, type Block } from "./glossaryBlocks";
 import { MARK_A, MARK_B, boldRuns, cleanInline, protectedSpans, sentenceEnds, type BoldRun } from "./glossaryInline";
 
 export interface Term {
   /** The term as displayed: the bold text with Markdown removed. */
   term: string;
-  /** The sentence for display, cleaned and trimmed to about SENTENCE_MAX characters. */
+  /** The text shown after the term, cleaned and trimmed to about SENTENCE_MAX characters: the containing
+   * sentence, or just the definition when a definition pattern matched. */
   sentence: string;
-  /** Where the term sits in `sentence`: sentence.slice(hl[0], hl[1]) === term. */
+  /** Where the term sits in `sentence`: sentence.slice(hl[0], hl[1]) === term. Empty (`[0, 0]`) for a
+   * definition, which does not repeat the term. */
   hl: [number, number];
   /** True when the sentence is only the term itself (a lone bold line or list item): no definition. */
   lone: boolean;
@@ -18,7 +22,7 @@ export interface Term {
   /** Position of `start` (0-based line, UTF-16 column). */
   line: number;
   ch: number;
-  /** Original offset of the sentence start, to tell two sentences apart. */
+  /** Original offset of the sentence start (the line start for a definition), to tell two apart. */
   sentenceStart: number;
 }
 
@@ -108,13 +112,36 @@ function lineOf(starts: number[], off: number): number {
 
 const hasWord = (t: string) => /[\p{L}\p{N}]/u.test(t);
 
-/** True for a label (`**Note:**`), an empty or oversized run, or bold spanning lines. A lone bold line is a term. */
-function isNoise(inner: string, orig: string, end: number, text: string): boolean {
-  if (!hasWord(inner) || inner.length > TERM_MAX || /[:：]\s*$/.test(inner)) return true;
-  return orig.includes("\n") || /^[:：]/.test(text.slice(end));
+/** "hard": never a term (no word, oversized, spans lines). "colon": a label (`**Note:**`, `**x**:`), a term only when a pattern gives it a definition. */
+function noiseKind(inner: string, orig: string, end: number, text: string): "hard" | "colon" | null {
+  if (!hasWord(inner) || inner.length > TERM_MAX || orig.includes("\n")) return "hard";
+  return /[:：]\s*$/.test(inner) || /[:：]/.test(text[end] ?? "") ? "colon" : null;
 }
 
-function blockTerms(b: Block, text: string, starts: number[]): Term[] {
+/** Cut a definition to about SENTENCE_MAX on a word boundary, with an ellipsis. */
+function trimDef(def: string): string {
+  if (def.length <= SENTENCE_MAX) return def;
+  let cut = def.lastIndexOf(" ", SENTENCE_MAX);
+  if (cut < SENTENCE_MAX / 2) cut = SENTENCE_MAX;
+  return def.slice(0, cut).trimEnd() + "…";
+}
+
+/** The shown form of a term whose definition a pattern extracted. */
+function definitionDisplay(s: string, run: BoldRun, d: Definition): { sentence: string; term: string; hl: [number, number]; lone: boolean } {
+  const term = cleanInline(s.slice(run.start, run.end)).replace(/\s*[:：]$/u, "");
+  const def = trimDef(cleanInline(d.def));
+  return def ? { sentence: def, term, hl: [0, 0], lone: false } : { sentence: term, term, hl: [0, term.length], lone: true };
+}
+
+function sentenceDisplay(s: string, run: BoldRun, ends: number[]): { d: ReturnType<typeof display>; from: number } {
+  const segStart = ends.filter((e) => e <= run.start).pop() ?? 0;
+  const segEnd = ends.find((e) => e >= run.end) ?? s.length;
+  const seg = s.slice(segStart, segEnd);
+  const lead = seg.length - seg.trimStart().length;
+  return { d: display(seg.trim(), run, segStart + lead), from: segStart + lead };
+}
+
+function blockTerms(b: Block, text: string, starts: number[], matcher: LineMatcher): Term[] {
   const { s, map } = join(b);
   const prot = protectedSpans(s);
   const runs = boldRuns(s, prot);
@@ -125,24 +152,28 @@ function blockTerms(b: Block, text: string, starts: number[]): Term[] {
   for (const run of runs) {
     const start = map[run.start];
     const end = map[run.end - 1] + 1;
-    const orig = text.slice(start, end);
-    const inner = s.slice(run.start + 2, run.end - 2).trim();
-    if (isNoise(inner, orig, end, text)) continue;
-    const segStart = ends.filter((e) => e <= run.start).pop() ?? 0;
-    const segEnd = ends.find((e) => e >= run.end) ?? s.length;
-    const seg = s.slice(segStart, segEnd);
-    const lead = seg.length - seg.trimStart().length;
-    const d = display(seg.trim(), run, segStart + lead);
-    if (!d || !d.term || !hasWord(d.term)) continue;
+    const noise = noiseKind(s.slice(run.start + 2, run.end - 2).trim(), text.slice(start, end), end, text);
+    if (noise === "hard") continue;
+    const def = matcher.find(start, end);
+    if (noise === "colon" && !(def && cleanInline(def.def))) continue;
     const l = lineOf(starts, start);
-    out.push({ ...d, start, end, line: l, ch: start - starts[l], sentenceStart: map[segStart + lead] ?? start });
+    const at = { start, end, line: l, ch: start - starts[l] };
+    if (def) {
+      const d = definitionDisplay(s, run, def);
+      if (hasWord(d.term)) out.push({ ...d, ...at, sentenceStart: def.lineStart });
+      continue;
+    }
+    const { d, from } = sentenceDisplay(s, run, ends);
+    if (!d || !d.term || !hasWord(d.term)) continue;
+    out.push({ ...d, ...at, sentenceStart: map[from] ?? start });
   }
   return out;
 }
 
 /** Every term in document order. Offsets point into the original `markdown`. */
-export function extractTerms(markdown: string): Term[] {
+export function extractTerms(markdown: string, patterns: CompiledPattern[] = BUILTIN_COMPILED): Term[] {
   if (!markdown.includes("**")) return [];
   const starts = lineStarts(markdown);
-  return proseBlocks(markdown).flatMap((b) => blockTerms(b, markdown, starts));
+  const matcher = new LineMatcher(markdown, patterns);
+  return proseBlocks(markdown).flatMap((b) => blockTerms(b, markdown, starts, matcher));
 }

@@ -122,7 +122,7 @@ export class GlossaryView extends ItemView {
     }
     const s = el.createSpan({ cls: "syllabus-glossary-sentence" });
     s.appendChild(document.createTextNode(e.sentence.slice(0, e.hl[0])));
-    s.createEl("strong", { text: e.sentence.slice(e.hl[0], e.hl[1]) });
+    if (e.hl[1] > e.hl[0]) s.createEl("strong", { text: e.sentence.slice(e.hl[0], e.hl[1]) });
     s.appendChild(document.createTextNode(e.sentence.slice(e.hl[1])));
     this.onEntryClick(el, e);
   }

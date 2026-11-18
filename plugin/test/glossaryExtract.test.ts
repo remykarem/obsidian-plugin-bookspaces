@@ -175,7 +175,8 @@ describe("extractTerms: fuzz", () => {
         const slice = md.slice(t.start, t.end);
         expect(slice).toMatch(/^\*\*[\s\S]+\*\*$/);
         expect(slice).not.toContain("\n");
-        expect(t.sentence.slice(t.hl[0], t.hl[1])).toBe(t.term);
+        // A definition (built-in pattern matched) has an empty highlight: it does not repeat the term.
+        if (t.hl[0] !== t.hl[1]) expect(t.sentence.slice(t.hl[0], t.hl[1])).toBe(t.term);
         expect(t.term.length).toBeGreaterThan(0);
         const starts = md.split("\n");
         expect(starts[t.line].slice(t.ch).startsWith(slice)).toBe(true);

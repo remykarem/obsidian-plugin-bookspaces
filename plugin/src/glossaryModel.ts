@@ -4,6 +4,7 @@ import { TFile, type App, type TAbstractFile } from "obsidian";
 import type { LoadedBook } from "./books";
 import { buildGlossary, filterGlossary, type GlossaryEntry } from "./glossary";
 import { indexFor } from "./glossaryIndex";
+import { settingsFor } from "./glossarySettings";
 import { referencedPaths } from "./model";
 import { MANIFEST_NAME, bookPages, makeResolver, pageTitle } from "./vaultIndex";
 
@@ -37,8 +38,10 @@ export class GlossaryModel {
 
   constructor(private app: App) {}
 
+  /** Call `cb` when scanning changed some terms or the definition patterns changed. */
   subscribe(cb: () => void): () => void {
-    return this.index.subscribe(cb);
+    const offs = [this.index.subscribe(cb), settingsFor(this.app).subscribe(cb)];
+    return () => offs.forEach((off) => off());
   }
 
   /** Follow a vault event. Redrawing is up to the caller. */
@@ -54,7 +57,7 @@ export class GlossaryModel {
     const files = glossaryFiles(this.app, loaded, books.map((b) => b.root));
     const { terms, loading } = this.index.collect(files);
     const pages = files.map((f) => ({ path: f.path, title: pageTitle(this.app, f), terms: terms.get(f.path) ?? [] }));
-    const sig = `${this.index.version}\n` + pages.map((p) => `${p.path}|${p.title}`).join("\n");
+    const sig = `${this.index.version}\n${settingsFor(this.app).compiled().key}\n` + pages.map((p) => `${p.path}|${p.title}`).join("\n");
     if (this.memo?.sig !== sig) this.memo = { sig, entries: buildGlossary(pages) };
     return { entries: filterGlossary(this.memo.entries, filter), loading };
   }
