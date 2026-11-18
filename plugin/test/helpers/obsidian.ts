@@ -199,7 +199,18 @@ export class Setting {
   }
   setName() { return this; }
   setDesc() { return this; }
-  addButton(cb: (b: any) => void) { return this.chain(cb); }
+  /** A real <button> inside the setting's element, so tests can click it. */
+  addButton(cb: (b: any) => void) {
+    const btn = (this.el.ownerDocument ?? document).createElement("button");
+    this.el.appendChild(btn);
+    const b: any = {
+      setButtonText: (t: string) => (btn.textContent = t, b),
+      setCta: () => (btn.classList.add("mod-cta"), b),
+      onClick: (fn: () => void) => (btn.addEventListener("click", fn), b),
+    };
+    cb(b);
+    return this;
+  }
   addText(cb: (b: any) => void) { return this.chain(cb); }
 }
 export class Plugin {}

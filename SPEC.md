@@ -88,6 +88,20 @@ Items before the first part are ordinary top-level entries.
 - Every node keeps its source line number. Unrecognised lines (comments, stray text) are kept and never rewritten.
 - Markdown link targets: strip `./`, resolve against the book root, decode `%20`, ignore `#anchors`. Wikilinks resolve the way Obsidian resolves them.
 
+## 3b. Convert a note into a Syllabus
+
+Right-click (or long-press) a Markdown note in the Files explorer, or run "Convert active note into a Syllabus". A dialog asks for the deepest heading level to split at, previews SYLLABUS.md and shows counts; OK creates a new book. The original note is only read, never changed.
+
+- **Levels.** Headings are ATX only (`#` to `######`, up to 3 leading spaces, a space after the hashes, optional closing `#`s). Setext headings (underlined) are not headings. Headings inside fenced code (``` and ~~~), `$$` blocks and HTML comments are ignored, and so is the note's frontmatter (it is not copied). The **Part level** is the shallowest heading level in the note (usually H1); the dialog offers the deeper levels that exist, shallowest first. A note with no headings, or headings at one level only, is refused ("Nothing to split").
+- **Layout.** A new folder `<note's folder>/<note name>/` (` 2`, ` 3` if the name is taken, ignoring case) holds SYLLABUS.md. Each Part-level heading is a `# Part` and a folder named after it. Deeper headings down to the chosen level are pages, nested by relative level (a skipped level nests under the nearest shallower heading). A page with children has its folder beside its note: `Part/Heading 1.1.md` and `Part/Heading 1.1/Heading 1.1.2.md`, the same layout "Make this a Syllabus book" seeds, so it round-trips. Headings above the first Part go at the top, before it. Names are sanitised like new pages and made unique per folder (` 2`, ` 3`, ignoring case); an empty title is "Untitled"; a page cannot be named SYLLABUS at the book's top.
+- **Page text.** Everything under a heading up to the next heading at or above the chosen level, without leading or trailing blank lines. The page's own heading line is dropped (the file name is the title); deeper headings stay in the text. Lists, tables, code, quotes and images count as content.
+- **No content.** A heading with no text creates no note. With children it is a plain stub entry (`- Heading`, greyed) whose children are in a folder named after it; with none it is a stub with no folder. A Part with no text and no pages keeps its `# Part` line and gets no folder.
+- **Intro text.** Text directly under a Part heading becomes the first page of that Part, named after it (`Part/Part.md`, listed first). Text before any heading becomes a page named after the original note, listed first in the book.
+- **SYLLABUS.md.** Frontmatter is only `syllabusVersion: 1` (the title follows the folder name). Links are written in the vault's link style by the same helper as "Create page": bare wikilinks (path-qualified when the name is not unique in the vault) or `[Title](path.md)`.
+- **Atomic.** Folders and notes are created first and SYLLABUS.md last; if anything fails, everything this operation created is removed again and a Notice says so. Nothing existing is overwritten. On success a Notice reports the counts and the Syllabus panel opens on the new book.
+- **Limits.** Text is copied as is: relative Markdown links, footnotes and attachments in it are not rewritten and may break when the text moves to another folder. Output uses LF line endings.
+- **Code.** Pure: `explodeParse.ts` (headings, sections), `explodePlan.ts` (plan, SYLLABUS text). Glue: `explodeNote.ts`, `explodeModal.ts`.
+
 ## 4. Automatic upkeep
 
 The plugin maintains `SYLLABUS.md`. Hand edits are allowed and re-read live, but shouldn't be needed. A book's pages are the Markdown files under its folder, except `SYLLABUS.md` and any folders in `syllabusExclude`.

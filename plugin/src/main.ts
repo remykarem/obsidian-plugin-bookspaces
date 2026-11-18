@@ -3,6 +3,7 @@ import { makeBook } from "./makeBook";
 import { pickBook } from "./bookPicker";
 import { MANIFEST_NAME, findManifests, owningRoot, rootOf } from "./vaultIndex";
 import { registerRevealInSyllabus } from "./revealActions";
+import { registerExplode } from "./explodeNote";
 import { GlossaryView } from "./glossaryView";
 import { VIEW_TYPE_GLOSSARY, openGlossary } from "./glossaryOpen";
 import { loadLastRoot } from "./deviceState";
@@ -16,6 +17,7 @@ export default class SyllabusPlugin extends Plugin {
     this.registerCommands();
     registerRevealInSyllabus(this, () => this.activateView());
     this.registerFolderMenu();
+    registerExplode(this, (root) => void this.activateView().then((v) => v?.showBook(root)));
     this.placePanel();
   }
 

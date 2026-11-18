@@ -149,3 +149,8 @@ body.is-mobile .syllabus-glossary-filter { min-height: 44px; }
 .syllabus-glossary-entry { padding: 6px 8px; border-radius: 4px; cursor: pointer; line-height: 1.5; }
 .syllabus-glossary-entry:hover { background: var(--background-modifier-hover); }
 body.is-mobile .syllabus-glossary-entry { min-height: 44px; padding: 10px 8px; }
+
+/* Convert note into a Syllabus dialog */
+.syllabus-explode-level { width: 100%; min-height: 44px; }
+.syllabus-explode-counts { color: var(--text-muted); margin: 0.5em 0; }
+.syllabus-explode-preview { max-height: 18em; overflow: auto; white-space: pre-wrap; padding: 0.5em; background: var(--background-secondary); border-radius: 4px; }

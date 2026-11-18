@@ -10,6 +10,8 @@ An Obsidian plugin that shows each book as a side nav panel, driven by a `SYLLAB
 
 **Reveal:** right-click or long-press a Library row for "Open book" / "Reveal in Files"; in the Files explorer, book folders and pages get "Reveal in Syllabus" (also a command for the active file).
 
+**Convert a note:** right-click (or long-press) a note in the Files explorer and choose "Convert note into a Syllabus" (or run the command on the active note). Pick the deepest heading level to split at, check the preview, and the note is split into a new book folder next to it with a page per heading. The note itself is never changed. See [../SPEC.md](../SPEC.md) section 3b.
+
 **Mobile:** in a book, swipe left or right anywhere on the panel to go back to the Library (the swipe does not block scrolling or Obsidian's drawer gestures).
 
 **Drag and drop (desktop):** drag an entry or an Unsorted page onto the top, middle or bottom of an entry, onto a part heading, or onto empty space below the list. On a phone use "Move to…" in the entry menu.
