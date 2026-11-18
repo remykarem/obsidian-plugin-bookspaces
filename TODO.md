@@ -71,7 +71,7 @@ Done: `view.ts` went from 432 to 305 lines. Moved out: `bookRender.ts` (Book ren
 
 ## Rename part (done 2026-11-18)
 
-- [x] "Rename part…" in the part menu: pure `renamePart` (editOps/rename.ts), guarded write, saved collapse flip moved to the new key (renameKeys.ts), tests in test/rename.test.ts and test/panel/rename.test.ts.
+- [x] "Rename part…" in the part menu: pure `renamePart` (src/edits/editOps/rename.ts), guarded write, saved collapse flip moved to the new key (renameKeys.ts), tests in test/edits/rename.test.ts and test/panel/rename.test.ts.
 - [ ] Verify in real Obsidian: the prompt opens with the title selected (desktop and phone keyboard), the row updates and a hand-collapsed part stays collapsed.
 
 ## Expand all / Collapse all (done 2026-11-14)

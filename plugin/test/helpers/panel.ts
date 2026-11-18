@@ -1,8 +1,8 @@
 // Mount the real BookspaceView on a fake app, and small DOM drivers.
 import { vi } from "vitest";
 import type { WorkspaceLeaf } from "obsidian";
-import { saveLastRoot, saveLevel, type Level } from "../../src/deviceState";
-import { BookspaceView } from "../../src/view";
+import { saveLastRoot, saveLevel, type Level } from "../../src/vault/deviceState";
+import { BookspaceView } from "../../src/panel/view";
 import { Menu, Notice, WorkspaceLeaf as FakeLeaf, setPlatform } from "./obsidian";
 import type { FakeApp } from "./fakeApp";
 

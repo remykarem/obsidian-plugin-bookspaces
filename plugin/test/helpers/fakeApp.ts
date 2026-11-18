@@ -4,7 +4,7 @@ import { TAbstractFile, TFile, TFolder, normalizePath } from "./obsidian";
 
 let clock = 1000;
 const stamp = (f: TFile, data: string) => void (f.stat = { mtime: ++clock, ctime: clock, size: data.length });
-import { parseSimpleYaml } from "../../src/frontmatter";
+import { parseSimpleYaml } from "../../src/core/frontmatter";
 
 type Cb = (...a: any[]) => void;
 

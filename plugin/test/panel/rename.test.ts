@@ -2,8 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const prompt = vi.hoisted(() => ({ next: null as string | null | (() => Promise<string | null>), calls: [] as unknown[][] }));
-vi.mock("../../src/dialogs", async (orig) => ({
-  ...(await orig<typeof import("../../src/dialogs")>()),
+vi.mock("../../src/panel/menus/dialogs", async (orig) => ({
+  ...(await orig<typeof import("../../src/panel/menus/dialogs")>()),
   promptText: vi.fn(async (...a: unknown[]) => {
     prompt.calls.push(a);
     return typeof prompt.next === "function" ? prompt.next() : prompt.next;
@@ -14,7 +14,7 @@ import { clickAndSettle, rightClick } from "../helpers/events";
 import { GUIDE, makeVault } from "../helpers/fixtures";
 import { Notice } from "../helpers/obsidian";
 import { lastMenu, mount, resetWorld, row, rowTexts, separators, settle } from "../helpers/panel";
-import { lsToggled } from "../../src/deviceState";
+import { lsToggled } from "../../src/vault/deviceState";
 
 beforeEach(() => {
   resetWorld();

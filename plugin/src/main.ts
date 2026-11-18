@@ -1,16 +1,16 @@
 import { Notice, Plugin, TFolder } from "obsidian";
-import { makeBook } from "./makeBook";
-import { pickBook } from "./bookPicker";
-import { MANIFEST_NAME, findManifests, owningRoot, rootOf } from "./vaultIndex";
-import { registerRevealInBookspace } from "./revealActions";
-import { registerExplode } from "./explodeNote";
-import { GlossaryView } from "./glossaryView";
-import { VIEW_TYPE_GLOSSARY, openGlossary } from "./glossaryOpen";
-import { loadLastRoot } from "./deviceState";
-import { BookspaceView, VIEW_TYPE } from "./view";
-import type { GlossarySettings } from "./glossaryPatterns";
-import { loadPluginData, saveGlossarySettings } from "./pluginData";
-import { BookspacesSettingTab } from "./settingsTab";
+import { makeBook } from "./bookCreation/makeBook";
+import { pickBook } from "./bookCreation/bookPicker";
+import { MANIFEST_NAME, findManifests, owningRoot, rootOf } from "./vault/vaultIndex";
+import { registerRevealInBookspace } from "./library/revealActions";
+import { registerExplode } from "./explode";
+import { GlossaryView } from "./glossary";
+import { VIEW_TYPE_GLOSSARY, openGlossary } from "./glossary";
+import { loadLastRoot } from "./vault/deviceState";
+import { BookspaceView, VIEW_TYPE } from "./panel/view";
+import type { GlossarySettings } from "./glossary";
+import { loadPluginData, saveGlossarySettings } from "./vault/pluginData";
+import { BookspacesSettingTab } from "./settings/settingsTab";
 
 export default class BookspacesPlugin extends Plugin {
   async onload(): Promise<void> {

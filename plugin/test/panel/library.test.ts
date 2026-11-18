@@ -5,7 +5,7 @@ import { makeVault } from "../helpers/fixtures";
 import {
   bodyEl, bookTitles, closePanel, filterInput, isHidden, libraryRows, mount, q, resetWorld, rowTexts, settle, title, type Panel,
 } from "../helpers/panel";
-import { LS_LEVEL } from "../../src/deviceState";
+import { LS_LEVEL } from "../../src/vault/deviceState";
 
 beforeEach(resetWorld);
 

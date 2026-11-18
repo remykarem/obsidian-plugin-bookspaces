@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { clickAndSettle, rightClick } from "../helpers/events";
 import { makeVault } from "../helpers/fixtures";
 import { closePanel, bodyEl, isHidden, lastMenu, mount, q, resetWorld, row, rowTexts, settle, type Panel } from "../helpers/panel";
-import { lsToggled } from "../../src/deviceState";
+import { lsToggled } from "../../src/vault/deviceState";
 
 beforeEach(resetWorld);
 
