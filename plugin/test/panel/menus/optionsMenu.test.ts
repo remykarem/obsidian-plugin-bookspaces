@@ -20,6 +20,7 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
       "[ ] Numbered chapters",
       "[x] Show unsorted pages",
       "[x] Show glossary",
+      "[x] Show reading progress",
       "---",
       "[x] New pages go next to the parent",
       "[ ] New pages go in the book root",
@@ -34,6 +35,7 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
       "[x] Numbered chapters",
       "[ ] Show unsorted pages",
       "[x] Show glossary",
+      "[x] Show reading progress",
       "---",
       "[ ] New pages go next to the parent",
       "[ ] New pages go in the book root",
@@ -52,12 +54,14 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
     click("Numbered chapters");
     click("Show unsorted pages");
     click("Show glossary");
+    click("Show reading progress");
     click("Ask where new pages go");
     expect(clicks).toEqual([
       { bookspaceCollapsible: true },
       { bookspaceNumbered: true },
       { bookspaceUnsorted: "hide" },
       { bookspaceGlossary: false },
+      { bookspaceProgress: false },
       { bookspaceNewPages: "ask" },
     ]);
   });

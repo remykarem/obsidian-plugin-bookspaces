@@ -36,6 +36,17 @@ const refreshEntry = (host: MenuHost, loaded: LoadedBook): MenuEntry => ({
   onClick: () => void refreshTitles(host.app, loaded.manifest, "interactive").then(() => host.refreshSoon()),
 });
 
+const resetProgressEntries = (host: MenuHost): MenuEntry[] =>
+  host.showProgress() && host.hasProgress()
+    ? [
+        {
+          title: "Mark bookspace as unread",
+          icon: "rotate-ccw",
+          onClick: () => void host.resetProgress(),
+        },
+      ]
+    : [];
+
 const withRule = (es: MenuEntry[]): MenuEntry[] => (es.length ? ["separator", ...es] : []);
 
 /** The gear menu. Every choice is written to this book's BOOKSPACE.md frontmatter. */
@@ -53,6 +64,7 @@ export function openOptionsMenu(host: MenuHost, ev: MouseEvent): void {
     "separator",
     ...addAtEndEntries(host, loaded),
     ...(writable ? [refreshEntry(host, writable)] : []),
+    ...resetProgressEntries(host),
     "separator",
     { title: `Open ${MANIFEST_NAME}`, icon: "file-text", onClick: () => void host.openFile(manifest) },
   ];

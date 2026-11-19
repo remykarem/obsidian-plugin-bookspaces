@@ -17,6 +17,14 @@ export interface MenuHost {
   openFile(file: TFile): Promise<void>;
   activateEntry(row: EntryRow, manifest: TFile): void;
   addAtEnd(loaded: LoadedBook, what: "entry" | "part"): Promise<void>;
+  /** Reading progress of the book on show. */
+  /** Whether the book on show displays reading progress (bookspaceProgress). */
+  showProgress(): boolean;
+  isRead(path: string): boolean;
+  setRead(path: string, read: boolean): void;
+  hasProgress(): boolean;
+  /** Forget what was read in the book on show (after a confirm). */
+  resetProgress(): Promise<void>;
   setOption(manifest: TFile, values: Record<string, string | number | boolean>): Promise<void>;
 }
 

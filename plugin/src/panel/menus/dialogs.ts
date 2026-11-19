@@ -84,6 +84,43 @@ export function promptText(app: App, heading: string, placeholder = "", initial 
   return new Promise((resolve) => new TextPrompt(app, heading, placeholder, initial, resolve).open());
 }
 
+// ------------------------------------------------------------------ confirm
+
+class ConfirmModal extends Modal {
+  private done = false;
+  constructor(
+    app: App,
+    private heading: string,
+    private message: string,
+    private action: string,
+    private resolve: (ok: boolean) => void,
+  ) {
+    super(app);
+  }
+  onOpen(): void {
+    this.titleEl.setText(this.heading);
+    this.contentEl.createEl("p", { text: this.message });
+    new Setting(this.contentEl)
+      .addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
+      .addButton((b) =>
+        b.setButtonText(this.action).setWarning().onClick(() => {
+          this.done = true;
+          this.resolve(true);
+          this.close();
+        }),
+      );
+  }
+  onClose(): void {
+    this.contentEl.empty();
+    if (!this.done) this.resolve(false);
+  }
+}
+
+/** Ask a yes/no question. Resolves true on the action button, false on Cancel or dismiss. */
+export function confirmDialog(app: App, heading: string, message: string, action: string): Promise<boolean> {
+  return new Promise((resolve) => new ConfirmModal(app, heading, message, action, resolve).open());
+}
+
 // ------------------------------------------------------------------ file picker
 
 class FilePicker extends FuzzySuggestModal<TFile> {

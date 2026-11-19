@@ -13,14 +13,21 @@ export interface LoadedBook {
   text: string;
 }
 
+const lastLoaded = new WeakMap<App, LoadedBook[]>();
+
+/** The books as of the last `loadBooks`, for synchronous callers (menus). Empty before the first load. */
+export const loadedBooksNow = (app: App): LoadedBook[] => lastLoaded.get(app) ?? [];
+
 export async function loadBooks(app: App): Promise<LoadedBook[]> {
   const manifests = findManifests(app);
-  return Promise.all(
+  const books = await Promise.all(
     manifests.map(async (manifest) => {
       const text = await app.vault.cachedRead(manifest);
       return { manifest, root: rootOf(manifest), book: parseBookspace(text), text };
     }),
   );
+  lastLoaded.set(app, books);
+  return books;
 }
 
 /** The book if this plugin may write it; otherwise a Notice explains and null is returned. */

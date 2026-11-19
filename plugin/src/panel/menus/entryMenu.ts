@@ -34,8 +34,16 @@ export interface EntryMenuCtx {
 }
 
 function openSection(c: EntryMenuCtx): MenuEntry[] {
-  if (!c.row.path) return [];
-  return [item("Open", "file-text", true, () => c.host.activateEntry(c.row, c.manifest)), "separator"];
+  const path = c.row.path;
+  if (!path) return [];
+  const open = item("Open", "file-text", true, () => c.host.activateEntry(c.row, c.manifest));
+  if (!c.host.showProgress()) return [open, "separator"];
+  const read = c.host.isRead(path);
+  return [
+    open,
+    item(read ? "Mark as unread" : "Mark as read", read ? "circle" : "check-circle", true, () => c.host.setRead(path, !read)),
+    "separator",
+  ];
 }
 
 /**

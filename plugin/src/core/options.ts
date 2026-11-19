@@ -12,6 +12,8 @@ export interface Options {
   unsorted: "show" | "hide";
   /** Show the generated Glossary of boldfaced terms above Unsorted. */
   glossary: boolean;
+  /** Show reading progress (dots, bar, mark-as-read items). Pages are still recorded as read when off. */
+  progress: boolean;
   exclude: string[];
   newPages: "parent" | "root" | "ask";
 }
@@ -77,6 +79,10 @@ export const OPTION_SCHEMA: readonly OptionSpec[] = [
     label: "Glossary", description: "List every boldfaced term of the book's pages above Unsorted, like a printed glossary.",
     why: "expected true or false",
     menu: { type: "toggle", title: "Show glossary" } },
+  { key: "bookspaceProgress", field: "progress", kind: "boolean", default: true,
+    label: "Reading progress", description: "Show read/unread dots and a progress bar. Reading is still recorded while hidden.",
+    why: "expected true or false",
+    menu: { type: "toggle", title: "Show reading progress" } },
   { key: "bookspaceExclude", field: "exclude", kind: "stringList", default: [],
     label: "Excluded folders", description: "Folder names to leave out of the unsorted list.",
     why: "expected a list of folder names" },

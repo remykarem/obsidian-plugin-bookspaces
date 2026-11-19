@@ -18,6 +18,7 @@ import { renderBook, renderEmptyPanel, waitForIndex } from "./bookRender";
 import { renderLibraryLevel } from "../library/libraryLevel";
 import { registerVaultEvents } from "../vault/vaultEvents";
 import { addAtEnd } from "./entryOpen";
+import { progressFor } from "../progress/progressStore";
 
 export const VIEW_TYPE = "bookspaces-view";
 
@@ -118,6 +119,7 @@ export class BookspaceView extends ItemView {
     this.drag.attachEnd(this.bodyEl);
     this.restoreDeviceState();
     this.registerEvents();
+    this.register(progressFor(this.app).subscribe(() => this.progressChanged()));
 
     this.cacheReady = this.app.workspace.layoutReady;
     this.followActiveFile(this.app.workspace.getActiveFile());
@@ -146,6 +148,11 @@ export class BookspaceView extends ItemView {
       titleChanged: (f) => this.titles.changed(f, this.level === "book" ? this.book.root : null),
       onResolved: () => this.indexReady(),
     });
+  }
+
+  /** Reading progress changed (a click, a menu choice, a reset, a rename, data.json): redraw now. */
+  private progressChanged(): void {
+    if (this.books.length) this.renderLevel();
   }
 
   private setFilter(value: string): void {

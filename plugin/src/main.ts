@@ -10,11 +10,16 @@ import { loadLastRoot } from "./vault/deviceState";
 import { BookspaceView, VIEW_TYPE } from "./panel/view";
 import type { GlossarySettings } from "./glossary";
 import { loadPluginData, saveGlossarySettings } from "./glossary/pluginData";
+import { loadProgress } from "./progress/progressData";
+import { registerProgressEvents } from "./progress/progressEvents";
+import { progressFor } from "./progress/progressStore";
+import { registerNoteProgressMenu } from "./panel/noteMenu";
 import { BookspacesSettingTab } from "./settings/settingsTab";
 
 export default class BookspacesPlugin extends Plugin {
   async onload(): Promise<void> {
-    await loadPluginData(this);
+    await Promise.all([loadPluginData(this), loadProgress(this)]);
+    registerProgressEvents(this.app, (ref) => this.registerEvent(ref));
     this.addSettingTab(new BookspacesSettingTab(this.app, this));
     this.registerView(VIEW_TYPE, (leaf) => new BookspaceView(leaf));
     this.registerView(VIEW_TYPE_GLOSSARY, (leaf) => new GlossaryView(leaf));
@@ -22,8 +27,18 @@ export default class BookspacesPlugin extends Plugin {
     this.registerCommands();
     registerRevealInBookspace(this, () => this.activateView());
     this.registerFolderMenu();
+    registerNoteProgressMenu(this);
     registerExplode(this, (root) => void this.activateView().then((v) => v?.showBook(root)));
     this.placePanel();
+  }
+
+  /** data.json changed on disk (sync, another device): take its glossary settings and progress. */
+  onExternalSettingsChange(): void {
+    void Promise.all([loadPluginData(this), loadProgress(this)]);
+  }
+
+  onunload(): void {
+    void progressFor(this.app).flush();
   }
 
   /** Called by the settings tab: update the glossary and write data.json. */

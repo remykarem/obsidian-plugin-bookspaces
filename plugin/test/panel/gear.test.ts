@@ -19,7 +19,7 @@ describe("gear menu", () => {
     const p = await mount(makeVault(), { root: "Guide" });
     const m = await gear(p);
     expect(m.entries.map((i) => (i.checked === null ? "" : i.checked ? "[x] " : "[ ] ") + i.title)).toEqual([
-      "[x] Collapsible branches", "[x] Numbered chapters", "[x] Show unsorted pages", "[x] Show glossary",
+      "[x] Collapsible branches", "[x] Numbered chapters", "[x] Show unsorted pages", "[x] Show glossary", "[x] Show reading progress",
       "[x] New pages go next to the parent", "[ ] New pages go in the book root", "[ ] Ask where new pages go",
       "Expand all", "Collapse all",
       "Add entry at end…", "Add part at end…", "Refresh titles from pages",

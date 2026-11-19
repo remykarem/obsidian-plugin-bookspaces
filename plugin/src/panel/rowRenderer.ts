@@ -22,6 +22,10 @@ export interface RowHost {
   app: App;
   collapsible: boolean;
   lastScroll(): number;
+  /** Whether the page at this vault path counts as read in the book on show. */
+  /** Whether the book on show displays reading progress; when false, no dot and no slot. */
+  showProgress(): boolean;
+  isRead(path: string): boolean;
   toggle(key: string): void;
   activateEntry(row: EntryRow, manifest: TFile): void;
   openFile(file: TFile): Promise<void>;
@@ -81,6 +85,20 @@ function attachEntryDrag(el: HTMLElement, row: EntryRow, blocked: Set<number>, d
   attachDropTarget(el, info, { state: drag.state, onDrop: drag.onDrop });
 }
 
+/** A fixed-width slot (so titles line up), holding a dot only for a real, existing page. */
+function renderDot(el: HTMLElement, row: EntryRow, host: RowHost): void {
+  if (!host.showProgress()) return;
+  const slot = el.createSpan({ cls: "bookspaces-dot-slot" });
+  if (!row.path) return;
+  const read = host.isRead(row.path);
+  const label = read ? "Read" : "Unread";
+  const dot = slot.createSpan({ cls: "bookspaces-dot" });
+  dot.toggleClass("is-read", read);
+  dot.setAttr("role", "img");
+  dot.setAttr("aria-label", label);
+  dot.setAttr("title", label);
+}
+
 function renderEntry(
   parent: HTMLElement,
   row: EntryRow,
@@ -94,6 +112,7 @@ function renderEntry(
   if (row.active) el.addClass("is-active");
 
   renderEntryChevron(el, row, host);
+  renderDot(el, row, host);
   if (row.number) el.createSpan({ cls: "bookspaces-number", text: row.number });
   el.createSpan({ cls: "bookspaces-entry-title", text: row.label });
   if (row.stub === "missing") {

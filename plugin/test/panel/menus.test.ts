@@ -22,7 +22,7 @@ describe("entry context menu", () => {
   it("linked entry: Open, moves, adds, Make stub, inserts, Remove", async () => {
     const p = await open();
     expect(await menuOf(row(p, "Setup guide"))).toEqual([
-      "Open", "Move up", "Move down", "Indent", "x Outdent", "Move to…",
+      "Open", "Mark as read", "Move up", "Move down", "Indent", "x Outdent", "Move to…",
       "Add child entry…", "Add entry below…", "Make stub",
       "Insert separator above", "Insert part above…", "Remove from book",
     ]);

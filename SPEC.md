@@ -158,6 +158,7 @@ Frontmatter overrides defaults. Every option is prefixed `bookspace` so it can't
 | `bookspaceStubs` | any of `draft`, `missing`, `empty` | `[draft, missing]` |
 | `bookspaceUnsorted` | `show` / `hide` | `show` |
 | `bookspaceGlossary` | `true` / `false` | `true`. Shows the generated Glossary row above Unsorted (section 6a). Also in the gear menu as "Show glossary". |
+| `bookspaceProgress` | `true` / `false` | `true`. Shows reading progress (section 6b): dots, the progress bar and the mark-as-read items. Also in the gear menu as "Show reading progress". Pages are still recorded as read while it is off. |
 | `bookspaceExclude` | folder names | none |
 | `bookspaceNewPages` | `parent` / `root` / `ask` | `parent` |
 
@@ -237,6 +238,23 @@ For each bold run that survives the noise filter, the extractor takes the raw so
 
 **Regex safety.** User regexes can backtrack catastrophically, and JavaScript cannot interrupt a running regex, so this is mitigation, not protection: the 500-character pattern limit, the 1000-character line cap, and in the settings tab a self-test of each enabled valid pattern (`patternProbe.ts`: pathological inputs such as 1000 repeated characters and repeated `**a** - `, climbing a ladder of small sizes first and stopping at steep growth) that shows a "slow" warning when one match takes over about 30 ms. The pattern is still allowed. The probe itself can stall the settings tab for as long as a truly catastrophic pattern needs, and a pattern that is only slow on a particular real line is not caught.
 
+## 6b. Reading progress
+
+Per book, the plugin remembers which pages you have read.
+
+- **What counts as read.** Opening a page from its row in the Bookspaces panel (click, ctrl/cmd-click, middle-click, or "Open" in the row menu). Opening a page any other way (file explorer, links, search) does not mark it. "Mark as read" / "Mark as unread" in the row menu set it by hand.
+- **Dot.** A small bullet to the left of every entry that is a real, existing page (after the collapse arrow, before the number): grey when unread, soft pastel green when read, with the label and tooltip "Unread" / "Read" so it is not colour-only. Stubs, missing links, part headings, separators and Unsorted pages get no dot (each entry keeps an empty slot of the same width so titles line up).
+- **Bar.** Under the header of a book, above the list: a light grey track with a fill in the same pastel green as the read dot, and the percentage to its right. Percent = distinct read real pages / distinct real existing pages in the book, floored, so 100% shows only when every page is read. It reflects the whole book, not the filter. No real pages: no bar. Not shown on the Bookspaces list or in the glossary. A page listed twice counts once.
+- **Colours.** Two CSS custom properties at the top of `styles.css`: `--bookspaces-read` (pastel green, also the bar fill) and `--bookspaces-unread` (muted theme grey, from `--text-faint`).
+- **Note menu.** A note's three-dots menu (the `file-menu` event with source `more-options`) has "Mark page as read" / "Mark page as unread" for a page that an entry of its owning book lists, when that book shows progress. It uses the books as last loaded by the panel or the plugin.
+- **Turning it off (`bookspaceProgress: false`).** No dots and no empty dot slot (titles realign), no bar, no "Mark as read/unread" in the row menu, no note-menu item, no "Mark bookspace as unread". Opening a page from its row is still recorded, silently, so turning progress back on shows the history.
+- **Reset.** The gear menu has "Mark bookspace as unread" (only when something is read); it asks first, then clears that book only.
+- **Storage.** The plugin's `data.json`, key `progress`: `{ "<book root>": ["<page path>", ...] }`. Never in the notes or `BOOKSPACE.md`, so uninstalling leaves nothing behind in the vault except that key. All of `data.json` is read and written through `storage/pluginData.ts`: each write re-reads the file, replaces only its own key and runs after the previous write (a single queue), so glossary settings and progress never clobber each other. Progress is kept in memory and saved about 1.5 s after the last change, and on unload. When `data.json` changes outside the session (`onExternalSettingsChange`, for example sync), glossary settings and progress are reloaded and the panel redraws; a local change that is still waiting to be saved wins over the file.
+- **Following the vault.** Renaming or moving a page updates its stored path; renaming or moving a book's root folder re-keys the book; deleting a page or folder drops its entries. Paths that are no longer pages of the book (for example after removing an entry) stay stored but are ignored in the count.
+- **Code.** Pure: `progress/progressCore.ts` (counting, percent, relocate, drop), `progress/progressStore.ts` (in-memory store with debounced save, one per app). Glue: `progress/progressData.ts`, `progress/progressEvents.ts`, and in `panel/`: `progressBar.ts`, `progressActions.ts`, the dot in `rowRenderer.ts`. `progress/` imports only `core/` and `storage/`, never `panel/`.
+
+Not included: a setting to turn it off, per-part progress, totals across books.
+
 ## 7. Backward compatibility (uninstall-safe)
 
 Rule: **the plugin is only a view and an editor. Everything that matters is in plain files.**
@@ -244,7 +262,7 @@ Rule: **the plugin is only a view and an editor. Everything that matters is in p
 - **Pages.** The plugin never edits an existing page and never adds plugin-specific syntax or metadata to one. It only creates new pages when I click a stub.
 - **`BOOKSPACE.md`** uses only standard Markdown and standard Obsidian properties (frontmatter). Without the plugin it still opens as a readable outline, wikilinks and links are clickable, and stubs show as plain text that is visibly not a link.
 - **Config** is in the frontmatter, so it travels with the book and is ignored without the plugin.
-- **Plugin-only state** (Unsorted, collapsed branches, filter text) is disposable. Unsorted pages are still ordinary files.
+- **Plugin-only state** (Unsorted, collapsed branches, filter text) is disposable. Reading progress lives in the plugin's `data.json`, not in the vault's notes. Unsorted pages are still ordinary files.
 - **Migrating my existing books** is a one-off job outside the plugin, since the formats are close: rename `SUMMARY.md` to `BOOKSPACE.md`, turn `[Title]()` into `- Title`, drop the `# Summary` line, and add `bookspaceVersion: 1` and a `bookspaceTitle` to the frontmatter. A small script can do this for all 20 books. Duplicates and orphan pages are only reported.
 - **In-plugin start ("Make this a Bookspace").** Right-click (or long-press on mobile) a folder, or run "Create BOOKSPACE.md in this note's folder". It refuses if the folder already has a `BOOKSPACE.md`, then asks how to start: *From the folder structure*, *From SUMMARY.md* (only when the folder has one) or *Start empty*. It only creates `BOOKSPACE.md`; existing notes and `SUMMARY.md` are never changed. The folder seed lists root notes first as `- [[name]]`, each subfolder as a `# Part` of its notes, all in natural (numeric-aware) order. Deeper folders nest: a folder with an index note (`<folder>.md`, `index.md` or `README.md`) becomes that note's entry with the folder's notes as children; otherwise it becomes a plain `- Folder` group entry. Hidden files and folders, `SUMMARY.md`, and sub-books (folders with their own `BOOKSPACE.md`) are skipped; a duplicate file name uses `[[path/name|name]]`, and names a wikilink cannot hold use a `[Name](./encoded%20path.md)` link. The SUMMARY.md conversion follows the one-off script and reports missing files, duplicates, orphans and stray lines in a Notice without blocking. Code: `seedFromFolder.ts`, `convertSummary.ts` (pure), `makeBook.ts` and `makeBookModal.ts` (Obsidian).
 - **mdBook.** The plugin doesn't read or write `SUMMARY.md`, so building with mdBook is not supported by it. Keeping an old `SUMMARY.md` next to `BOOKSPACE.md` is fine, but it won't be kept up to date.

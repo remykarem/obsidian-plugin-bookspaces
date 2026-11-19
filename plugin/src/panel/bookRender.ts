@@ -7,6 +7,7 @@ import { renderRow, renderUnsorted, type RowHost } from "./rowRenderer";
 import { MANIFEST_NAME, bookPages, makeDisplayTitle, makeResolver } from "../vault/vaultIndex";
 import { renderBanners } from "./bookChrome";
 import type { GlossaryPanel } from "../glossary";
+import { renderProgressBar } from "./progressBar";
 import { applyHeaderMode, type HeaderEls } from "./viewHeader";
 
 /** Everything the Book renderer reads; the view owns the state and passes it in. */
@@ -41,12 +42,14 @@ export function renderBook(i: BookRenderIn): boolean {
     placeholder: "Filter…",
   });
   const before = state.reveal ? toggledKey(state.toggled) : "";
-  const rows = buildRows(book, makeResolver(app, manifest), state, makeDisplayTitle(app, manifest));
+  const resolver = makeResolver(app, manifest);
+  const rows = buildRows(book, resolver, state, makeDisplayTitle(app, manifest));
   const changed = !!state.reveal && toggledKey(state.toggled) !== before;
   const keepScroll = body.scrollTop;
   body.empty();
 
   renderBanners(body, loaded);
+  if (book.options.progress) renderProgressBar(body, app, loaded.root, book, resolver);
   const g = i.glossary.show(loaded, i.books, state.filter);
   const activeEl = renderList(i, rows, g.visible);
   i.glossary.render(body, loaded.root, g, rows[rows.length - 1]?.kind !== "separator");

@@ -61,6 +61,14 @@ describe("layering", () => {
     expect(violations("edits", ["core", "vault"])).toEqual([]);
   });
 
+  it("storage/ imports nothing", () => {
+    expect(violations("storage", [], true)).toEqual([]);
+  });
+
+  it("progress/ imports only core/ and storage/, never panel/", () => {
+    expect(violations("progress", ["core", "storage"])).toEqual([]);
+  });
+
   it("src/ has no import cycles", () => {
     const files = walk(src);
     const graph = new Map<string, string[]>();

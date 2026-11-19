@@ -69,6 +69,11 @@ Done: `view.ts` went from 432 to 305 lines. Moved out: `bookRender.ts` (Book ren
 - [ ] Convert note: verify in real Obsidian (not possible in tests): the item appears on Markdown files only (desktop right-click and mobile long-press), the `<select>` and buttons are comfortable to tap, `generateMarkdownLink` with a not-yet-existing BOOKSPACE.md path (links are written after the notes exist), `vault.delete(folder, true)` in the rollback, the panel opening on the new book once the index catches up, and a large note on a phone.
 - [ ] Convert note: known gaps. Setext headings are not split; the note's frontmatter is not copied; relative links, footnotes and attachments inside copied text are left as they are.
 
+## Reading progress (done 2026-11-18)
+
+- [x] Dots, progress bar, row-menu "Mark as read/unread", gear "Mark bookspace as unread", storage in `data.json` through a shared serialized `PluginData`, external reload, following renames and deletes. See SPEC section 6b. Tests: `test/progress/`, `test/storage/`, `test/panel/progress.test.ts`.
+- [ ] Verify in real Obsidian: the dots on mobile (size, alignment with the collapse arrows, tapping a row still opens it and the long-press menu still works), the dot colours in a few themes (light and dark), ctrl/cmd-click and middle-click on a row (middle-click may not fire `click` at all, so check it marks), `onExternalSettingsChange` when `data.json` is changed by sync (a dot and the percentage change without reloading; also check that the plugin's own saves do not trigger a reload loop), renaming a page and a book folder in the file explorer (dot stays green), and that a folder rename that fires per-file rename events does not lose progress.
+
 ## Rename part (done 2026-11-18)
 
 - [x] "Rename part…" in the part menu: pure `renamePart` (src/edits/editOps/rename.ts), guarded write, saved collapse flip moved to the new key (renameKeys.ts), tests in test/edits/rename.test.ts and test/panel/rename.test.ts.
