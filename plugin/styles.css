@@ -170,6 +170,18 @@ body.is-mobile .bookspaces-glossary-filter { min-height: 44px; }
 .bookspaces-glossary-entry:hover { background: var(--background-modifier-hover); }
 body.is-mobile .bookspaces-glossary-entry { min-height: 44px; padding: 10px 8px; }
 
+/* Tags page (generated view): a heading per tag with a rule under it, then a bulleted row per page with its breadcrumb */
+.bookspaces-tags-view .bookspaces-tags-page { max-width: 46rem; margin: 0 auto; padding: 8px 4px 48px; }
+.bookspaces-tags-tag {
+  font-size: var(--font-ui-small); color: var(--text-muted); text-transform: none;
+  margin: 18px 0 4px; padding-bottom: 2px; border-bottom: 1px solid var(--background-modifier-border);
+}
+.bookspaces-tags-entry { position: relative; padding: 6px 8px 6px 22px; border-radius: 4px; cursor: pointer; line-height: 1.4; }
+.bookspaces-tags-entry::before { content: "\2022"; position: absolute; left: 8px; color: var(--text-muted); }
+.bookspaces-tags-entry:hover { background: var(--background-modifier-hover); }
+.bookspaces-tags-crumb { font-size: var(--font-smallest); color: var(--text-muted); }
+body.is-mobile .bookspaces-tags-entry { min-height: 44px; padding-top: 10px; padding-bottom: 10px; }
+
 /* Convert note into a Bookspace dialog */
 .bookspaces-explode-level { width: 100%; min-height: 44px; }
 .bookspaces-explode-counts { color: var(--text-muted); margin: 0.5em 0; }

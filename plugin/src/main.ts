@@ -6,6 +6,7 @@ import { registerRevealInBookspace } from "./library/revealActions";
 import { registerExplode } from "./explode";
 import { GlossaryView } from "./glossary";
 import { VIEW_TYPE_GLOSSARY, openGlossary } from "./glossary";
+import { TagsView, VIEW_TYPE_TAGS } from "./tags";
 import { loadLastRoot } from "./vault/deviceState";
 import { BookspaceView, VIEW_TYPE } from "./panel/view";
 import type { GlossarySettings } from "./glossary";
@@ -23,6 +24,7 @@ export default class BookspacesPlugin extends Plugin {
     this.addSettingTab(new BookspacesSettingTab(this.app, this));
     this.registerView(VIEW_TYPE, (leaf) => new BookspaceView(leaf));
     this.registerView(VIEW_TYPE_GLOSSARY, (leaf) => new GlossaryView(leaf));
+    this.registerView(VIEW_TYPE_TAGS, (leaf) => new TagsView(leaf));
     this.addRibbonIcon("book-open", "Open Bookspaces", () => void this.activateView());
     this.registerCommands();
     registerRevealInBookspace(this, () => this.activateView());

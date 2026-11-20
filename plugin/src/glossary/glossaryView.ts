@@ -5,7 +5,7 @@ import { loadBooks, type LoadedBook } from "../vault/books";
 import { groupByLetter, type GlossaryEntry } from "./glossary";
 import { openGlossaryEntry } from "./glossaryJump";
 import { GlossaryModel } from "./glossaryModel";
-import { VIEW_TYPE_GLOSSARY, openFromGlossary } from "./glossaryOpen";
+import { VIEW_TYPE_GLOSSARY, openFromGeneratedView } from "./glossaryOpen";
 
 /** Shown after a term whose sentence is only the term itself. */
 export const LONE_TEXT = "(see page)";
@@ -128,6 +128,6 @@ export class GlossaryView extends ItemView {
   }
 
   private onEntryClick(el: HTMLElement, e: GlossaryEntry): void {
-    el.addEventListener("click", () => void openGlossaryEntry(this.app, e, (f: TFile, st) => openFromGlossary(this.app, f, st)));
+    el.addEventListener("click", () => void openGlossaryEntry(this.app, e, (f: TFile, st) => openFromGeneratedView(this.app, f, st)));
   }
 }

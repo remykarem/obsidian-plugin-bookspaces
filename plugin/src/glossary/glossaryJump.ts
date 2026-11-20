@@ -53,37 +53,54 @@ function highlightInPreview(view: MarkdownView, text: string, t: Target): void {
   view.setEphemeralState({ line: t.line, match: { content: text, matches: [[t.from, t.to]] } });
 }
 
-/** After the page is open: highlight, guarded so a failure just leaves the page opened. */
-export function highlight(app: App, file: TFile, entry: GlossaryEntry, text: string, t: Target): void {
+/** After the page is open: highlight `t`, guarded so a failure just leaves the page opened. `relocate` finds it again in the editor buffer, which can be newer than the file. */
+export function highlight(app: App, file: TFile, text: string, t: Target, relocate: Locate): void {
   try {
     const view = app.workspace.getActiveViewOfType(MarkdownView);
     if (!view || view.file?.path !== file.path) return;
     if (view.getMode() === "source") {
       const editor = view.editor as unknown as EditorLike;
-      // The buffer can be newer than the file on disk: locate again in it.
-      selectInEditor(editor, locateTerm(editor.getValue(), entry) ?? t);
+      selectInEditor(editor, relocate(editor.getValue()) ?? t);
     } else highlightInPreview(view, text, t);
   } catch {
     // Best effort: the page is open, which is the fallback.
   }
 }
 
+/** Where the thing to show is in a page's text now; null when it is gone. */
+export type Locate = (text: string) => Target | null;
+
 type OpenFile = (file: TFile, eState?: Record<string, unknown>) => Promise<void>;
 
-/** Open the entry's page (as an entry opens) and highlight its term. */
-export async function openGlossaryEntry(app: App, entry: GlossaryEntry, openFile: OpenFile): Promise<void> {
-  const file = app.vault.getAbstractFileByPath(entry.path) as TFile | null;
+/**
+ * Open the page at `path` (as an entry opens) and highlight what `locate` finds in its text.
+ * Without a hit the page opens at `fallbackLine` (or just opens).
+ */
+export async function openAtTarget(
+  app: App,
+  path: string,
+  locate: Locate,
+  fallbackLine: number | undefined,
+  openFile: OpenFile,
+): Promise<void> {
+  const file = app.vault.getAbstractFileByPath(path) as TFile | null;
   if (!file) return;
   let text = "";
   let target: Target | null = null;
   try {
     text = await app.vault.cachedRead(file);
-    target = locateTerm(text, entry, settingsFor(app).compiled().compiled);
+    target = locate(text);
   } catch {
     target = null;
   }
-  const line = target?.line ?? entry.line;
+  const line = target?.line ?? fallbackLine;
   const match = target ? { content: text, matches: [[target.from, target.to]] } : undefined;
-  await openFile(file, match ? { line, match } : { line });
-  if (target) highlight(app, file, entry, text, target);
+  await openFile(file, match ? { line, match } : line !== undefined ? { line } : undefined);
+  if (target) highlight(app, file, text, target, locate);
+}
+
+/** Open the entry's page and highlight its term. */
+export function openGlossaryEntry(app: App, entry: GlossaryEntry, openFile: OpenFile): Promise<void> {
+  const patterns = () => settingsFor(app).compiled().compiled;
+  return openAtTarget(app, entry.path, (text) => locateTerm(text, entry, patterns()), entry.line, openFile);
 }

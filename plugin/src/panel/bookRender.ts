@@ -7,6 +7,7 @@ import { renderRow, renderUnsorted, type RowHost } from "./rowRenderer";
 import { MANIFEST_NAME, bookPages, makeDisplayTitle, makeResolver } from "../vault/vaultIndex";
 import { renderBanners } from "./bookChrome";
 import type { GlossaryPanel } from "../glossary";
+import type { TagsPanel } from "../tags";
 import { renderProgressBar } from "./progressBar";
 import { applyHeaderMode, type HeaderEls } from "./viewHeader";
 
@@ -21,6 +22,7 @@ export interface BookRenderIn {
   drag: DragWiring;
   rowHost: RowHost;
   glossary: GlossaryPanel;
+  tags: TagsPanel;
   /** Scroll the active row into view (otherwise the old scroll position is kept). */
   scrollActive: boolean;
 }
@@ -51,8 +53,11 @@ export function renderBook(i: BookRenderIn): boolean {
   renderBanners(body, loaded);
   if (book.options.progress) renderProgressBar(body, app, loaded.root, book, resolver);
   const g = i.glossary.show(loaded, i.books, state.filter);
-  const activeEl = renderList(i, rows, g.visible);
-  i.glossary.render(body, loaded.root, g, rows[rows.length - 1]?.kind !== "separator");
+  const t = i.tags.show(loaded, state.filter);
+  const activeEl = renderList(i, rows, g.visible || t.visible);
+  const endsInRule = rows[rows.length - 1]?.kind === "separator";
+  i.glossary.render(body, loaded.root, g, !endsInRule);
+  i.tags.render(body, loaded.root, t, !endsInRule && !g.visible);
   if (book.options.unsorted === "show" && !state.filter) renderUnsortedGroup(i);
 
   if (i.scrollActive && activeEl) activeEl.scrollIntoView({ block: "nearest" });

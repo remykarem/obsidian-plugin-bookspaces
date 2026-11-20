@@ -20,7 +20,11 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
       "[ ] Numbered chapters",
       "[x] Show unsorted pages",
       "[x] Show glossary",
+      "[x] Show tags",
       "[x] Show reading progress",
+      "---",
+      "[ ] Tags display: Page title",
+      "[x] Tags display: Deep title",
       "---",
       "[x] New pages go next to the parent",
       "[ ] New pages go in the book root",
@@ -35,7 +39,11 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
       "[x] Numbered chapters",
       "[ ] Show unsorted pages",
       "[x] Show glossary",
+      "[x] Show tags",
       "[x] Show reading progress",
+      "---",
+      "[ ] Tags display: Page title",
+      "[x] Tags display: Deep title",
       "---",
       "[ ] New pages go next to the parent",
       "[ ] New pages go in the book root",
@@ -54,14 +62,18 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
     click("Numbered chapters");
     click("Show unsorted pages");
     click("Show glossary");
+    click("Show tags");
     click("Show reading progress");
+    click("Tags display: Deep title");
     click("Ask where new pages go");
     expect(clicks).toEqual([
       { bookspaceCollapsible: true },
       { bookspaceNumbered: true },
       { bookspaceUnsorted: "hide" },
       { bookspaceGlossary: false },
+      { bookspaceTags: false },
       { bookspaceProgress: false },
+      { bookspaceTagsDisplay: "deep" },
       { bookspaceNewPages: "ask" },
     ]);
   });

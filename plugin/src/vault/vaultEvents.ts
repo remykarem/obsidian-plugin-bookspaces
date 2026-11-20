@@ -7,6 +7,8 @@ export interface VaultEventHandlers {
   refreshSoon(): void;
   /** Whether a page's metadata change alters a title on show. */
   titleChanged(file: TFile): boolean;
+  /** Whether a page's metadata change adds or removes the Tags row. */
+  tagsChanged(file: TFile): boolean;
   /** A vault file was created, modified, renamed (with its old path) or deleted. */
   fileChanged(kind: "create" | "modify" | "rename" | "delete", file: TAbstractFile, oldPath?: string): void;
   /** Obsidian finished indexing, so links can be resolved. */
@@ -28,7 +30,9 @@ export function registerVaultEvents(app: App, register: (ref: EventRef) => void,
   );
   register(
     app.metadataCache.on("changed", (f) => {
-      if (h.titleChanged(f)) h.refreshSoon(); // no reveal or scroll
+      const title = h.titleChanged(f);
+      const tags = h.tagsChanged(f);
+      if (title || tags) h.refreshSoon(); // no reveal or scroll
     }),
   );
   register(app.metadataCache.on("resolved", () => h.onResolved()));

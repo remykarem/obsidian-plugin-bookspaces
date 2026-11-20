@@ -112,6 +112,70 @@ const splitFrontmatter = (text: string) => {
   return m ? { fm: m[1], body: text.slice(m[0].length) } : { fm: null, body: text };
 };
 
+/** Inline `#tags` as Obsidian's cache lists them: not in the frontmatter, fenced blocks or inline code; with positions. */
+function inlineTags(text: string): { tag: string; position: any }[] {
+  const blank = (m: string) => m.replace(/[^\n]/g, " ");
+  const masked = text
+    .replace(/^---\r?\n[\s\S]*?\r?\n---/, blank)
+    .replace(/```[\s\S]*?```/g, blank)
+    .replace(/`[^`\n]*`/g, blank);
+  const out: { tag: string; position: any }[] = [];
+  for (const m of masked.matchAll(/(?<!\S)#([\p{L}\p{N}_/-]*[\p{L}_/-][\p{L}\p{N}_/-]*)/gu)) {
+    const before = text.slice(0, m.index).split("\n");
+    const start = { line: before.length - 1, col: before[before.length - 1].length, offset: m.index! };
+    out.push({ tag: m[0], position: { start, end: { ...start, col: start.col + m[0].length, offset: start.offset + m[0].length } } });
+  }
+  return out;
+}
+
+const pos = (text: string, from: number, to: number) => {
+  const at = (offset: number) => {
+    const lines = text.slice(0, offset).split("\n");
+    return { line: lines.length - 1, col: lines[lines.length - 1].length, offset };
+  };
+  return { start: at(from), end: at(to) };
+};
+
+const blockType = (first: string, count: number): string => {
+  if (count === 1 && /^#{1,6}\s/.test(first)) return "heading";
+  if (/^>\s*\[!/.test(first)) return "callout";
+  if (/^>/.test(first)) return "blockquote";
+  return /^\s*([-*+]|\d+\.)\s/.test(first) ? "list" : "paragraph";
+};
+
+/** Sections (with offsets) and headings as Obsidian's cache lists them: runs of non-blank lines; a heading line is its own section. */
+function blocksOf(text: string, fm: string | null) {
+  const sections: any[] = [];
+  const headings: any[] = [];
+  let offset = 0;
+  if (fm !== null) {
+    const end = text.match(/^---\r?\n[\s\S]*?\r?\n---/)![0].length;
+    sections.push({ type: "yaml", position: pos(text, 0, end) });
+    offset = end;
+  }
+  type Run = { from: number; to: number; first: string; n: number };
+  let run = null as Run | null;
+  const flush = () => {
+    if (!run) return;
+    const type = blockType(run.first, run.n);
+    const position = pos(text, run.from, run.to);
+    sections.push({ type, position });
+    const h = run.first.match(/^(#{1,6})\s+(.*)$/);
+    if (type === "heading" && h) headings.push({ heading: h[2], level: h[1].length, position });
+    run = null;
+  };
+  for (const line of text.slice(offset).split("\n")) {
+    const from = text.indexOf(line, offset);
+    const isHeading = /^#{1,6}\s/.test(line);
+    if (!line.trim() || (isHeading && run) || (run && /^#{1,6}\s/.test(run.first))) flush();
+    offset = from + line.length;
+    if (!line.trim() || /^---\s*$/.test(line) && !run && sections.length === 0) continue;
+    run = run ? { ...run, to: offset, n: run.n + 1 } : { from, to: offset, first: line, n: 1 };
+  }
+  flush();
+  return { sections, headings };
+}
+
 export class FakeMetadataCache extends Emitter {
   constructor(private vault: FakeVault) { super(); }
   /** Computed live from the file text, as if Obsidian had already re-indexed. */
@@ -119,15 +183,9 @@ export class FakeMetadataCache extends Emitter {
     if (f.extension !== "md") return null;
     const text = this.vault.content(f.path);
     if (text === undefined) return null;
-    const { fm, body } = splitFrontmatter(text);
-    const sections: { type: string }[] = fm !== null ? [{ type: "yaml" }] : [];
-    const headings: { heading: string; level: number }[] = [];
-    for (const block of body.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean)) {
-      const h = block.match(/^(#{1,6})\s+(.*)$/m);
-      if (h && block.split("\n").length === 1) headings.push({ heading: h[2], level: h[1].length });
-      sections.push({ type: h && block.split("\n").length === 1 ? "heading" : "paragraph" });
-    }
-    return { sections, headings, frontmatter: fm !== null ? parseSimpleYaml(fm.split(/\r?\n/)) : undefined };
+    const { fm } = splitFrontmatter(text);
+    const { sections, headings } = blocksOf(text, fm);
+    return { sections, headings, frontmatterPosition: sections[0]?.type === "yaml" ? sections[0].position : undefined, tags: inlineTags(text), frontmatter: fm !== null ? parseSimpleYaml(fm.split(/\r?\n/)) : undefined };
   }
   getFirstLinkpathDest(link: string, _source: string): TFile | null {
     const target = normalizePath(link.split("#")[0].split("|")[0]);

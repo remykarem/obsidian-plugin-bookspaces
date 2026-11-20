@@ -78,6 +78,17 @@ export function debounce<T extends (...a: any[]) => any>(fn: T, timeout = 0, res
   return Object.assign(run, { cancel: () => (t !== undefined && clearTimeout(t), (t = undefined)), run: run });
 }
 
+/** Like Obsidian's: inline tags, then the frontmatter `tags` (a list, or a string split on commas and spaces), each with a leading `#`. */
+export function getAllTags(cache: any): string[] | null {
+  const fm = cache.frontmatter?.tags ?? cache.frontmatter?.tag;
+  const listed: string[] = Array.isArray(fm) ? fm.map(String) : typeof fm === "string" ? fm.split(/[,\s]+/) : [];
+  const out = [
+    ...(cache.tags ?? []).map((t: any) => t.tag as string),
+    ...listed.filter(Boolean).map((t) => (t.startsWith("#") ? t : `#${t}`)),
+  ];
+  return out.length ? out : null;
+}
+
 export const normalizePath = (p: string): string => p.replace(/[\\/]+/g, "/").replace(/^\/+|\/+$/g, "");
 
 export function setIcon(el: HTMLElement, name: string): void {

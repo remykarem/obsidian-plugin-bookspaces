@@ -10,8 +10,8 @@ const run = (raw: Record<string, unknown>) => {
 
 describe("OPTION_SCHEMA", () => {
   it("has each key and field once", () => {
-    expect(new Set(OPTION_SCHEMA.map((s) => s.key)).size).toBe(10);
-    expect(new Set(OPTION_SCHEMA.map((s) => s.field)).size).toBe(10);
+    expect(new Set(OPTION_SCHEMA.map((s) => s.key)).size).toBe(12);
+    expect(new Set(OPTION_SCHEMA.map((s) => s.field)).size).toBe(12);
   });
   it("defaults equal DEFAULT_OPTIONS", () => {
     const d: Record<string, unknown> = {};
@@ -23,20 +23,20 @@ describe("OPTION_SCHEMA", () => {
   it("accepts valid values of every kind", () => {
     const { o, w } = run({
       bookspaceVersion: 3, bookspaceTitle: 5, bookspaceNumbered: true, bookspaceCollapsible: true,
-      bookspaceStubs: ["empty"], bookspaceUnsorted: "hide", bookspaceGlossary: false, bookspaceProgress: false,
+      bookspaceStubs: ["empty"], bookspaceUnsorted: "hide", bookspaceGlossary: false, bookspaceTags: false, bookspaceTagsDisplay: "deep", bookspaceProgress: false,
       bookspaceExclude: ["a"], bookspaceNewPages: "ask",
     });
     expect(w).toEqual([]);
     expect(o).toEqual({ version: 3, title: "5", numbered: true, collapsible: true,
-      stubs: ["empty"], unsorted: "hide", glossary: false, progress: false, exclude: ["a"], newPages: "ask" });
+      stubs: ["empty"], unsorted: "hide", glossary: false, tags: false, tagsDisplay: "deep", progress: false, exclude: ["a"], newPages: "ask" });
   });
   it("rejects bad values with the exact warning", () => {
     const bad = { bookspaceVersion: 0, bookspaceTitle: "", bookspaceNumbered: "x", bookspaceCollapsible: 1,
-      bookspaceStubs: ["x"], bookspaceUnsorted: "no", bookspaceGlossary: "yes", bookspaceProgress: "no", bookspaceExclude: [1],
+      bookspaceStubs: ["x"], bookspaceUnsorted: "no", bookspaceGlossary: "yes", bookspaceTags: "no", bookspaceTagsDisplay: "both", bookspaceProgress: "no", bookspaceExclude: [1],
       bookspaceNewPages: "nope" };
     const { o, w } = run(bad);
     expect(o).toEqual(DEFAULT_OPTIONS);
-    expect(w).toHaveLength(10);
+    expect(w).toHaveLength(12);
     expect(w).toContain("bookspaceGlossary: expected true or false; using the default");
     expect(w[0]).toBe("bookspaceVersion: expected a positive integer; using the default");
   });
@@ -44,6 +44,11 @@ describe("OPTION_SCHEMA", () => {
     expect(run({}).o.glossary).toBe(true);
     expect(run({ bookspaceGlossary: false }).o.glossary).toBe(false);
     expect(run({ bookspaceGlossary: "false" }).w).toHaveLength(1);
+  });
+  it("bookspaceTags defaults to true and parses booleans", () => {
+    expect(run({}).o.tags).toBe(true);
+    expect(run({ bookspaceTags: false }).o.tags).toBe(false);
+    expect(run({ bookspaceTags: "false" }).w).toEqual(["bookspaceTags: expected true or false; using the default"]);
   });
   it("bookspaceProgress defaults to true and parses booleans", () => {
     expect(run({}).o.progress).toBe(true);

@@ -1,22 +1,25 @@
-// Opening the Glossary page, and opening a source page from it.
+// Opening the Glossary page (and other generated pages), and opening a source page from one.
 
 import { Platform, type App, type TFile, type WorkspaceLeaf } from "obsidian";
 export const VIEW_TYPE_GLOSSARY = "bookspaces-glossary";
 
-/** Open (or reuse) the Glossary page for the book at `root` in the main area. */
-export async function openGlossary(app: App, root: string): Promise<void> {
+/** Open (or reuse) a generated page (Glossary, Tags) of type `type` for the book at `root` in the main area. */
+export async function openGeneratedView(app: App, type: string, root: string): Promise<void> {
   const { workspace } = app;
-  const leaf: WorkspaceLeaf = workspace.getLeavesOfType(VIEW_TYPE_GLOSSARY)[0] ?? workspace.getLeaf(false);
-  await leaf.setViewState({ type: VIEW_TYPE_GLOSSARY, state: { root }, active: true });
+  const leaf: WorkspaceLeaf = workspace.getLeavesOfType(type)[0] ?? workspace.getLeaf(false);
+  await leaf.setViewState({ type, state: { root }, active: true });
   await workspace.revealLeaf(leaf);
   if (Platform.isPhone) workspace.leftSplit.collapse();
 }
 
+/** Open (or reuse) the Glossary page for the book at `root` in the main area. */
+export const openGlossary = (app: App, root: string): Promise<void> => openGeneratedView(app, VIEW_TYPE_GLOSSARY, root);
+
 /**
- * Open a page from the Glossary: on a phone just navigate; on a wide screen use the most recent
- * Markdown tab so the Glossary stays where it is (a new tab when there is none).
+ * Open a page from a generated page: on a phone just navigate; on a wide screen use the most recent
+ * Markdown tab so the generated page stays where it is (a new tab when there is none).
  */
-export async function openFromGlossary(app: App, file: TFile, eState?: Record<string, unknown>): Promise<void> {
+export async function openFromGeneratedView(app: App, file: TFile, eState?: Record<string, unknown>): Promise<void> {
   const { workspace } = app;
   const leaf = Platform.isMobile ? workspace.getLeaf(false) : (workspace.getLeavesOfType("markdown")[0] ?? workspace.getLeaf("tab"));
   await leaf.openFile(file, eState ? { eState } : undefined);

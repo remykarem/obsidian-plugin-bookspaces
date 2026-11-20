@@ -19,7 +19,8 @@ describe("gear menu", () => {
     const p = await mount(makeVault(), { root: "Guide" });
     const m = await gear(p);
     expect(m.entries.map((i) => (i.checked === null ? "" : i.checked ? "[x] " : "[ ] ") + i.title)).toEqual([
-      "[x] Collapsible branches", "[x] Numbered chapters", "[x] Show unsorted pages", "[x] Show glossary", "[x] Show reading progress",
+      "[x] Collapsible branches", "[x] Numbered chapters", "[x] Show unsorted pages", "[x] Show glossary", "[x] Show tags", "[x] Show reading progress",
+      "[ ] Tags display: Page title", "[x] Tags display: Deep title",
       "[x] New pages go next to the parent", "[ ] New pages go in the book root", "[ ] Ask where new pages go",
       "Expand all", "Collapse all",
       "Add entry at end…", "Add part at end…", "Refresh titles from pages",
@@ -70,6 +71,17 @@ describe("gear menu", () => {
     await settle();
     expect(manifest(p)).toContain("bookspaceNewPages: ask");
     expect((await gear(p)).find("Ask where new pages go").checked).toBe(true);
+  });
+
+  it("Tags display writes bookspaceTagsDisplay and keeps the other keys", async () => {
+    const p = await mount(makeVault(), { root: "Guide" });
+    const before = manifest(p);
+    (await gear(p)).click("Tags display: Deep title");
+    await settle();
+    expect(manifest(p)).toContain("bookspaceTagsDisplay: deep");
+    expect(manifest(p)).toContain("bookspaceCollapsible: true");
+    expect(manifest(p).replace(/bookspaceTagsDisplay: deep\n/, "")).toContain(before.split("---")[1].trim().split("\n")[0]);
+    expect((await gear(p)).find("Tags display: Deep title").checked).toBe(true);
   });
 
   it("adds bookspaceVersion when a book has none", async () => {

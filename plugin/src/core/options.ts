@@ -12,6 +12,10 @@ export interface Options {
   unsorted: "show" | "hide";
   /** Show the generated Glossary of boldfaced terms above Unsorted. */
   glossary: boolean;
+  /** Show the generated Tags page row below the Glossary. */
+  tags: boolean;
+  /** How the Tags page labels each place: the page title, or the heading or callout title it sits under. */
+  tagsDisplay: "page" | "deep";
   /** Show reading progress (dots, bar, mark-as-read items). Pages are still recorded as read when off. */
   progress: boolean;
   exclude: string[];
@@ -79,6 +83,21 @@ export const OPTION_SCHEMA: readonly OptionSpec[] = [
     label: "Glossary", description: "List every boldfaced term of the book's pages above Unsorted, like a printed glossary.",
     why: "expected true or false",
     menu: { type: "toggle", title: "Show glossary" } },
+  { key: "bookspaceTags", field: "tags", kind: "boolean", default: true,
+    label: "Tags", description: "List the book's pages grouped by their tags, in a Tags page below the glossary.",
+    why: "expected true or false",
+    menu: { type: "toggle", title: "Show tags" } },
+  { key: "bookspaceTagsDisplay", field: "tagsDisplay", kind: "enum",
+    values: ["page", "deep"], default: "deep",
+    label: "Tags display", description: "Label tags by page title, or by the heading or callout title they sit under.",
+    why: "expected page or deep",
+    menu: {
+      type: "choice",
+      choices: [
+        { title: "Tags display: Page title", value: "page" },
+        { title: "Tags display: Deep title", value: "deep" },
+      ],
+    } },
   { key: "bookspaceProgress", field: "progress", kind: "boolean", default: true,
     label: "Reading progress", description: "Show read/unread dots and a progress bar. Reading is still recorded while hidden.",
     why: "expected true or false",

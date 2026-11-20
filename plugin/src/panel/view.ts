@@ -10,6 +10,7 @@ import type { MenuHost } from "./menus/menuHost";
 import type { ViewState } from "../core/model";
 import type { RowHost } from "./rowRenderer";
 import { GlossaryPanel } from "../glossary";
+import { TagsPanel } from "../tags";
 import { TitleWatch } from "./titleWatch";
 import { findManifests, owningRoot, rootOf } from "../vault/vaultIndex";
 import { makeMenuHost, makeRowHost, type ViewOps } from "./viewHosts";
@@ -38,6 +39,7 @@ export class BookspaceView extends ItemView {
   private collapsible = false;
   private titles = new TitleWatch(this.app);
   private glossary = new GlossaryPanel(this.app, this);
+  private tags = new TagsPanel(this.app);
 
   private header!: HeaderEls;
   private bodyEl!: HTMLElement;
@@ -144,9 +146,10 @@ export class BookspaceView extends ItemView {
         void this.refresh();
       },
       refreshSoon: () => this.refreshSoon(),
-      fileChanged: (kind, f, old) => this.glossary.fileEvent(kind, f, old),
+      fileChanged: (kind, f, old) => (this.glossary.fileEvent(kind, f, old), this.tags.fileEvent(kind, f, old)),
+      tagsChanged: (f) => this.tags.metaChanged(f, this.level === "book" ? this.current() : undefined),
       titleChanged: (f) => this.titles.changed(f, this.level === "book" ? this.book.root : null),
-      onResolved: () => this.indexReady(),
+      onResolved: () => (this.tags.reset(), this.indexReady()),
     });
   }
 
@@ -256,6 +259,7 @@ export class BookspaceView extends ItemView {
       drag: this.drag,
       rowHost: this.rowHost,
       glossary: this.glossary,
+      tags: this.tags,
       scrollActive: this.scrollActive,
     });
     if (revealing && changed) this.book.save();
