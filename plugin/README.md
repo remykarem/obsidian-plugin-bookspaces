@@ -18,6 +18,8 @@ An Obsidian plugin that shows each book as a side nav panel, driven by a `BOOKSP
 
 **Convert a note:** right-click (or long-press) a note in the Files explorer and choose "Convert note into a Bookspace" (or run the command on the active note). Pick the deepest heading level to split at, check the preview, and the note is split into a new book folder next to it with a page per heading. The note itself is never changed. See [../SPEC.md](../SPEC.md) section 3b.
 
+**Split by heading:** in a page's three-dots menu, the Files explorer menu, or the command "Split page by heading…", choose a heading level that has at least two headings. Each heading becomes a new page next to the original (heading line dropped, deeper headings kept inside), and if a book lists the page the new pages are added right after it. The original page is never changed. See [../SPEC.md](../SPEC.md) section 3c.
+
 **Mobile:** in a book, swipe left or right anywhere on the panel to go back to the Bookspaces list (the swipe does not block scrolling or Obsidian's drawer gestures).
 
 **Drag and drop (desktop):** drag an entry or an Unsorted page onto the top, middle or bottom of an entry, onto a part heading, or onto empty space below the list. On a phone use "Move to…" in the entry menu.

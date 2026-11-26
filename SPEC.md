@@ -106,6 +106,17 @@ Right-click (or long-press) a Markdown note in the Files explorer, or run "Conve
 - **Limits.** Text is copied as is: relative Markdown links, footnotes and attachments in it are not rewritten and may break when the text moves to another folder. Output uses LF line endings.
 - **Code.** Pure: `explode/explodeParse.ts` (headings, sections), `explode/explodePlan.ts` (plan, BOOKSPACE text). Glue: `explode/explodeNote.ts`, `explode/explodeModal.ts`.
 
+## 3c. Split by heading
+
+"Split by heading…" is in a Markdown page's three-dots menu, in the Files explorer's right-click (long-press) menu, and as the command "Split page by heading…" (active page). It works on any Markdown file except BOOKSPACE.md, in a book or not. It is not "Convert note into a Bookspace": it makes sibling pages next to the original, not a new book.
+
+- **Levels.** Same heading rules as 3b (ATX only; fenced code, `$$`, HTML comments, frontmatter and indented code give no headings). A small dialog lists only the levels that have at least two headings, each with its count ("H2 (3 sections)"). If none qualifies, a Notice says "No heading level has two or more headings".
+- **Pages.** One new page per heading of the chosen level, in the original's folder, in document order. A page holds the text under its heading up to the next heading of the same or a shallower level (deeper headings stay in it), without leading or trailing blank lines, and without the heading line itself. Text before the first chosen heading, shallower headings and the text under them are copied nowhere. A section without text still gets an empty page.
+- **Names.** The heading as plain text (links, emphasis, code marks removed), sanitised like new pages; an empty heading is "Untitled". Names that clash with a file in the folder, or with another new page, ignoring case, get ` 2`, ` 3`. BOOKSPACE.md is never used. Nothing is overwritten.
+- **Book.** If a book lists the original (the owning book first, then any book; the first entry if listed more than once), the new pages are added as sibling entries directly after that entry's subtree, same indent and bullet, in document order, in the vault's link style (bare wikilinks). The write goes through `guardedWrite` (`vault.process`), so a Part's scope (`---`) is respected. A page that no book lists gets no manifest edit.
+- **Safety.** The original is never changed. If creating a page or writing the book fails, the pages created in this run are deleted and a Notice says so. On success: Notice "Created N pages". The new pages are not opened; progress, tags and glossary update through the usual vault events.
+- **Code.** Pure: `split/splitPlan.ts` (reuses `explode/explodeParse.ts`). Glue: `split/splitPage.ts`, `split/splitModal.ts`, `split/splitManifest.ts`; the manifest op is `addSiblingsAfter` in `edits/editOps/add.ts`. Layering: `split/` imports core, vault, edits, bookCreation and explode, never panel.
+
 ## 4. Automatic upkeep
 
 The plugin maintains `BOOKSPACE.md`. Hand edits are allowed and re-read live, but shouldn't be needed. A book's pages are the Markdown files under its folder, except `BOOKSPACE.md` and any folders in `bookspaceExclude`.

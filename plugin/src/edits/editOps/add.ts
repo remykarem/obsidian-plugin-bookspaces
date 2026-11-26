@@ -116,3 +116,24 @@ export function placeEntry(
   if (!loc) return null;
   return insertUnder(d, loc.entry, content, position);
 }
+
+/**
+ * Insert `contents` (each the text after the bullet, e.g. a link) as siblings directly after the
+ * subtree of the entry at `targetLine`: same indent and bullet, in the given order, before any
+ * following separator. Null when `targetLine` is not an entry or nothing usable is given.
+ */
+export function addSiblingsAfter(text: string, targetLine: number, contents: string[]): EditResult | null {
+  const items = contents.map(clean).filter(Boolean);
+  if (!items.length) return null;
+  let current = text;
+  // Each goes right after the same entry, so inserting last-first leaves them in order.
+  for (const content of [...items].reverse()) {
+    const d = load(current);
+    const loc = locate(d.nodes, targetLine);
+    if (!loc) return null;
+    const e = loc.entry;
+    const line = stubLine(indentOf(d.lines[e.line]), bulletOf(d.lines[e.line]), content);
+    current = insertLine(d, endLine(e) + 1, line, "entry").text;
+  }
+  return { text: current, line: targetLine + 1 };
+}

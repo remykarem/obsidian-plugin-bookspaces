@@ -73,6 +73,10 @@ describe("layering", () => {
     expect(violations("tags", ["core", "vault", "glossary"])).toEqual([]);
   });
 
+  it("split/ imports only core/, vault/, edits/, bookCreation/ and explode/, never panel/", () => {
+    expect(violations("split", ["core", "vault", "edits", "bookCreation", "explode"])).toEqual([]);
+  });
+
   it("src/ has no import cycles", () => {
     const files = walk(src);
     const graph = new Map<string, string[]>();

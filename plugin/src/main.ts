@@ -4,6 +4,7 @@ import { pickBook } from "./bookCreation/bookPicker";
 import { MANIFEST_NAME, findManifests, owningRoot, rootOf } from "./vault/vaultIndex";
 import { registerRevealInBookspace } from "./library/revealActions";
 import { registerExplode } from "./explode";
+import { registerSplit } from "./split";
 import { GlossaryView } from "./glossary";
 import { VIEW_TYPE_GLOSSARY, openGlossary } from "./glossary";
 import { TagsView, VIEW_TYPE_TAGS } from "./tags";
@@ -31,6 +32,7 @@ export default class BookspacesPlugin extends Plugin {
     this.registerFolderMenu();
     registerNoteProgressMenu(this);
     registerExplode(this, (root) => void this.activateView().then((v) => v?.showBook(root)));
+    registerSplit(this);
     this.placePanel();
   }
 

@@ -9,7 +9,7 @@
 
 export type { EditResult } from "./editOps/doc";
 export { moveUp, moveDown, indent, outdent } from "./editOps/move";
-export { addEntry, placeEntry, type AddWhere } from "./editOps/add";
+export { addEntry, addSiblingsAfter, placeEntry, type AddWhere } from "./editOps/add";
 export { makeStub, linkEntry } from "./editOps/link";
 export { removeEntry, removeStructural } from "./editOps/remove";
 export { renamePart } from "./editOps/rename";
