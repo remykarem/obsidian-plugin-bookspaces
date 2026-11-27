@@ -165,6 +165,7 @@ body.is-mobile .bookspaces-glossary-filter { min-height: 44px; }
   font-size: var(--font-ui-small); color: var(--text-muted); text-transform: none;
   margin: 18px 0 4px; padding-bottom: 2px; border-bottom: 1px solid var(--background-modifier-border);
 }
+.bookspaces-glossary-letter, .bookspaces-glossary-entry { scroll-margin-top: 8px; } /* room above a jumped-to heading or entry */
 .bookspaces-glossary-lone { color: var(--text-muted); font-style: italic; }
 .bookspaces-glossary-entry { padding: 6px 8px; border-radius: 4px; cursor: pointer; line-height: 1.5; }
 .bookspaces-glossary-entry:hover { background: var(--background-modifier-hover); }
@@ -202,3 +203,14 @@ body.is-mobile .bookspaces-tags-entry { min-height: 44px; padding-top: 10px; pad
 body.is-mobile .bookspaces-settings .bookspaces-pattern-input { min-height: 44px; font-size: 16px; }
 body.is-mobile .bookspaces-settings .clickable-icon { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 body.is-mobile .bookspaces-settings .checkbox-container { transform: scale(1.15); }
+
+/* Glossary term marks: a dotted underline and a small "?" icon after each glossary term of the book */
+.bookspaces-term { text-decoration: underline dotted; text-decoration-color: var(--text-faint); text-underline-offset: 3px; }
+.bookspaces-term-icon {
+  display: inline-flex; align-items: center; vertical-align: -0.12em; margin-left: 0.2em;
+  width: 0.9em; height: 0.9em; color: var(--text-faint); cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.bookspaces-term-icon:hover { color: var(--text-accent); }
+.bookspaces-term-icon svg { width: 100%; height: 100%; }
+body.is-mobile .bookspaces-term-icon { width: 1.1em; height: 1.1em; padding: 0.15em; margin: -0.15em -0.15em -0.15em 0.05em; }
+.bookspaces-glossary-entry.is-flashed { background: var(--text-highlight-bg); }

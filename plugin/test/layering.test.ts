@@ -73,6 +73,10 @@ describe("layering", () => {
     expect(violations("tags", ["core", "vault", "glossary"])).toEqual([]);
   });
 
+  it("termMarks/ imports only core/, vault/, glossary/ and storage/, never panel/", () => {
+    expect(violations("termMarks", ["core", "vault", "glossary", "storage"])).toEqual([]);
+  });
+
   it("split/ imports only core/, vault/, edits/, bookCreation/ and explode/, never panel/", () => {
     expect(violations("split", ["core", "vault", "edits", "bookCreation", "explode"])).toEqual([]);
   });

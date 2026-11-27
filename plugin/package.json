@@ -11,6 +11,8 @@
     "install-to": "node install.mjs"
   },
   "devDependencies": {
+    "@codemirror/lang-markdown": "^6.5.2",
+    "@codemirror/language": "^6.13.1",
     "@types/node": "^26.6.6",
     "builtin-modules": "^5.5.0",
     "esbuild": "^0.28.2",

@@ -16,11 +16,12 @@ import { loadProgress } from "./progress/progressData";
 import { registerProgressEvents } from "./progress/progressEvents";
 import { progressFor } from "./progress/progressStore";
 import { registerNoteProgressMenu } from "./panel/noteMenu";
+import { loadTermMarks, registerTermMarks, saveTermMarks, type TermMarksSettings } from "./termMarks";
 import { BookspacesSettingTab } from "./settings/settingsTab";
 
 export default class BookspacesPlugin extends Plugin {
   async onload(): Promise<void> {
-    await Promise.all([loadPluginData(this), loadProgress(this)]);
+    await Promise.all([loadPluginData(this), loadTermMarks(this), loadProgress(this)]);
     registerProgressEvents(this.app, (ref) => this.registerEvent(ref));
     this.addSettingTab(new BookspacesSettingTab(this.app, this));
     this.registerView(VIEW_TYPE, (leaf) => new BookspaceView(leaf));
@@ -33,12 +34,13 @@ export default class BookspacesPlugin extends Plugin {
     registerNoteProgressMenu(this);
     registerExplode(this, (root) => void this.activateView().then((v) => v?.showBook(root)));
     registerSplit(this);
+    registerTermMarks(this);
     this.placePanel();
   }
 
-  /** data.json changed on disk (sync, another device): take its glossary settings and progress. */
+  /** data.json changed on disk (sync, another device): take its glossary settings, term marks and progress. */
   onExternalSettingsChange(): void {
-    void Promise.all([loadPluginData(this), loadProgress(this)]);
+    void Promise.all([loadPluginData(this), loadTermMarks(this), loadProgress(this)]);
   }
 
   onunload(): void {
@@ -48,6 +50,11 @@ export default class BookspacesPlugin extends Plugin {
   /** Called by the settings tab: update the glossary and write data.json. */
   saveGlossary(g: GlossarySettings): Promise<void> {
     return saveGlossarySettings(this, g);
+  }
+
+  /** Called by the settings tab: update the term marks and write data.json. */
+  saveTermMarks(s: TermMarksSettings): Promise<void> {
+    return saveTermMarks(this, s);
   }
 
   private registerCommands(): void {

@@ -4,6 +4,7 @@ import type { TFile, WorkspaceLeaf } from "obsidian";
 import { GlossaryView } from "../../src/glossary/glossaryView";
 import { glossaryFromData } from "../../src/glossary/glossaryPatterns";
 import { settingsFor } from "../../src/glossary/glossarySettings";
+import { saveTermMarks } from "../../src/termMarks";
 import { saveGlossarySettings } from "../../src/glossary/pluginData";
 import { SAVE_DELAY_MS, BookspacesSettingTab, type SettingsHost } from "../../src/settings/settingsTab";
 import { click, type as typeInto } from "../helpers/events";
@@ -77,6 +78,7 @@ function setup(data: unknown = null) {
   const plugin = new Plugin(app) as Plugin & SettingsHost;
   plugin.data = data;
   plugin.saveGlossary = (g) => saveGlossarySettings(plugin as never, g);
+  plugin.saveTermMarks = (s) => saveTermMarks(plugin as never, s);
   settingsFor(app).set(glossaryFromData(data));
   const tab = new BookspacesSettingTab(app as never, plugin);
   document.body.appendChild(tab.containerEl);
@@ -150,7 +152,8 @@ describe("settings tab", () => {
     toggle.dispatchEvent(new Event("change"));
     await settle();
     expect(t.saved().patterns[0].enabled).toBe(false);
-    const builtin = t.el.querySelector<HTMLInputElement>("input[type=checkbox]")!;
+    const setting = [...t.el.querySelectorAll(".setting-item")].find((x) => x.textContent!.includes("Use built-in patterns"))!;
+    const builtin = setting.querySelector<HTMLInputElement>("input[type=checkbox]")!;
     builtin.checked = false;
     builtin.dispatchEvent(new Event("change"));
     await settle();

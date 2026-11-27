@@ -2,13 +2,16 @@
 
 import { ItemView, type TAbstractFile, type TFile, type ViewStateResult, type WorkspaceLeaf, debounce } from "obsidian";
 import { loadBooks, type LoadedBook } from "../vault/books";
-import { groupByLetter, type GlossaryEntry } from "./glossary";
+import { LONE_TEXT, groupByLetter, type GlossaryEntry } from "./glossary";
 import { openGlossaryEntry } from "./glossaryJump";
 import { GlossaryModel } from "./glossaryModel";
 import { VIEW_TYPE_GLOSSARY, openFromGeneratedView } from "./glossaryOpen";
+import { revealEntry } from "./glossaryReveal";
 
-/** Shown after a term whose sentence is only the term itself. */
-export const LONE_TEXT = "(see page)";
+export { LONE_TEXT };
+
+/** How long a jumped-to entry stays highlighted. */
+export const FLASH_MS = 2500;
 
 export class GlossaryView extends ItemView {
   /** The book (root folder path) this page shows; kept in the view state so it survives a restart. */
@@ -16,7 +19,12 @@ export class GlossaryView extends ItemView {
   private model = new GlossaryModel(this.app);
   private filter = "";
   private listEl!: HTMLElement;
+  private inputEl: HTMLInputElement | null = null;
   private books: LoadedBook[] = [];
+  /** A term to scroll to and highlight: kept after it is found while the list is still filling, so each redraw re-applies the scroll. */
+  private pendingTerm: string | null = null;
+  /** The flash of the jumped-to entry lasts until then (a redraw replaces the element, so the new one is flashed too). */
+  private flashUntil = 0;
   private refreshSoon = debounce(() => void this.refresh(), 150, true);
 
   constructor(leaf: WorkspaceLeaf) {
@@ -37,6 +45,13 @@ export class GlossaryView extends ItemView {
   async setState(state: unknown, _result?: ViewStateResult): Promise<void> {
     const root = (state as { root?: unknown } | null)?.root;
     this.root = typeof root === "string" ? root : null;
+    const term = (state as { term?: unknown } | null)?.term;
+    if (typeof term === "string" && term) {
+      this.pendingTerm = term.toLowerCase();
+      this.flashUntil = 0;
+      this.filter = "";
+      if (this.inputEl) this.inputEl.value = "";
+    }
     if (this.listEl) await this.refresh();
   }
 
@@ -47,6 +62,7 @@ export class GlossaryView extends ItemView {
     const page = el.createDiv({ cls: "bookspaces-glossary-page" });
     const input = page.createEl("input", { cls: "bookspaces-glossary-filter", type: "search" });
     input.setAttribute("placeholder", "Filter glossary…");
+    this.inputEl = input;
     input.addEventListener("input", () => {
       this.filter = input.value;
       this.draw();
@@ -56,6 +72,7 @@ export class GlossaryView extends ItemView {
     this.listEl = page.createDiv({ cls: "bookspaces-glossary-list" });
     page.createEl("hr");
     this.registerEvents();
+    for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) el.addEventListener(type, () => (this.pendingTerm = null)); // the reader took over: stop re-applying
     await this.refresh();
   }
 
@@ -109,11 +126,34 @@ export class GlossaryView extends ItemView {
       this.listEl.createEl("h2", { cls: "bookspaces-glossary-letter", text: g.letter });
       for (const e of g.entries) this.drawEntry(e);
     }
+    this.focusPending(d.loading);
+  }
+
+  /**
+   * Scroll to the first entry of the pending term (letter heading and entry in view) and flash it.
+   * While scanning is still going the list grows and shifts, so it is applied again after every
+   * redraw until scanning is done, the reader scrolls, or the term turns out not to be listed.
+   */
+  private focusPending(loading: boolean): void {
+    if (!this.pendingTerm) return;
+    const el = [...this.listEl.querySelectorAll<HTMLElement>(".bookspaces-glossary-entry")].find((x) => x.dataset.term === this.pendingTerm);
+    if (el) this.reveal(el);
+    if (!loading) this.pendingTerm = null;
+  }
+
+  private reveal(el: HTMLElement): void {
+    revealEntry(el, this.contentEl.clientHeight || Infinity);
+    if (!this.flashUntil) this.flashUntil = Date.now() + FLASH_MS;
+    const left = this.flashUntil - Date.now();
+    if (left <= 0) return;
+    el.addClass("is-flashed");
+    setTimeout(() => el.removeClass("is-flashed"), left);
   }
 
   private drawEntry(e: GlossaryEntry): void {
     const el = this.listEl.createDiv({ cls: "bookspaces-glossary-entry" });
     el.setAttr("title", e.title);
+    el.dataset.term = e.term.toLowerCase();
     el.createEl("strong", { cls: "bookspaces-glossary-term", text: e.term });
     el.appendChild(document.createTextNode(" — "));
     if (e.lone) {

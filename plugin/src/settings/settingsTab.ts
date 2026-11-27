@@ -1,13 +1,14 @@
-// The plugin's settings tab: the Glossary's definition patterns.
+// The plugin's settings tab: glossary term marks and the Glossary's definition patterns.
 
 import { App, Plugin, PluginSettingTab, Setting, debounce } from "obsidian";
 import type { GlossarySettings } from "../glossary";
 import { settingsFor } from "../glossary";
+import { termMarksFor, type TermMarksSettings } from "../termMarks";
 import { renderPatternRows, type PatternEditor } from "./patternRows";
 import { renderBuiltins, renderTryIt } from "./patternTry";
 
 /** The plugin, as the tab needs it: `saveGlossary` writes data.json. */
-export type SettingsHost = Plugin & { saveGlossary(g: GlossarySettings): Promise<void> };
+export type SettingsHost = Plugin & { saveGlossary(g: GlossarySettings): Promise<void>; saveTermMarks(s: TermMarksSettings): Promise<void> };
 
 export const SAVE_DELAY_MS = 600;
 
@@ -58,6 +59,7 @@ export class BookspacesSettingTab extends PluginSettingTab {
     const el = this.containerEl;
     el.empty();
     el.addClass("bookspaces-settings");
+    this.drawTermMarks(el);
     new Setting(el).setName("Glossary definition patterns").setHeading();
     el.createDiv({
       cls: "setting-item-description",
@@ -70,6 +72,18 @@ export class BookspacesSettingTab extends PluginSettingTab {
     renderTryIt(el.createDiv(), () => this.working, this.tryState);
     new Setting(el).setName("Built-in patterns").setHeading();
     renderBuiltins(el.createDiv({ cls: "bookspaces-builtin-list" }));
+  }
+
+  private drawTermMarks(el: HTMLElement): void {
+    new Setting(el).setName("Glossary term marks").setHeading();
+    new Setting(el)
+      .setName("Underline glossary terms")
+      .setDesc(
+        "In a page of a book, underline that book's glossary terms and show a ? icon after each. Hover the term for its definition; click the icon to open it in the Glossary. Applies to every book.",
+      )
+      .addToggle((t) =>
+        t.setValue(termMarksFor(this.app).enabled).onChange((v) => void this.host.saveTermMarks({ enabled: v })),
+      );
   }
 
   private drawBuiltinToggle(el: HTMLElement): void {

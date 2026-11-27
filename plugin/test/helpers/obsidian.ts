@@ -95,6 +95,13 @@ export function setIcon(el: HTMLElement, name: string): void {
   el.setAttribute("data-icon", name);
 }
 
+/** Icon names the fake knows; tests may change it. */
+export const iconIds: string[] = ["lucide-circle-help", "lucide-help-circle"];
+export const getIconIds = (): string[] => iconIds;
+
+/** Stands in for the CodeMirror field holding the editor's file; tests provide it with `.init`. */
+export const editorInfoField: any = { __fake: true };
+
 /** Settable from tests. Defaults: desktop. */
 export const Platform = { isMobile: false, isPhone: false, isDesktop: true, isTablet: false };
 export function setPlatform(kind: "desktop" | "phone"): void {

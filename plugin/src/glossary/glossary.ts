@@ -20,6 +20,12 @@ export interface LetterGroup {
   entries: GlossaryEntry[];
 }
 
+/** Shown after a term whose sentence is only the term itself. */
+export const LONE_TEXT = "(see page)";
+
+/** The text of an entry as the Glossary page shows it after the term. */
+export const entryText = (e: Pick<GlossaryEntry, "lone" | "sentence">): string => (e.lone ? LONE_TEXT : e.sentence);
+
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 /** The text a term is sorted and grouped by: no leading punctuation, accents folded. */
