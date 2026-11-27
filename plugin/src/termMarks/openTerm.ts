@@ -1,8 +1,10 @@
 // What a click on a term's icon does: open the page that defines the term, at the definition.
 
-import type { App } from "obsidian";
+import type { App, TFile } from "obsidian";
 import { openFromGeneratedView, openGlossary, openGlossaryEntry } from "../glossary";
 import type { BookTerms } from "./termSource";
+
+type OpenFile = (file: TFile, eState?: Record<string, unknown>) => Promise<void>;
 
 /**
  * Open the definition of `key` for a reader of the page at `fromPath`. A term defined on exactly one
@@ -15,4 +17,14 @@ export function openTerm(app: App, terms: BookTerms, key: string, _fromPath: str
   const first = entries[0];
   if (!first || new Set(entries.map((e) => e.path)).size > 1) return openGlossary(app, terms.root, first?.term ?? key);
   return openGlossaryEntry(app, first, (f, st) => openFromGeneratedView(app, f, st));
+}
+
+/**
+ * Like `openTerm` for a reader of the page at `fromPath` who also sees the terms the page defines
+ * itself (the Page glossary panel): such a term opens that definition on the page itself, through
+ * `openHere`. The in-text icon never shows for those, so `openTerm` stays as it is.
+ */
+export function openTermOnPage(app: App, terms: BookTerms, key: string, fromPath: string, openHere: OpenFile): Promise<void> {
+  const own = terms.entriesOf(key).find((e) => e.path === fromPath);
+  return own ? openGlossaryEntry(app, own, openHere) : openTerm(app, terms, key, fromPath);
 }

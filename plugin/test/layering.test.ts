@@ -77,6 +77,14 @@ describe("layering", () => {
     expect(violations("termMarks", ["core", "vault", "glossary", "storage"])).toEqual([]);
   });
 
+  it("pageGlossary/ imports only core/, vault/, glossary/, termMarks/ and storage/, never panel/", () => {
+    expect(violations("pageGlossary", ["core", "vault", "glossary", "termMarks", "storage"])).toEqual([]);
+  });
+
+  it("settings/ never imports panel/", () => {
+    expect(violations("settings", ["core", "vault", "glossary", "termMarks", "pageGlossary", "storage"])).toEqual([]);
+  });
+
   it("split/ imports only core/, vault/, edits/, bookCreation/ and explode/, never panel/", () => {
     expect(violations("split", ["core", "vault", "edits", "bookCreation", "explode"])).toEqual([]);
   });

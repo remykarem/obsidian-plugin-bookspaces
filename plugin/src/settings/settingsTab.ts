@@ -4,6 +4,7 @@ import { App, Plugin, PluginSettingTab, Setting, debounce } from "obsidian";
 import type { GlossarySettings } from "../glossary";
 import { settingsFor } from "../glossary";
 import { termMarksFor, type TermMarksSettings } from "../termMarks";
+import { showPageGlossary } from "../pageGlossary";
 import { renderPatternRows, type PatternEditor } from "./patternRows";
 import { renderBuiltins, renderTryIt } from "./patternTry";
 
@@ -60,6 +61,7 @@ export class BookspacesSettingTab extends PluginSettingTab {
     el.empty();
     el.addClass("bookspaces-settings");
     this.drawTermMarks(el);
+    this.drawPageGlossary(el);
     new Setting(el).setName("Glossary definition patterns").setHeading();
     el.createDiv({
       cls: "setting-item-description",
@@ -84,6 +86,13 @@ export class BookspacesSettingTab extends PluginSettingTab {
       .addToggle((t) =>
         t.setValue(termMarksFor(this.app).enabled).onChange((v) => void this.host.saveTermMarks({ enabled: v })),
       );
+  }
+
+  private drawPageGlossary(el: HTMLElement): void {
+    new Setting(el)
+      .setName("Page glossary")
+      .setDesc("The tab in the right sidebar listing the glossary terms of the page you are reading. Close it and it stays closed; this brings it back.")
+      .addButton((b) => b.setButtonText("Show Page glossary in the right sidebar").onClick(() => void showPageGlossary(this.app)));
   }
 
   private drawBuiltinToggle(el: HTMLElement): void {

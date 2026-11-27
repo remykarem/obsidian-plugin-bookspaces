@@ -17,6 +17,7 @@ import { registerProgressEvents } from "./progress/progressEvents";
 import { progressFor } from "./progress/progressStore";
 import { registerNoteProgressMenu } from "./panel/noteMenu";
 import { loadTermMarks, registerTermMarks, saveTermMarks, type TermMarksSettings } from "./termMarks";
+import { markPageGlossaryUnloading, registerPageGlossary } from "./pageGlossary";
 import { BookspacesSettingTab } from "./settings/settingsTab";
 
 export default class BookspacesPlugin extends Plugin {
@@ -35,6 +36,7 @@ export default class BookspacesPlugin extends Plugin {
     registerExplode(this, (root) => void this.activateView().then((v) => v?.showBook(root)));
     registerSplit(this);
     registerTermMarks(this);
+    registerPageGlossary(this);
     this.placePanel();
   }
 
@@ -44,6 +46,7 @@ export default class BookspacesPlugin extends Plugin {
   }
 
   onunload(): void {
+    markPageGlossaryUnloading();
     void progressFor(this.app).flush();
   }
 

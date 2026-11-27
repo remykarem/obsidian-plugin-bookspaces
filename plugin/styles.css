@@ -171,6 +171,17 @@ body.is-mobile .bookspaces-glossary-filter { min-height: 44px; }
 .bookspaces-glossary-entry:hover { background: var(--background-modifier-hover); }
 body.is-mobile .bookspaces-glossary-entry { min-height: 44px; padding: 10px 8px; }
 
+/* Page glossary (right sidebar): two groups of entries, bold term then its definition, wrapping at any width */
+.bookspaces-pg-list { padding: 8px 4px 24px; }
+.bookspaces-pg-heading { margin: 12px 8px 4px; color: var(--text-muted); font-size: var(--font-ui-small); font-weight: var(--font-semibold); text-transform: none; letter-spacing: normal; }
+.bookspaces-pg-count { font-weight: normal; }
+.bookspaces-pg-entry { padding: 6px 8px; border-radius: 4px; cursor: pointer; line-height: 1.45; overflow-wrap: anywhere; font-size: var(--font-ui-small); }
+.bookspaces-pg-entry:hover { background: var(--background-modifier-hover); }
+.bookspaces-pg-text.is-lone, .bookspaces-pg-more { color: var(--text-muted); }
+.bookspaces-pg-text.is-lone { font-style: italic; }
+.bookspaces-pg-more { font-size: var(--font-smallest); white-space: nowrap; }
+body.is-mobile .bookspaces-pg-entry { min-height: 44px; padding: 10px 8px; }
+
 /* Tags page (generated view): a heading per tag with a rule under it, then a bulleted row per page with its breadcrumb */
 .bookspaces-tags-view .bookspaces-tags-page { max-width: 46rem; margin: 0 auto; padding: 8px 4px 48px; }
 .bookspaces-tags-tag {

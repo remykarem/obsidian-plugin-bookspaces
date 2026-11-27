@@ -205,6 +205,10 @@ export class FakeWorkspace extends Emitter {
   leaves = new Map<string, any[]>();
   opened: TFile[] = [];
   revealed: any[] = [];
+  private readyCbs: (() => void)[] = [];
+  /** Runs now when `layoutReady`, else when `fireLayoutReady` is called. */
+  onLayoutReady(cb: () => void): void { this.layoutReady ? cb() : this.readyCbs.push(cb); }
+  fireLayoutReady(): void { this.layoutReady = true; this.readyCbs.splice(0).forEach((cb) => cb()); }
   leftSplit = { collapsed: 0, collapse() { this.collapsed++; } };
   getActiveFile(): TFile | null { return this.active; }
   /** Open a file as the user would: it becomes active and `file-open` fires. */
@@ -213,6 +217,8 @@ export class FakeWorkspace extends Emitter {
     this.trigger("file-open", f);
   }
   getLeavesOfType(t: string): any[] { return this.leaves.get(t) ?? []; }
+  /** Test setup: a leaf of a view type, as Obsidian's layout restore would list it. */
+  addLeaf(t: string, leaf: any): void { this.leaves.set(t, [...(this.leaves.get(t) ?? []), leaf]); }
   async revealLeaf(l: any): Promise<void> { this.revealed.push(l); }
   /** What was opened with which options, and which view states were set. */
   openOpts: any[] = [];
@@ -226,6 +232,14 @@ export class FakeWorkspace extends Emitter {
       openFile: async (f: TFile, opts?: any) => void (this.opened.push(f), this.openOpts.push(opts)),
       setViewState: async (s: any) => void this.viewStates.push(s),
     };
+    return leaf;
+  }
+  rightLeaves: any[] = [];
+  rightSplit = { collapsed: 0, collapse() { this.collapsed++; } };
+  /** A fresh right-sidebar leaf, recorded; its view states are recorded in `viewStates`. */
+  getRightLeaf(_split: boolean) {
+    const leaf: any = { setViewState: async (s: any) => void this.viewStates.push(s) };
+    this.rightLeaves.push(leaf);
     return leaf;
   }
   getActiveViewOfType(cls: any): any { return this.activeView instanceof cls ? this.activeView : null; }

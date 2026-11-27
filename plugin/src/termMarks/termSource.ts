@@ -50,9 +50,9 @@ export class TermSource {
     if (kind !== "modify") this.pages++;
   }
 
-  /** The terms to mark on the page at `path`; null when marks are off, the page is in no book or the book has no terms. */
-  forPath(path: string): BookTerms | null {
-    if (!termMarksFor(this.app).enabled) return null;
+  /** The terms of the book owning the page at `path`; null when marks are off (unless `ignoreSetting`), the page is in no book or the book has no terms. */
+  forPath(path: string, ignoreSetting = false): BookTerms | null {
+    if (!ignoreSetting && !termMarksFor(this.app).enabled) return null;
     const root = owningRoot(findManifests(this.app).map(rootOf), path);
     const loaded = root === null ? undefined : loadedBooksNow(this.app).find((b) => b.root === root);
     if (root === null || !loaded) return null;
@@ -81,4 +81,13 @@ export class TermSource {
     this.built.set(root, { stamp, loading, terms, loadedRef: loaded });
     return terms;
   }
+}
+
+const shared = new WeakMap<object, TermSource>();
+
+/** One term source per app, shared by the marks and the Page glossary panel. */
+export function termSourceFor(app: App): TermSource {
+  let s = shared.get(app);
+  if (!s) shared.set(app, (s = new TermSource(app)));
+  return s;
 }

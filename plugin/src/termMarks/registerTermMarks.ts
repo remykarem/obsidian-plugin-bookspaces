@@ -8,7 +8,7 @@ import { MANIFEST_NAME } from "../vault/vaultIndex";
 import { refreshMarks, termMarksExtension } from "./editorMarks";
 import { ReadingSeen, markReading } from "./readingMarks";
 import { openTerm } from "./openTerm";
-import { TermSource, type BookTerms } from "./termSource";
+import { termSourceFor, type BookTerms, type TermSource } from "./termSource";
 import { termMarksFor } from "./termMarksSettings";
 
 export const REFRESH_DELAY_MS = 300;
@@ -33,7 +33,7 @@ const pathOf = (view: EditorView): string | undefined => view.state.field(editor
 
 export function registerTermMarks(plugin: Plugin): TermSource {
   const { app } = plugin;
-  const source = new TermSource(app);
+  const source = termSourceFor(app);
   const open = (terms: BookTerms, key: string, path: string) => void openTerm(app, terms, key, path);
   const seen = new ReadingSeen();
   const refresh = debounce(() => {
