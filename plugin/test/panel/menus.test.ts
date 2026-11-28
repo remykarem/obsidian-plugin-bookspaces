@@ -24,9 +24,9 @@ describe("entry context menu", () => {
     expect(await menuOf(row(p, "Setup guide"))).toEqual([
       "Open", "Mark as read", "Move up", "Move down", "Indent", "x Outdent", "Move to…",
       "Add child entry…", "Add entry below…", "Make stub",
-      "Insert separator above", "Insert part above…", "Remove from book",
+      "Insert separator above", "Insert part above…", "Remove from Bookspace",
     ]);
-    expect(lastMenu().find("Remove from book").warning).toBe(true);
+    expect(lastMenu().find("Remove from Bookspace").warning).toBe(true);
   });
 
   it("disables moves that are not possible (first entry, nested entry)", async () => {
@@ -140,10 +140,10 @@ describe("menu actions rewrite BOOKSPACE.md", () => {
     expect(separators(p)).toHaveLength(3);
   });
 
-  it("Remove from book deletes the entry's line", async () => {
+  it("Remove from Bookspace deletes the entry's line", async () => {
     const p = await open();
     await menuOf(row(p, "Later"));
-    lastMenu().click("Remove from book");
+    lastMenu().click("Remove from Bookspace");
     await settle();
     expect(manifest(p)).not.toContain("later.md");
   });

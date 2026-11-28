@@ -31,9 +31,13 @@ export async function loadBooks(app: App): Promise<LoadedBook[]> {
 }
 
 /** The book if this plugin may write it; otherwise a Notice explains and null is returned. */
+/** Whether the plugin may edit this book (false for a newer format version). Silent. */
+export const isWritable = (loaded: LoadedBook | null | undefined): loaded is LoadedBook =>
+  !!loaded && loaded.book.options.version <= SUPPORTED_VERSION;
+
 export function writableBook(loaded: LoadedBook | undefined): LoadedBook | null {
   if (!loaded) return null;
-  if (loaded.book.options.version > SUPPORTED_VERSION) {
+  if (!isWritable(loaded)) {
     new Notice("This book uses a newer format version than this plugin supports, so it is read-only.");
     return null;
   }

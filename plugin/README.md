@@ -57,6 +57,10 @@ A page made from a stub has one title: its file name, exactly as you typed it (o
 
 A bare `[[Note]]` entry stays bare in `BOOKSPACE.md` and the nav shows that page's current title (its `title` property, first heading or file name), updating as you retitle the page. The plugin never writes `[[Note|Alias]]`. "Refresh titles from pages" (gear menu, empty-space menu or the command) makes the pages the source of truth: it turns older aliased wikilinks into bare ones (`[[a/Note#Intro|X]]` becomes `[[a/Note#Intro]]`; links that don't resolve keep their alias) and refreshes `[Title](page.md)` text. It asks before changing anything, and runs by itself right after "Make this a Bookspace" imports from SUMMARY.md.
 
+## Entry action toolbar
+
+Above the filter box, six icons act on the entry for the page you have open: Add child entry, Add entry below, Make stub, Insert separator above, Insert part above, Remove from Bookspace. Each does what the same item in the entry's right-click menu does, and is greyed out when that item wouldn't apply or when the open page is not an entry of the book (a Glossary, Tags or other generated page, a page outside the book, a read-only book).
+
 ## Behaviour notes
 
 - A part's scope ends at the first `---` (or the next `# Part`). Entries after a separator are top-level: they don't collapse, number or move with the part above.

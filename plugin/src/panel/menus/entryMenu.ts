@@ -19,6 +19,7 @@ import { END, moveEntryGuarded, type Placement } from "../moveActions";
 import { entryBlockLines, lastEntryOfPart } from "../../edits/moveTargets";
 import { parseBookspace } from "../../core/parser";
 import { item, type MenuEntry } from "./menuSpec";
+import { entryAction, type EntryActionId } from "./entryActions";
 import { promptThenRun, type MenuHost } from "./menuHost";
 import type { EntryRow } from "../rowRenderer";
 import { MANIFEST_NAME, makeDisplayTitle } from "../../vault/vaultIndex";
@@ -85,13 +86,16 @@ function moveSection(c: EntryMenuCtx): MenuEntry[] {
   ];
 }
 
+/** Label and applicability of a shared action (also used by the toolbar). */
+const act = (c: EntryMenuCtx, id: EntryActionId) => entryAction(c.row, c.text, id);
+
 function addSection(c: EntryMenuCtx): MenuEntry[] {
   const { host, row, line, run } = c;
   return [
-    item("Add child entry…", "corner-down-right", true, () =>
+    item(act(c, "child").label, "corner-down-right", act(c, "child").enabled, () =>
       promptThenRun(host.app, run, `New entry under "${row.label}"`, (v) => (t) => addEntry(t, v, line, "child")),
     ),
-    item("Add entry below…", "plus", true, () =>
+    item(act(c, "below").label, "plus", act(c, "below").enabled, () =>
       promptThenRun(host.app, run, `New entry after "${row.label}"`, (v) => (t) =>
         addEntry(t, v, line, "sibling-after"),
       ),
@@ -126,17 +130,17 @@ function stubSection(c: EntryMenuCtx): MenuEntry[] {
   const out: MenuEntry[] = [];
   if (isStub || row.stub === "missing") out.push(item("Create page", "file-plus", true, () => createPage(c)));
   if (isStub || row.stub === "missing") out.push(item("Link to existing page…", "link", true, () => linkExisting(c)));
-  if (!isStub) out.push(item("Make stub", "eraser", !!makeStub(text, line), () => run((t) => makeStub(t, line))));
+  if (!isStub) out.push(item(act(c, "stub").label, "eraser", act(c, "stub").enabled, () => run((t) => makeStub(t, line))));
   return out;
 }
 
 function insertSection(c: EntryMenuCtx): MenuEntry[] {
   const { host, text, line, run } = c;
   return [
-    item("Insert separator above", "minus", !!insertSeparator(text, line), () =>
+    item(act(c, "separator").label, "minus", act(c, "separator").enabled, () =>
       run((t) => insertSeparator(t, line)),
     ),
-    item("Insert part above…", "heading", !!insertPart(text, "x", line), () =>
+    item(act(c, "part").label, "heading", act(c, "part").enabled, () =>
       promptThenRun(host.app, run, "New part", (v) => (t) => insertPart(t, v, line)),
     ),
   ];
@@ -154,6 +158,6 @@ export function entryMenuEntries(c: EntryMenuCtx): MenuEntry[] {
     "separator",
     ...insertSection(c),
     "separator",
-    item("Remove from book", "trash", true, () => c.run((t) => removeEntry(t, c.line)), true),
+    item(act(c, "remove").label, "trash", act(c, "remove").enabled, () => c.run((t) => removeEntry(t, c.line)), true),
   ];
 }

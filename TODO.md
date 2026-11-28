@@ -92,6 +92,11 @@ Done: `view.ts` went from 432 to 305 lines. Moved out: `bookRender.ts` (Book ren
 - [x] "Rename part…" in the part menu: pure `renamePart` (src/edits/editOps/rename.ts), guarded write, saved collapse flip moved to the new key (renameKeys.ts), tests in test/edits/rename.test.ts and test/panel/rename.test.ts.
 - [ ] Verify in real Obsidian: the prompt opens with the title selected (desktop and phone keyboard), the row updates and a hand-collapsed part stays collapsed.
 
+## Entry action toolbar (done 2026-11-27)
+
+- [x] Six icon buttons above the filter box acting on the open page's entry; shared pure `entryActions`; menu label "Remove from book" renamed "Remove from Bookspace". See SPEC section 6f. Tests: `test/panel/entryActions.test.ts`, `test/panel/toolbar.test.ts`.
+- [ ] Verify in real Obsidian: each icon exists and looks right (square-dashed, separator-horizontal, trash-2 may fall back on older builds), mobile layout and 44 px tap size, the row scrolling on a narrow sidebar, live enable/disable while switching tabs and focusing the sidebar (getMostRecentLeaf stays on the last main-area tab), and that the Glossary, Tags and Page glossary tabs and a canvas or PDF disable all six.
+
 ## Expand all / Collapse all (done 2026-11-14)
 
 Gear menu and empty-space menu, collapsible books only. Per-device, never touches `BOOKSPACE.md`. `bookspaceExpand` was removed (2026-11-14): the device remembers a collapse mode (`expanded`/`collapsed`) per book plus hand-toggled flips (`{mode, keys}`); a node is collapsed iff mode is collapsed XOR flipped. Expand/Collapse all set the mode and clear flips (`setAll` in `view.ts`; `toggleAll.ts` deleted). Old `{expand, keys}` state loads as expanded, no flips. Not yet checked in a running Obsidian (menu placement, desktop and mobile).

@@ -21,7 +21,7 @@ import { expandCollapseEntries, optionMenuEntries } from "./optionsMenu";
 import { DEFAULT_OPTIONS } from "../../core/options";
 import { MANIFEST_NAME, makeDisplayTitle, pageTitle } from "../../vault/vaultIndex";
 import { refreshTitles } from "../../titles/refreshActions";
-import { entryMenuEntries } from "./entryMenu";
+import { entryMenuEntries, type EntryMenuCtx } from "./entryMenu";
 import { renamePartFlow } from "../../titles/renamePartFlow";
 import type { EntryRow, StructuralRow } from "../rowRenderer";
 
@@ -80,15 +80,26 @@ export function openBookMenu(host: MenuHost, pos: Pos): void {
   if (add.length || all.length) showAt([...add, ...sep, ...all], pos);
 }
 
+/** The context an entry's menu items (and the toolbar) act through: edits are guarded against a stale line. */
+function entryContext(host: MenuHost, loaded: LoadedBook, row: EntryRow, text: string): EntryMenuCtx {
+  const { manifest, root } = loaded;
+  const line = row.line;
+  const exp = { type: "entry" as const, title: row.title, raw: text.split(/\r?\n/)[line] };
+  const run: Run = (fn) => void applyEdit(host.app, manifest, line, exp, fn).then(() => host.refreshSoon());
+  return { host, row, manifest, root, text, line, run };
+}
+
 export async function openEntryMenu(host: MenuHost, row: EntryRow, pos: Pos): Promise<void> {
   const loaded = host.writable();
   if (!loaded) return;
-  const { manifest, root } = loaded;
-  const text = await host.app.vault.read(manifest);
-  const line = row.line;
-  const exp = { type: "entry" as const, title: row.title, raw: text.split(/\r?\n/)[row.line] };
-  const run: Run = (fn) => void applyEdit(host.app, manifest, line, exp, fn).then(() => host.refreshSoon());
-  showAt(entryMenuEntries({ host, row, manifest, root, text, line, run }), pos);
+  const text = await host.app.vault.read(loaded.manifest);
+  showAt(entryMenuEntries(entryContext(host, loaded, row, text)), pos);
+}
+
+/** Do what the entry menu's item with this label does (the toolbar's buttons use this). */
+export function runEntryMenuItem(host: MenuHost, loaded: LoadedBook, row: EntryRow, text: string, label: string): void {
+  const hit = entryMenuEntries(entryContext(host, loaded, row, text)).find((e) => e !== "separator" && e.title === label);
+  if (hit && hit !== "separator" && hit.enabled !== false) hit.onClick();
 }
 
 const addEntryHere = (host: MenuHost, row: StructuralRow, run: Run): MenuEntry[] =>

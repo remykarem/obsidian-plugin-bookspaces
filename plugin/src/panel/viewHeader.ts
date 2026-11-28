@@ -1,9 +1,12 @@
 import { setIcon } from "obsidian";
+import { buildToolbar } from "./entryToolbar";
+import type { EntryActionId } from "./menus/entryActions";
 
 export interface HeaderEls {
   headerEl: HTMLElement;
   backBtn: HTMLElement;
   titleEl: HTMLElement;
+  toolbarEl: HTMLElement;
   gearBtn: HTMLElement;
   expandBtn: HTMLElement;
   collapseBtn: HTMLElement;
@@ -17,6 +20,8 @@ export interface HeaderHandlers {
   onSetAll(target: "expanded" | "collapsed"): void;
   /** Back from a book to the Library. */
   onBack(): void;
+  /** A button of the entry action toolbar. */
+  onEntryAction(id: EntryActionId): void;
   onFilter(value: string): void;
   /** Clear the filter; `refocus` puts the cursor back in the input. */
   onClear(refocus: boolean): void;
@@ -67,7 +72,8 @@ export function buildHeader(root: HTMLElement, h: HeaderHandlers): HeaderEls {
   const expandBtn = iconButton(top, tree, "Expand all", "chevrons-up-down", () => h.onSetAll("expanded"));
   const collapseBtn = iconButton(top, tree, "Collapse all", "chevrons-down-up", () => h.onSetAll("collapsed"));
   const gearBtn = iconButton(top, "clickable-icon bookspaces-options-btn", "Book options", "settings", (ev) => h.onGear(ev));
-  return { headerEl, backBtn, titleEl, gearBtn, expandBtn, collapseBtn, ...buildFilter(headerEl, h) };
+  const toolbarEl = buildToolbar(headerEl, h.onEntryAction);
+  return { headerEl, backBtn, titleEl, toolbarEl, gearBtn, expandBtn, collapseBtn, ...buildFilter(headerEl, h) };
 }
 
 export interface HeaderMode {
@@ -76,6 +82,8 @@ export interface HeaderMode {
   showGear: boolean;
   /** Show the expand-all / collapse-all icons (a collapsible book). */
   showTreeActions?: boolean;
+  /** Show the entry action toolbar (the Book level). */
+  showToolbar?: boolean;
   placeholder: string;
 }
 
@@ -85,5 +93,6 @@ export function applyHeaderMode(els: HeaderEls, m: HeaderMode): void {
   els.backBtn.toggleClass("is-hidden", !m.showBack);
   els.gearBtn.toggleClass("is-hidden", !m.showGear);
   for (const b of [els.expandBtn, els.collapseBtn]) b.toggleClass("is-hidden", !m.showTreeActions);
+  els.toolbarEl.toggleClass("is-hidden", !m.showToolbar);
   els.filterInput.placeholder = m.placeholder;
 }

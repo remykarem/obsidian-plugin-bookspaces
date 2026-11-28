@@ -20,6 +20,8 @@ import { renderLibraryLevel } from "../library/libraryLevel";
 import { registerVaultEvents } from "../vault/vaultEvents";
 import { addAtEnd } from "./entryOpen";
 import { progressFor } from "../progress/progressStore";
+import { runToolbarAction, toolbarActions } from "./entryToolbarState";
+import { setToolbarState } from "./entryToolbar";
 
 export const VIEW_TYPE = "bookspaces-view";
 
@@ -33,6 +35,7 @@ export class BookspaceView extends ItemView {
   // Before Obsidian has indexed the vault, links can't be resolved yet. Showing them
   // would flash every entry as "missing", so wait for the first 'resolved' event.
   private cacheReady = false;
+  private toolbarSeq = 0; // the latest toolbar update wins
   private revealNext = false;
   private revealPath: string | null = null; // a page to highlight on the next render (Reveal in Bookspaces)
   private lastScroll = 0; // when the list last scrolled; a long-press during a scroll is ignored
@@ -108,6 +111,7 @@ export class BookspaceView extends ItemView {
       onGear: (ev) => openOptionsMenu(this.menuHost, ev),
       onSetAll: (t) => this.setAll(t),
       onBack: () => this.showLibrary(),
+      onEntryAction: (id) => void runToolbarAction(this.menuHost, id),
       onFilter: (value) => this.setFilter(value),
       onClear: (refocus) => this.clearFilter(refocus),
     });
@@ -146,6 +150,7 @@ export class BookspaceView extends ItemView {
         void this.refresh();
       },
       refreshSoon: () => this.refreshSoon(),
+      onLeafChange: () => void this.updateToolbar(),
       fileChanged: (kind, f, old) => (this.glossary.fileEvent(kind, f, old), this.tags.fileEvent(kind, f, old)),
       tagsChanged: (f) => this.tags.metaChanged(f, this.level === "book" ? this.current() : undefined),
       titleChanged: (f) => this.titles.changed(f, this.level === "book" ? this.book.root : null),
@@ -217,6 +222,15 @@ export class BookspaceView extends ItemView {
       this.book.select(this.books[0].root);
     }
     this.renderLevel();
+    void this.updateToolbar();
+  }
+
+  /** Enable the toolbar buttons for the entry the open page is (all off when there is none). */
+  private async updateToolbar(): Promise<void> {
+    if (!this.header) return;
+    const seq = ++this.toolbarSeq;
+    const actions = this.level === "book" ? await toolbarActions(this.app, this.current()) : null;
+    if (seq === this.toolbarSeq) setToolbarState(this.header.toolbarEl, actions);
   }
 
   private indexReady(): void {

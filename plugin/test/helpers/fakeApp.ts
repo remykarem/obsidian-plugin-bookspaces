@@ -242,6 +242,7 @@ export class FakeWorkspace extends Emitter {
     this.rightLeaves.push(leaf);
     return leaf;
   }
+  getMostRecentLeaf(): any { return this.activeView ? { view: this.activeView } : null; }
   getActiveViewOfType(cls: any): any { return this.activeView instanceof cls ? this.activeView : null; }
   setActiveLeaf(leaf: any): void { this.activated.push(leaf); }
 }

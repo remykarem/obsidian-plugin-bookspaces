@@ -41,6 +41,7 @@ export function renderBook(i: BookRenderIn): boolean {
     showBack: true,
     showGear: true,
     showTreeActions: book.options.collapsible,
+    showToolbar: true,
     placeholder: "Filter…",
   });
   const before = state.reveal ? toggledKey(state.toggled) : "";
