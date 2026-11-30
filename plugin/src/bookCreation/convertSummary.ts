@@ -145,11 +145,11 @@ function problems(st: State, input: ConvertInput): string[] {
     seen.add(key);
     if (l.rel !== null && !input.exists(l.rel)) missing.push(`${l.title} -> ${l.target}`);
   }
-  if (dups.length) out.push(`${dups.length} duplicate entries kept: ${dups.slice(0, 5).join(", ")}${dups.length > 5 ? ", ..." : ""}`);
+  if (dups.length) out.push(`${dups.length} duplicate pages kept: ${dups.slice(0, 5).join(", ")}${dups.length > 5 ? ", ..." : ""}`);
   if (missing.length) out.push(`${missing.length} links to missing files (shown as missing stubs): ${missing.slice(0, 5).join("; ")}${missing.length > 5 ? "; ..." : ""}`);
   const linked = new Set(st.links.map((l) => l.rel));
   const orphans = (input.pages ?? []).filter((p) => isSeedable(p) && !linked.has(p));
-  if (orphans.length) out.push(`${orphans.length} pages no entry links to (they will show under Unsorted): ${orphans.slice(0, 5).join(", ")}${orphans.length > 5 ? ", ..." : ""}`);
+  if (orphans.length) out.push(`${orphans.length} pages nothing links to (they will show under Unsorted): ${orphans.slice(0, 5).join(", ")}${orphans.length > 5 ? ", ..." : ""}`);
   if (st.stray.length) out.push(`${st.stray.length} lines are not list items, parts or separators and will be ignored by the panel (kept in the file): ${st.stray.slice(0, 3).join(", ")}${st.stray.length > 3 ? ", ..." : ""}`);
   if (st.indents.size > 1) out.push("mixed indent widths in SUMMARY.md (nesting kept as written)");
   return out;

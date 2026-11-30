@@ -13,7 +13,14 @@ export { addEntry, addSiblingsAfter, placeEntry, type AddWhere } from "./editOps
 export { makeStub, linkEntry } from "./editOps/link";
 export { removeEntry, removeStructural } from "./editOps/remove";
 export { renamePart } from "./editOps/rename";
-export { insertSeparator, insertPart } from "./editOps/structural";
+export {
+  insertSeparator,
+  insertPart,
+  insertSeparatorBelow,
+  insertPartBelow,
+  appendSeparator,
+  appendPart,
+} from "./editOps/structural";
 export { moveEntryTo, insertEntryAt, type DropTarget } from "./editOps/relocate";
 export { moveSeparatorTo, moveSeparatorUp, moveSeparatorDown, type SepTarget } from "./editOps/separator";
 export { movePartTo, movePartUp, movePartDown, type PartTarget } from "./editOps/part";

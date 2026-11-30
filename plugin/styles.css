@@ -15,7 +15,7 @@ body.theme-dark {
   border-bottom: 1px solid var(--background-modifier-border);
 }
 .bookspaces-title { font-weight: var(--font-semibold); }
-/* Entry action toolbar above the filter box: six icon buttons side by side, scrolling sideways when the panel is narrow */
+/* Entry action toolbar above the filter box: seven icon buttons side by side, scrolling sideways when the panel is narrow */
 .bookspaces-entry-toolbar { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
 .bookspaces-entry-toolbar.is-hidden { display: none; }
 .bookspaces-action-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; }

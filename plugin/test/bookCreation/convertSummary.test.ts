@@ -88,13 +88,13 @@ describe("convertSummary problem reports", () => {
   });
   it("reports duplicates by resolved path", () => {
     const r = conv("- [A](./a.md)\n- [A2](a.md)\n- [S]()\n- [S]()\n");
-    expect(r.warnings).toEqual([expect.stringMatching(/1 duplicate entries kept: A2/)]);
+    expect(r.warnings).toEqual([expect.stringMatching(/1 duplicate pages kept: A2/)]);
     expect(r.entries).toBe(4);
   });
   it("reports orphan pages, ignoring SUMMARY, BOOKSPACE and hidden files", () => {
     const pages = ["a.md", "b.md", "SUMMARY.md", "BOOKSPACE.md", ".trash/x.md", "sub/c.md"];
     const r = conv("- [A](./a.md)\n", yes, pages);
-    expect(r.warnings).toEqual([expect.stringMatching(/2 pages no entry links to.*b\.md, sub\/c\.md/)]);
+    expect(r.warnings).toEqual([expect.stringMatching(/2 pages nothing links to.*b\.md, sub\/c\.md/)]);
   });
   it("reports stray lines but keeps them", () => {
     const r = conv("- [A](./a.md)\n## Sub heading\n");

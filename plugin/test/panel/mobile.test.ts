@@ -124,7 +124,7 @@ describe("long press", () => {
     touch(bodyEl(p), "touchstart", 5, 5);
     vi.advanceTimersByTime(500);
     touch(bodyEl(p), "touchend");
-    expect(lastMenu().titles).toContain("Add entry at end…");
+    expect(lastMenu().titles).toContain("Add stub at end…");
   });
 
   it("a long-press is not taken for a swipe", async () => {

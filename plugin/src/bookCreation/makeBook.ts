@@ -34,10 +34,10 @@ function filesUnder(folder: TFolder): string[] {
 
 async function buildText(app: App, folder: TFolder, choice: StartChoice): Promise<{ text: string; note: string }> {
   const dir = dirOf(folder);
-  if (choice === "empty") return { text: bookspaceHeader(), note: "Open the Bookspaces panel and use the pencil to add entries." };
+  if (choice === "empty") return { text: bookspaceHeader(), note: "Open the Bookspaces panel and use the pencil to add stubs." };
   if (choice === "folder") {
     const text = seedFromFolder(filesUnder(folder), dir);
-    return { text, note: "Entries were seeded from the folder." };
+    return { text, note: "Pages were seeded from the folder." };
   }
   const summary = app.vault.getAbstractFileByPath(join(dir, SUMMARY_NAME));
   if (!(summary instanceof TFile)) throw new Error(`${SUMMARY_NAME} not found`);
@@ -46,7 +46,7 @@ async function buildText(app: App, folder: TFolder, choice: StartChoice): Promis
   const exists = (rel: string) => app.vault.getAbstractFileByPath(normalizePath(join(dir, rel))) instanceof TFile;
   const r = convertSummary({ summary: await app.vault.read(summary), exists, pages });
   const problems = r.warnings.length ? ` Check: ${r.warnings.join(" | ")}.` : "";
-  return { text: r.text, note: `Converted ${r.entries} entries from ${SUMMARY_NAME}.${problems}` };
+  return { text: r.text, note: `Converted ${r.entries} pages from ${SUMMARY_NAME}.${problems}` };
 }
 
 /** After an import: once the pages are indexed, set the titles from them. Returns a sentence for the Notice. */

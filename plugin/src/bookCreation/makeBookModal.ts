@@ -17,9 +17,9 @@ class StartModal extends Modal {
   onOpen(): void {
     this.titleEl.setText(`Make "${this.folderName}" a bookspace`);
     this.contentEl.createEl("p", { text: "How do you want to start? Your notes are never changed." });
-    this.option("From the folder structure", "Subfolders become parts; notes become entries.", "folder");
+    this.option("From the folder structure", "Subfolders become parts; notes become pages.", "folder");
     if (this.hasSummary) this.option("From SUMMARY.md", "Convert the mdBook table of contents. SUMMARY.md is left as is.", "summary");
-    this.option("Start empty", "Just the file; add entries yourself.", "empty");
+    this.option("Start empty", "Just the file; add stubs yourself.", "empty");
     new Setting(this.contentEl).addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()));
   }
   private option(name: string, desc: string, choice: StartChoice): void {

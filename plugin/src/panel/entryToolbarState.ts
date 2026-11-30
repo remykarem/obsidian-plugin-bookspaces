@@ -4,12 +4,13 @@ import { buildRows } from "../core/model";
 import { isWritable, type LoadedBook } from "../vault/books";
 import { makeDisplayTitle, makeResolver } from "../vault/vaultIndex";
 import { entryActions, type EntryAction, type EntryActionId } from "./menus/entryActions";
-import { runEntryMenuItem } from "./menus/menus";
+import { runEntryAction } from "./menus/entryFlows";
 import type { MenuHost } from "./menus/menuHost";
 import type { EntryRow } from "./rowRenderer";
 
 export interface CurrentEntry {
-  row: EntryRow;
+  /** The entry of the book the open page is, or null (the add actions then work at the end of the book). */
+  row: EntryRow | null;
   text: string;
 }
 
@@ -22,27 +23,27 @@ export function openPagePath(app: App): string | null {
   return view instanceof MarkdownView ? (view.file?.path ?? null) : null;
 }
 
-/** The entry of this book that the open page is, with the manifest text its line numbers belong to. */
+/** The manifest text and the entry the open page is in it. Null when the book is not writable. */
 export async function currentEntry(app: App, loaded: LoadedBook | null | undefined): Promise<CurrentEntry | null> {
-  const path = openPagePath(app);
-  if (!path || !isWritable(loaded)) return null;
+  if (!isWritable(loaded)) return null;
   const text = await app.vault.read(loaded.manifest);
+  const path = openPagePath(app);
+  if (!path) return { row: null, text };
   const state = { mode: "expanded" as const, toggled: new Set<string>(), filter: "", activePath: path };
   const rows = buildRows(parseBookspace(text), makeResolver(app, loaded.manifest), state, makeDisplayTitle(app, loaded.manifest));
-  const row = rows.find((r): r is EntryRow => r.kind === "entry" && r.active);
-  return row ? { row, text } : null;
+  return { row: rows.find((r): r is EntryRow => r.kind === "entry" && r.active) ?? null, text };
 }
 
-/** What the toolbar offers now; null when nothing is current (all disabled). */
+/** What the toolbar offers now; null for a read-only book (all disabled). */
 export async function toolbarActions(app: App, loaded: LoadedBook | null | undefined): Promise<EntryAction[] | null> {
   const cur = await currentEntry(app, loaded);
   return cur ? entryActions(cur.row, cur.text) : null;
 }
 
-/** A toolbar click: the same flow as the entry menu item with that label. */
+/** A toolbar click: the same flow as the entry menu item with that action. */
 export async function runToolbarAction(host: MenuHost, id: EntryActionId): Promise<void> {
   const loaded = host.writable();
   const cur = await currentEntry(host.app, loaded);
   const action = cur && entryActions(cur.row, cur.text).find((a) => a.id === id);
-  if (loaded && cur && action?.enabled) runEntryMenuItem(host, loaded, cur.row, cur.text, action.label);
+  if (loaded && cur && action?.enabled) runEntryAction({ host, loaded, row: cur.row, text: cur.text }, id);
 }

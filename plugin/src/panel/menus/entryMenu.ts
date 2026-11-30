@@ -2,30 +2,21 @@ import type { TFile } from "obsidian";
 import { createPageForMissing } from "../../bookCreation/missingPage";
 import { createPageForStub, linkTo } from "../../bookCreation/pageCreation";
 import { pickFile, pickTarget, type PlaceTarget } from "./dialogs";
-import {
-  addEntry,
-  indent,
-  insertPart,
-  insertSeparator,
-  linkEntry,
-  makeStub,
-  moveDown,
-  moveUp,
-  outdent,
-  removeEntry,
-  type EditResult,
-} from "../../edits/edits";
+import { indent, linkEntry, makeStub, moveDown, moveUp, outdent, type EditResult } from "../../edits/edits";
 import { END, moveEntryGuarded, type Placement } from "../moveActions";
 import { entryBlockLines, lastEntryOfPart } from "../../edits/moveTargets";
 import { parseBookspace } from "../../core/parser";
 import { item, type MenuEntry } from "./menuSpec";
-import { entryAction, type EntryActionId } from "./entryActions";
-import { promptThenRun, type MenuHost } from "./menuHost";
+import { ENTRY_ACTION_ICONS, entryAction, type EntryActionId } from "./entryActions";
+import { runEntryAction } from "./entryFlows";
+import type { MenuHost } from "./menuHost";
+import type { LoadedBook } from "../../vault/books";
 import type { EntryRow } from "../rowRenderer";
 import { MANIFEST_NAME, makeDisplayTitle } from "../../vault/vaultIndex";
 
 export interface EntryMenuCtx {
   host: MenuHost;
+  loaded: LoadedBook;
   row: EntryRow;
   manifest: TFile;
   root: string;
@@ -89,21 +80,16 @@ function moveSection(c: EntryMenuCtx): MenuEntry[] {
 /** Label and applicability of a shared action (also used by the toolbar). */
 const act = (c: EntryMenuCtx, id: EntryActionId) => entryAction(c.row, c.text, id);
 
-function addSection(c: EntryMenuCtx): MenuEntry[] {
-  const { host, row, line, run } = c;
-  return [
-    item(act(c, "child").label, "corner-down-right", act(c, "child").enabled, () =>
-      promptThenRun(host.app, run, `New entry under "${row.label}"`, (v) => (t) => addEntry(t, v, line, "child")),
-    ),
-    item(act(c, "below").label, "plus", act(c, "below").enabled, () =>
-      promptThenRun(host.app, run, `New entry after "${row.label}"`, (v) => (t) =>
-        addEntry(t, v, line, "sibling-after"),
-      ),
-    ),
-  ];
+/** A shared action's item: its label, fixed icon and enabled state; picking it runs the shared flow. */
+function shared(c: EntryMenuCtx, id: EntryActionId, warning = false): MenuEntry {
+  const flow = { host: c.host, loaded: c.loaded, row: c.row, text: c.text };
+  return item(act(c, id).label, ENTRY_ACTION_ICONS[id], act(c, id).enabled, () => runEntryAction(flow, id), warning);
 }
 
-function createPage(c: EntryMenuCtx): void {
+const addSection = (c: EntryMenuCtx): MenuEntry[] => [shared(c, "create"), shared(c, "below"), shared(c, "child")];
+
+/** Create the page a stub or missing link entry stands for (its own entry, not a new one). */
+function createOwnPage(c: EntryMenuCtx): void {
   const { host, row, manifest, root, line, text } = c;
   const entry = { line, title: row.title };
   const made =
@@ -119,32 +105,23 @@ function createPage(c: EntryMenuCtx): void {
 function linkExisting(c: EntryMenuCtx): void {
   const { host, row, manifest, line, run } = c;
   const files = host.app.vault.getMarkdownFiles().filter((f) => f.name !== MANIFEST_NAME);
-  void pickFile(host.app, files, "Link this entry to…").then((f) => {
+  void pickFile(host.app, files, "Link this stub to…").then((f) => {
     if (f) run((t) => linkEntry(t, line, linkTo(host.app, f, manifest, row.title)));
   });
 }
 
 function stubSection(c: EntryMenuCtx): MenuEntry[] {
-  const { row, text, line, run } = c;
-  const isStub = row.stub === "draft";
+  const isStub = c.row.stub === "draft";
   const out: MenuEntry[] = [];
-  if (isStub || row.stub === "missing") out.push(item("Create page", "file-plus", true, () => createPage(c)));
-  if (isStub || row.stub === "missing") out.push(item("Link to existing page…", "link", true, () => linkExisting(c)));
-  if (!isStub) out.push(item(act(c, "stub").label, "eraser", act(c, "stub").enabled, () => run((t) => makeStub(t, line))));
+  if (isStub || c.row.stub === "missing") {
+    out.push(item("Create page for this stub", ENTRY_ACTION_ICONS.create, true, () => createOwnPage(c)));
+    out.push(item("Link to existing page…", "link", true, () => linkExisting(c)));
+  }
+  if (!isStub) out.push(shared(c, "stub"));
   return out;
 }
 
-function insertSection(c: EntryMenuCtx): MenuEntry[] {
-  const { host, text, line, run } = c;
-  return [
-    item(act(c, "separator").label, "minus", act(c, "separator").enabled, () =>
-      run((t) => insertSeparator(t, line)),
-    ),
-    item(act(c, "part").label, "heading", act(c, "part").enabled, () =>
-      promptThenRun(host.app, run, "New part", (v) => (t) => insertPart(t, v, line)),
-    ),
-  ];
-}
+const insertSection = (c: EntryMenuCtx): MenuEntry[] => [shared(c, "separator"), shared(c, "part")];
 
 /** The right-click menu for an entry row, as a list of item descriptions. */
 export function entryMenuEntries(c: EntryMenuCtx): MenuEntry[] {
@@ -158,6 +135,6 @@ export function entryMenuEntries(c: EntryMenuCtx): MenuEntry[] {
     "separator",
     ...insertSection(c),
     "separator",
-    item(act(c, "remove").label, "trash", act(c, "remove").enabled, () => c.run((t) => removeEntry(t, c.line)), true),
+    shared(c, "remove", true),
   ];
 }

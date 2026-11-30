@@ -2,15 +2,15 @@
 
 An Obsidian plugin that shows each book as a side nav panel, driven by a `BOOKSPACE.md` file in the book's folder. See [../SPEC.md](../SPEC.md).
 
-**What this prototype does (M0 + M1, read-only):** parses `BOOKSPACE.md`; shows parts, separators, nesting and a fixed order; greys out stubs (plain `- Title` entries, links to missing pages); highlights the current page; groups unlisted pages under "Unsorted"; has a Bookspaces list (searchable list of books, grouped by the parent folder of each book, alphabetical) with a back control from each book, "Open book…" and "Show bookspaces" commands, and a title filter; remembers per device whether each book is fully expanded or collapsed, plus branches you toggled by hand (collapsible books also get "Expand all" / "Collapse all" in the gear and empty-space menus).
+**What this prototype does (M0 + M1, read-only):** parses `BOOKSPACE.md`; shows parts, separators, nesting and a fixed order; greys out stubs (plain `- Title` lines, links to missing pages); highlights the current page; groups unlisted pages under "Unsorted"; has a Bookspaces list (searchable list of books, grouped by the parent folder of each book, alphabetical) with a back control from each book, "Open book…" and "Show bookspaces" commands, and a title filter; remembers per device whether each book is fully expanded or collapsed, plus branches you toggled by hand (collapsible books also get "Expand all" / "Collapse all" in the gear and empty-space menus).
 
-**Glossary:** a "Glossary" row above Unsorted opens a generated, read-only page listing every boldfaced term of the book alphabetically with its sentence (like a printed glossary). A definition is extracted from lines such as `**term** — definition` (also `–`, ` - `, `**term**: …`, `**term:** …`), so the entry reads `term — definition` without repeating the term. Add your own regexes (named groups `(?<term>…)` and `(?<def>…)`) in Settings, Bookspaces, Glossary definition patterns; there is a "Try it" box. Click an entry to jump to the page and highlight the term. Turn it off with `bookspaceGlossary: false` or "Show glossary" in the gear menu; command "Open glossary".
+**Glossary:** a "Glossary" row above Unsorted opens a generated, read-only page listing every boldfaced term of the book alphabetically with its sentence (like a printed glossary). A definition is extracted from lines such as `**term** — definition` (also `–`, ` - `, `**term**: …`, `**term:** …`), so the line reads `term — definition` without repeating the term. Add your own regexes (named groups `(?<term>…)` and `(?<def>…)`) in Settings, Bookspaces, Glossary definition patterns; there is a "Try it" box. Click a term to jump to the page and highlight the term. Turn it off with `bookspaceGlossary: false` or "Show glossary" in the gear menu; command "Open glossary".
 
 **Glossary term marks:** in a page of a book, that book's glossary terms get a dotted underline and a small "?" icon (editing view and reading view; not inside code, links, headings, bold or frontmatter). Every occurrence is underlined; the first one on the page also has the icon, unless the page itself defines the term (then underline only). Hover a term to see its definition; click or tap the icon to jump to the definition on its page (the Glossary opens at the term when it is defined on several pages). Whole words, any case. Turn it off in Settings, Bookspaces, "Underline glossary terms" (on by default, for all books).
 
 **Page glossary:** its tab appears in the right sidebar next to Backlinks and Outline the first time the plugin loads (closing it keeps it closed). The right-sidebar panel shows the page you are reading (there is no command or ribbon icon for it): "Defined in this page" (terms this page defines) and "Mentioned in this page" (other glossary terms of the book that appear in its text, outside code, links, headings and bold), each with its definition and a "+N more" when other pages define the term too. It follows the active page and updates as you edit. Click a term to jump to its definition (in place on this page, on its page, or in the Glossary when several pages define it). A page outside a book, or a book with the glossary off, shows a short message instead.
 
-**Tags:** a "Tags" row below Glossary opens a generated, read-only page that groups the book's pages by tag (inline `#tags` and frontmatter `tags`). Each tag is a heading; under it each page shows its title and, in grey, where it sits in the book (`Part › Parent entry`). Nested tags are separate groups (`#interview/google` is not under `#interview`). Click a page to open it with the first `#tag` selected. The row appears only when the book has tags. Turn it off with `bookspaceTags: false` or "Show tags" in the gear menu.
+**Tags:** a "Tags" row below Glossary opens a generated, read-only page that groups the book's pages by tag (inline `#tags` and frontmatter `tags`). Each tag is a heading; under it each page shows its title and, in grey, where it sits in the book (`Part › Parent page`). Nested tags are separate groups (`#interview/google` is not under `#interview`). Click a page to open it with the first `#tag` selected. The row appears only when the book has tags. Turn it off with `bookspaceTags: false` or "Show tags" in the gear menu.
 
 **Tags display:** `bookspaceTagsDisplay: deep` (the default; gear menu: "Tags display: Deep title". `page` gives plain page-title rows) labels each row by where the tag sits instead of by page: the nearest heading above it, or the callout title if it is in a titled callout, else the page title. A tag gets one row per place, and the grey line is the path in navigation order, ending with the page title (`Part › Parent › Page title`). Clicking a row selects that occurrence.
 
@@ -26,7 +26,7 @@ An Obsidian plugin that shows each book as a side nav panel, driven by a `BOOKSP
 
 **Mobile:** in a book, swipe left or right anywhere on the panel to go back to the Bookspaces list (the swipe does not block scrolling or Obsidian's drawer gestures).
 
-**Drag and drop (desktop):** drag an entry or an Unsorted page onto the top, middle or bottom of an entry, onto a part heading, or onto empty space below the list. On a phone use "Move to…" in the entry menu.
+**Drag and drop (desktop):** drag a page or an Unsorted page onto the top, middle or bottom of a page, onto a part heading, or onto empty space below the list. On a phone use "Move to…" in the page menu.
 
 **Not built yet:** nothing from the plan. "Create page" now also works on missing links (the link stays as written; the file is created to match it).
 
@@ -55,16 +55,16 @@ This copies `main.js`, `manifest.json` and `styles.css` to `<vault>/.obsidian/pl
 
 A page made from a stub has one title: its file name, exactly as you typed it (only characters that can't be in file names or wikilinks are dropped; a name already taken gets ` 2`, ` 3`). The new file is empty, with no `# Title` line; add a heading or `title` property later if you want a different display title.
 
-A bare `[[Note]]` entry stays bare in `BOOKSPACE.md` and the nav shows that page's current title (its `title` property, first heading or file name), updating as you retitle the page. The plugin never writes `[[Note|Alias]]`. "Refresh titles from pages" (gear menu, empty-space menu or the command) makes the pages the source of truth: it turns older aliased wikilinks into bare ones (`[[a/Note#Intro|X]]` becomes `[[a/Note#Intro]]`; links that don't resolve keep their alias) and refreshes `[Title](page.md)` text. It asks before changing anything, and runs by itself right after "Make this a Bookspace" imports from SUMMARY.md.
+A bare `[[Note]]` page stays bare in `BOOKSPACE.md` and the nav shows that page's current title (its `title` property, first heading or file name), updating as you retitle the page. The plugin never writes `[[Note|Alias]]`. "Refresh titles from pages" (gear menu, empty-space menu or the command) makes the pages the source of truth: it turns older aliased wikilinks into bare ones (`[[a/Note#Intro|X]]` becomes `[[a/Note#Intro]]`; links that don't resolve keep their alias) and refreshes `[Title](page.md)` text. It asks before changing anything, and runs by itself right after "Make this a Bookspace" imports from SUMMARY.md.
 
-## Entry action toolbar
+## Page action toolbar
 
-Above the filter box, six icons act on the entry for the page you have open: Add child entry, Add entry below, Make stub, Insert separator above, Insert part above, Remove from Bookspace. Each does what the same item in the entry's right-click menu does, and is greyed out when that item wouldn't apply or when the open page is not an entry of the book (a Glossary, Tags or other generated page, a page outside the book, a read-only book).
+Above the filter box, seven icons act on the page for the page you have open: Create page, Add stub below, Add child stub, Make stub, Insert separator below, Insert part below, Remove from Bookspace. Each does what the same item in the page's right-click menu does. "Below" means after the page and all its children: a new `---` or `# Part` goes after that whole branch (so the pages after it leave the part above, or join the new part). Create page asks for a title, makes an empty page named after it (in the folder `bookspaceNewPages` says, never overwriting) and adds and opens it. Create page, Add stub below, Insert separator below and Insert part below always work: with no current page (empty book, a page outside the book, a Glossary or Tags tab) they add at the end of the book. The other three are greyed out then, and everything is greyed out in a read-only book. A nested page cannot take a separator or part below it, and a page already followed by a `---` cannot take another.
 
 ## Behaviour notes
 
-- A part's scope ends at the first `---` (or the next `# Part`). Entries after a separator are top-level: they don't collapse, number or move with the part above.
-- A new page uses the entry's title as its file name and starts empty (no `# Title` line).
+- A part's scope ends at the first `---` (or the next `# Part`). Pages after a separator are top-level: they don't collapse, number or move with the part above.
+- A new page uses the page's title as its file name and starts empty (no `# Title` line).
 - A bare `[[Note]]` shows the page's live title and follows it when the page is retitled.
 
 ## Node version
@@ -83,8 +83,8 @@ Start a book from any folder: right-click it (long-press on mobile) and choose *
 
 **Renaming parts:** "Rename part…" in a part's menu rewrites just its `# heading` line (typed `#` and extra spaces are dropped; empty or unchanged titles are refused). Pages and folders are not renamed, and a part you collapsed by hand stays collapsed.
 
-**Moving parts:** a `# Part` heading moves with its own entries, up to the first `---` or the next part (separators and the entries after them stay put). Drag it (desktop) onto another part heading (lands before it) or empty space (the end), or use "Move up" / "Move down" in its menu.
+**Moving parts:** a `# Part` heading moves with its own pages, up to the first `---` or the next part (separators and the pages after them stay put). Drag it (desktop) onto another part heading (lands before it) or empty space (the end), or use "Move up" / "Move down" in its menu.
 
-**What a part contains:** its entries up to the first `---` or the next `# Part`. Entries after a `---` with no new part are top-level: collapsing the part above never hides them, and numbering counts them as chapters. Delete the `---` to put them back in the part.
+**What a part contains:** its pages up to the first `---` or the next `# Part`. Pages after a `---` with no new part are top-level: collapsing the part above never hides them, and numbering counts them as chapters. Delete the `---` to put them back in the part.
 
-**Moving separators:** a `---` row moves alone, by dragging it (desktop) onto a top-level entry or part heading, or with "Move up" / "Move down" in its menu.
+**Moving separators:** a `---` row moves alone, by dragging it (desktop) onto a top-level page or part heading, or with "Move up" / "Move down" in its menu.

@@ -22,11 +22,12 @@ import { DEFAULT_OPTIONS } from "../../core/options";
 import { MANIFEST_NAME, makeDisplayTitle, pageTitle } from "../../vault/vaultIndex";
 import { refreshTitles } from "../../titles/refreshActions";
 import { entryMenuEntries, type EntryMenuCtx } from "./entryMenu";
+import { runFor } from "./entryFlows";
 import { renamePartFlow } from "../../titles/renamePartFlow";
 import type { EntryRow, StructuralRow } from "../rowRenderer";
 
 const addAtEndEntries = (host: MenuHost, loaded: LoadedBook): MenuEntry[] => [
-  { title: "Add entry at end…", icon: "plus", onClick: () => void host.addAtEnd(loaded, "entry") },
+  { title: "Add stub at end…", icon: "plus", onClick: () => void host.addAtEnd(loaded, "entry") },
   { title: "Add part at end…", icon: "heading", onClick: () => void host.addAtEnd(loaded, "part") },
 ];
 
@@ -80,13 +81,10 @@ export function openBookMenu(host: MenuHost, pos: Pos): void {
   if (add.length || all.length) showAt([...add, ...sep, ...all], pos);
 }
 
-/** The context an entry's menu items (and the toolbar) act through: edits are guarded against a stale line. */
+/** The context an entry's menu items act through: edits are guarded against a stale line. */
 function entryContext(host: MenuHost, loaded: LoadedBook, row: EntryRow, text: string): EntryMenuCtx {
   const { manifest, root } = loaded;
-  const line = row.line;
-  const exp = { type: "entry" as const, title: row.title, raw: text.split(/\r?\n/)[line] };
-  const run: Run = (fn) => void applyEdit(host.app, manifest, line, exp, fn).then(() => host.refreshSoon());
-  return { host, row, manifest, root, text, line, run };
+  return { host, loaded, row, manifest, root, text, line: row.line, run: runFor(host, loaded, row, text) };
 }
 
 export async function openEntryMenu(host: MenuHost, row: EntryRow, pos: Pos): Promise<void> {
@@ -96,20 +94,14 @@ export async function openEntryMenu(host: MenuHost, row: EntryRow, pos: Pos): Pr
   showAt(entryMenuEntries(entryContext(host, loaded, row, text)), pos);
 }
 
-/** Do what the entry menu's item with this label does (the toolbar's buttons use this). */
-export function runEntryMenuItem(host: MenuHost, loaded: LoadedBook, row: EntryRow, text: string, label: string): void {
-  const hit = entryMenuEntries(entryContext(host, loaded, row, text)).find((e) => e !== "separator" && e.title === label);
-  if (hit && hit !== "separator" && hit.enabled !== false) hit.onClick();
-}
-
 const addEntryHere = (host: MenuHost, row: StructuralRow, run: Run): MenuEntry[] =>
   row.kind === "part"
     ? [
         {
-          title: "Add entry here…",
+          title: "Add stub here…",
           icon: "plus",
           onClick: () =>
-            promptThenRun(host.app, run, `New entry in "${row.title}"`, (v) => (t) =>
+            promptThenRun(host.app, run, `New stub in "${row.title}"`, (v) => (t) =>
               addEntry(t, v, row.line, "child"),
             ),
         },
@@ -140,7 +132,7 @@ function structuralEntries(host: MenuHost, row: StructuralRow, text: string, run
     ),
     "separator",
     item(
-      row.kind === "part" ? "Remove heading (keeps its entries)" : "Remove separator",
+      row.kind === "part" ? "Remove heading (keeps its pages)" : "Remove separator",
       "trash",
       true,
       () => run((t) => removeStructural(t, line)),

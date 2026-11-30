@@ -29,7 +29,7 @@ function planFile(app: App, manifest: TFile, root: string, book: ReturnType<type
   if (plan.kind === "path") path = plan.path;
   else {
     const p = planPath(app, manifest, book, root, e.line, undefined, plan.name);
-    if (!p) return fail("This entry has no page to create.");
+    if (!p) return fail("This stub has no page to create.");
     path = p.path;
   }
   const files = app.vault.getFiles().map((f) => f.path);

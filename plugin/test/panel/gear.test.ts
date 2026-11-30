@@ -23,7 +23,7 @@ describe("gear menu", () => {
       "[ ] Tags display: Page title", "[x] Tags display: Deep title",
       "[x] New pages go next to the parent", "[ ] New pages go in the book root", "[ ] Ask where new pages go",
       "Expand all", "Collapse all",
-      "Add entry at end…", "Add part at end…", "Refresh titles from pages",
+      "Add stub at end…", "Add part at end…", "Refresh titles from pages",
       "Open BOOKSPACE.md",
     ]);
     expect(m.titles.filter((t) => /level|start expanded|expand to/i.test(t))).toEqual([]);
@@ -120,10 +120,10 @@ describe("gear menu", () => {
     expect(p.app.workspace.opened.map((f) => f.path)).toEqual([GUIDE]);
   });
 
-  it("Add entry at end… does nothing when the prompt is cancelled", async () => {
+  it("Add stub at end… does nothing when the prompt is cancelled", async () => {
     const p = await mount(makeVault(), { root: "Guide" });
     const before = manifest(p);
-    (await gear(p)).click("Add entry at end…");
+    (await gear(p)).click("Add stub at end…");
     await settle();
     expect(manifest(p)).toBe(before);
     expect(Menu.shown).toHaveLength(1);

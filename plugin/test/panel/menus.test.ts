@@ -23,8 +23,8 @@ describe("entry context menu", () => {
     const p = await open();
     expect(await menuOf(row(p, "Setup guide"))).toEqual([
       "Open", "Mark as read", "Move up", "Move down", "Indent", "x Outdent", "Move to…",
-      "Add child entry…", "Add entry below…", "Make stub",
-      "Insert separator above", "Insert part above…", "Remove from Bookspace",
+      "Create page", "Add stub below…", "Add child stub…", "Make stub",
+      "Insert separator below", "Insert part below…", "Remove from Bookspace",
     ]);
     expect(lastMenu().find("Remove from Bookspace").warning).toBe(true);
   });
@@ -32,20 +32,20 @@ describe("entry context menu", () => {
   it("disables moves that are not possible (first entry, nested entry)", async () => {
     const p = await open();
     expect(await menuOf(row(p, "Welcome"))).toEqual(expect.arrayContaining(["x Move up", "x Indent", "x Outdent"]));
-    expect(await menuOf(row(p, "Advanced"))).toEqual(expect.arrayContaining(["Outdent", "x Indent", "x Insert separator above"]));
+    expect(await menuOf(row(p, "Advanced"))).toEqual(expect.arrayContaining(["Outdent", "x Indent", "x Insert separator below", "x Insert part below…"]));
   });
 
-  it("stub entry offers Create page and Link to existing page, not Open or Make stub", async () => {
+  it("stub entry offers Create page for this stub and Link to existing page, not Open or Make stub", async () => {
     const p = await open();
     const titles = await menuOf(row(p, "Draft idea"));
-    expect(titles).toEqual(expect.arrayContaining(["Create page", "Link to existing page…"]));
+    expect(titles).toEqual(expect.arrayContaining(["Create page", "Create page for this stub", "Link to existing page…"]));
     expect(titles).not.toContain("Open");
     expect(titles).not.toContain("Make stub");
   });
 
-  it("missing link offers Create page and Link to existing page", async () => {
+  it("missing link offers Create page for this stub and Link to existing page", async () => {
     const p = await open();
-    expect(await menuOf(row(p, "Ghost"))).toEqual(expect.arrayContaining(["Create page", "Link to existing page…", "Make stub"]));
+    expect(await menuOf(row(p, "Ghost"))).toEqual(expect.arrayContaining(["Create page for this stub", "Link to existing page…", "Make stub"]));
   });
 
   it("Unsorted page: Place under…, Open", async () => {
@@ -68,8 +68,8 @@ describe("part and separator menus", () => {
   it("part menu", async () => {
     const p = await open();
     expect(await menuOf(row(p, "Part One"))).toEqual([
-      "Rename part…", "x Move up", "Move down", "Add entry here…", "Insert separator above", "Insert part above…",
-      "Remove heading (keeps its entries)",
+      "Rename part…", "x Move up", "Move down", "Add stub here…", "Insert separator above", "Insert part above…",
+      "Remove heading (keeps its pages)",
     ]);
     expect(await menuOf(row(p, "Part Two"))).toEqual(expect.arrayContaining(["Move up", "x Move down"]));
   });
@@ -85,7 +85,7 @@ describe("part and separator menus", () => {
     const p = await open();
     rightClick(bodyEl(p));
     expect(lastMenu().titles).toEqual([
-      "Add entry at end…", "Add part at end…", "Refresh titles from pages", "Expand all", "Collapse all",
+      "Add stub at end…", "Add part at end…", "Refresh titles from pages", "Expand all", "Collapse all",
     ]);
   });
 
@@ -130,13 +130,14 @@ describe("menu actions rewrite BOOKSPACE.md", () => {
     expect(lines(p).filter((l) => l === "---")).toHaveLength(before.filter((l) => l === "---").length);
   });
 
-  it("Insert separator above adds a --- line", async () => {
+  it("Insert separator below adds a --- line after the entry", async () => {
     const p = await open();
     const count = lines(p).filter((l) => l === "---").length;
     await menuOf(row(p, "Setup guide"));
-    lastMenu().click("Insert separator above");
+    lastMenu().click("Insert separator below");
     await settle();
     expect(lines(p).filter((l) => l === "---")).toHaveLength(count + 1);
+    expect(manifest(p)).toMatch(/- \[Setup guide\]\(\.\/setup\.md\)\n\n---\n\n- Draft idea/);
     expect(separators(p)).toHaveLength(3);
   });
 
@@ -156,20 +157,20 @@ describe("menu actions rewrite BOOKSPACE.md", () => {
     expect(lines(p)).toContain("- Setup guide");
   });
 
-  it("Create page on a stub makes a page named after the title and opens it", async () => {
+  it("Create page for this stub on a stub makes a page named after the title and opens it", async () => {
     const p = await open();
     await menuOf(row(p, "Draft idea"));
-    lastMenu().click("Create page");
+    lastMenu().click("Create page for this stub");
     await settle();
     expect(p.app.vault.content("Guide/Draft idea.md")).toBe("");
     expect(lines(p)).toContain("- [[Draft idea]]");
     expect(p.app.workspace.opened.map((f) => f.path)).toEqual(["Guide/Draft idea.md"]);
   });
 
-  it("Create page on a missing link creates the page its link points to; the link text is unchanged", async () => {
+  it("Create page for this stub on a missing link creates the page its link points to; the link text is unchanged", async () => {
     const p = await open();
     await menuOf(row(p, "Ghost"));
-    lastMenu().click("Create page");
+    lastMenu().click("Create page for this stub");
     await settle();
     expect(p.app.vault.getAbstractFileByPath("Guide/ghost.md")).not.toBeNull();
     expect(lines(p)).toContain("- [Ghost](./ghost.md)");

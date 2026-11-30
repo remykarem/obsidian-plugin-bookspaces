@@ -32,4 +32,32 @@ describe("naming", () => {
     }
     expect(hits).toEqual([]);
   });
+
+  // The user-facing words are "stub" and "page", never "entry"/"entries". Internals (identifiers,
+  // `"entry"` discriminants, CSS classes, comments) keep the word; only these user-visible spots are scanned.
+  // Allow-list: comments (lines starting with //, * or /*) the bare discriminant strings "entry", and `${...}` interpolations (identifiers).
+  const WORD = /\b[Ee]ntr(y|ies)\b/;
+  const FILES = [
+    ...walk(join(root, "src", "panel", "menus")),
+    join(root, "src", "core", "options.ts"),
+    join(root, "src", "panel", "entryOpen.ts"),
+    ...walk(join(root, "src", "bookCreation")),
+  ];
+  it("no 'entry'/'entries' in user-visible strings (menus, options, book creation)", () => {
+    const hits: string[] = [];
+    for (const f of FILES) {
+      readFileSync(f, "utf8").split("\n").forEach((l, i) => {
+        if (/^\s*(\/\/|\*|\/\*)/.test(l)) return;
+        const code = l.replace(/\/\/.*$/, "").replace(/"entry"/g, "");
+        const strings = code.match(/"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g) ?? [];
+        if (strings.some((s) => WORD.test(s.replace(/\$\{[^}]*\}/g, "")))) hits.push(`${f}:${i + 1}: ${l.trim()}`);
+      });
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("README.md never says 'entry'/'entries' except in identifiers or code", () => {
+    const text = readFileSync(join(root, "README.md"), "utf8").replace(/`[^`]*`/g, "");
+    expect(text.split("\n").filter((l) => WORD.test(l))).toEqual([]);
+  });
 });

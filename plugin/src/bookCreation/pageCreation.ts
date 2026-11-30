@@ -171,7 +171,7 @@ export async function createPageForStub(
 
   const plan = planPath(app, manifest, book, root, entry.line, folderOverride);
   if (!plan) {
-    new Notice("This entry already has a page.");
+    new Notice("This stub already has a page.");
     return null;
   }
 

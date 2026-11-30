@@ -31,7 +31,7 @@ export function activateEntry(app: App, row: EntryRow, manifest: TFile): void {
 
 /** Ask for a title and add an entry or part at the end of the book. False if cancelled. */
 export async function addAtEnd(app: App, loaded: LoadedBook, what: "entry" | "part"): Promise<boolean> {
-  const title = await promptText(app, what === "entry" ? "New entry" : "New part", "Title");
+  const title = await promptText(app, what === "entry" ? "New stub" : "New part", "Title");
   if (!title) return false;
   await applyEdit(app, loaded.manifest, null, null, (t) =>
     what === "entry" ? addEntry(t, title, null, "sibling-after") : insertPart(t, title, Number.MAX_SAFE_INTEGER),
