@@ -1,4 +1,4 @@
-import { MarkdownView, type App } from "obsidian";
+import { TFile, type App } from "obsidian";
 import { parseBookspace } from "../core/parser";
 import { buildRows } from "../core/model";
 import { isWritable, type LoadedBook } from "../vault/books";
@@ -15,12 +15,12 @@ export interface CurrentEntry {
 }
 
 /**
- * The path of the page open in the editor. Read from the most recent main-area leaf, so focusing
- * the sidebar keeps it, while a Glossary, Tags or Page glossary tab (no file) or a non-Markdown view gives null.
+ * The path of the file open in the most recent main-area leaf, of any type (a page, a `.base`, a PDF,
+ * a canvas), so focusing the sidebar keeps it. A Glossary, Tags or Page glossary tab has no file: null.
  */
 export function openPagePath(app: App): string | null {
-  const view = app.workspace.getMostRecentLeaf()?.view;
-  return view instanceof MarkdownView ? (view.file?.path ?? null) : null;
+  const file = (app.workspace.getMostRecentLeaf()?.view as { file?: unknown } | undefined)?.file;
+  return file instanceof TFile ? file.path : null;
 }
 
 /** The manifest text and the entry the open page is in it. Null when the book is not writable. */

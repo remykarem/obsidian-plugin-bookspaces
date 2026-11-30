@@ -61,6 +61,12 @@ A bare `[[Note]]` page stays bare in `BOOKSPACE.md` and the nav shows that page'
 
 Above the filter box, seven icons act on the page for the page you have open: Create page, Add stub below, Add child stub, Make stub, Insert separator below, Insert part below, Remove from Bookspace. Each does what the same item in the page's right-click menu does. "Below" means after the page and all its children: a new `---` or `# Part` goes after that whole branch (so the pages after it leave the part above, or join the new part). Create page asks for a title, makes an empty page named after it (in the folder `bookspaceNewPages` says, never overwriting) and adds and opens it. Create page, Add stub below, Insert separator below and Insert part below always work: with no current page (empty book, a page outside the book, a Glossary or Tags tab) they add at the end of the book. The other three are greyed out then, and everything is greyed out in a read-only book. A nested page cannot take a separator or part below it, and a page already followed by a `---` cannot take another.
 
+## Database folders and file badges
+
+A folder inside a book that directly contains a `.base` file (an Obsidian Bases database) is a database folder. Under "Unsorted", the folder becomes one row (its notes never show individually) named after the folder, with a small BASE badge; click it to open the `.base`, or drag it into the book to add a link to the `.base`. The row disappears once `BOOKSPACE.md` lists the `.base` itself. In the book, a bare link to a `.base` shows its folder's name (a `.base` in the book's root folder shows its file name; an explicit title wins). Any row for a file that isn't a Markdown page (BASE, PDF, CANVAS, PNG...) gets such a badge, no progress dot, and doesn't count in the percentage. The notes of a database folder still belong to the book for the Glossary, Tags and term marks. If a PDF, canvas or `.base` that is a row is open, the toolbar acts on it like on a page.
+
+If the book lists a page and also lists the `.base` of the database folder the page sits in, the page's row shows a small muted info icon ("Also in the Logic concepts database"; a tap shows it on a phone). It is only a note: listing both is allowed. A page in a nested database counts for that nested database only.
+
 ## Behaviour notes
 
 - A part's scope ends at the first `---` (or the next `# Part`). Pages after a separator are top-level: they don't collapse, number or move with the part above.

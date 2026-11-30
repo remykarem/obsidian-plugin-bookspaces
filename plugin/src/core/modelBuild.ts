@@ -1,7 +1,8 @@
 // Builds the entry tree (keys, numbering, stub kinds, filter matches). Pure.
 
 import type { Book, Entry, Node, StubKind } from "./parser";
-import type { DisplayTitle, Resolved, Resolver } from "./modelTypes";
+import type { CoveredBy } from "./databaseFolders";
+import type { Covering, DisplayTitle, Resolved, Resolver } from "./modelTypes";
 
 export interface Built {
   entry: Entry;
@@ -11,6 +12,7 @@ export interface Built {
   label: string; // shown title (live page title for bare wikilinks)
   resolved: Resolved | null; // null for draft stubs and for missing targets
   stub: StubKind | null;
+  coveredBy: CoveredBy | null;
   children: Built[];
   matches: boolean; // own title matches the filter
   subtreeMatches: boolean;
@@ -24,6 +26,7 @@ export interface BuildCtx {
   book: Book;
   resolver: Resolver;
   displayTitle?: DisplayTitle;
+  covering?: Covering;
   filter: string;
   activePath: string | null;
 }
@@ -74,6 +77,7 @@ function buildEntry(
     number,
     resolved,
     stub: stubKind(ctx.book, entry, resolved),
+    coveredBy: resolved && !resolved.ext ? (ctx.covering?.(resolved.path) ?? null) : null,
     children,
     matches,
     subtreeMatches: matches || children.some((c) => c.subtreeMatches),

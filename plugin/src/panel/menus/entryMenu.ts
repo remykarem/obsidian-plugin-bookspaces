@@ -29,7 +29,7 @@ function openSection(c: EntryMenuCtx): MenuEntry[] {
   const path = c.row.path;
   if (!path) return [];
   const open = item("Open", "file-text", true, () => c.host.activateEntry(c.row, c.manifest));
-  if (!c.host.showProgress()) return [open, "separator"];
+  if (!c.host.showProgress() || c.row.ext) return [open, "separator"];
   const read = c.host.isRead(path);
   return [
     open,

@@ -1,5 +1,5 @@
 import type { App } from "obsidian";
-import { referencedPaths, type Resolver } from "../core/model";
+import { pagePaths, type Resolver } from "../core/model";
 import type { Book } from "../core/parser";
 import { bookProgress } from "../progress/progressCore";
 import { progressFor } from "../progress/progressStore";
@@ -9,7 +9,7 @@ import { progressFor } from "../progress/progressStore";
  * book has no real pages. Real pages are the distinct existing pages its entries link to.
  */
 export function renderProgressBar(body: HTMLElement, app: App, root: string, book: Book, resolver: Resolver): void {
-  const { percent } = bookProgress(referencedPaths(book, resolver), progressFor(app).readPaths(root));
+  const { percent } = bookProgress(pagePaths(book, resolver), progressFor(app).readPaths(root));
   if (percent === null) return;
   const bar = body.createDiv({ cls: "bookspaces-progress" });
   bar.setAttr("role", "progressbar");

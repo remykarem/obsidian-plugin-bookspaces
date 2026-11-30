@@ -1,13 +1,19 @@
+import type { CoveredBy } from "./databaseFolders";
 import type { Entry, StubKind, Target } from "./parser";
 
 export interface Resolved {
   path: string;
   /** true when the file has nothing beyond its title */
   empty: boolean;
+  /** Lower-case extension, present only for a file that is not Markdown (a `.base`, a PDF, a canvas...). */
+  ext?: string;
 }
 
 /** The live page title of a bare-wikilink entry; null when its page isn't resolved/indexed (then the basename shows). */
 export type DisplayTitle = (entry: Entry) => string | null;
+
+/** Tells whether a listed Markdown page is also covered by a listed database (null when not). */
+export type Covering = (path: string) => CoveredBy | null;
 
 export interface Resolver {
   /** Returns null when the target doesn't exist. */
@@ -48,7 +54,11 @@ export type Row =
       /** vault path to open, when the entry points at a real file */
       path: string | null;
       href: string | null;
+      /** extension of the linked file when it is not Markdown (the row then shows a badge); else null */
+      ext: string | null;
       stub: StubKind | null;
+      /** set when the manifest also lists this page's database: the row shows an info marker */
+      coveredBy?: CoveredBy;
       hasChildren: boolean;
       collapsed: boolean;
       active: boolean;

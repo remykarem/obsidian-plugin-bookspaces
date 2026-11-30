@@ -189,13 +189,11 @@ export class FakeMetadataCache extends Emitter {
   }
   getFirstLinkpathDest(link: string, _source: string): TFile | null {
     const target = normalizePath(link.split("#")[0].split("|")[0]);
-    const files = this.vault.getMarkdownFiles().sort((a, b) => a.path.localeCompare(b.path));
+    const files = this.vault.getFiles().sort((a, b) => a.path.localeCompare(b.path));
     const want = target.replace(/\.md$/i, "").toLowerCase();
-    return (
-      files.find((f) => f.path.replace(/\.md$/i, "").toLowerCase() === want) ??
-      files.find((f) => f.basename.toLowerCase() === want.split("/").pop()) ??
-      null
-    );
+    const stem = (f: TFile) => (f.extension === "md" ? f.path.replace(/\.md$/i, "") : f.path).toLowerCase();
+    const leaf = (f: TFile) => (f.extension === "md" ? f.basename : f.name).toLowerCase();
+    return files.find((f) => stem(f) === want) ?? files.find((f) => leaf(f) === want.split("/").pop()) ?? null;
   }
 }
 
@@ -263,7 +261,7 @@ export class FakeApp {
       generateMarkdownLink: (f: TFile, _src: string, _sub?: string, alias?: string) =>
         this.markdownLinks
           ? `[${alias ?? f.basename}](${encodeURI(f.path)})`
-          : `[[${f.basename}${alias ? `|${alias}` : ""}]]`,
+          : `[[${f.extension === "md" ? f.basename : f.name}${alias ? `|${alias}` : ""}]]`,
     };
   }
   loadLocalStorage(k: string): unknown { return this.device.get(k) ?? null; }

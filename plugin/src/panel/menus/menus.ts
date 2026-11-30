@@ -19,7 +19,7 @@ import { promptThenRun, type MenuHost, type Run } from "./menuHost";
 import { buildMenu, item, showAt, type MenuEntry } from "./menuSpec";
 import { expandCollapseEntries, optionMenuEntries } from "./optionsMenu";
 import { DEFAULT_OPTIONS } from "../../core/options";
-import { MANIFEST_NAME, makeDisplayTitle, pageTitle } from "../../vault/vaultIndex";
+import { MANIFEST_NAME, makeDisplayTitle, unsortedTitle } from "../../vault/vaultIndex";
 import { refreshTitles } from "../../titles/refreshActions";
 import { entryMenuEntries, type EntryMenuCtx } from "./entryMenu";
 import { runFor } from "./entryFlows";
@@ -165,7 +165,7 @@ export async function openUnsortedMenu(host: MenuHost, file: TFile, pos: Pos): P
   if (!loaded) return;
   const { manifest, book } = loaded;
   const text = await host.app.vault.read(manifest);
-  const title = pageTitle(host.app, file); // the entry shows the page's title, not its file name
+  const title = unsortedTitle(host.app, file, loaded.root); // the entry shows the page's title (a database folder's name), not its file name
   const placeUnder = () => {
     void pickTarget(host.app, book, text, undefined, makeDisplayTitle(host.app, manifest)).then(async (target) => {
       if (!target) return;

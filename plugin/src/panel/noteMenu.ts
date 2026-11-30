@@ -1,7 +1,7 @@
 // "Mark page as read / unread" in a note's three-dots menu (the `file-menu` event, source "more-options").
 
 import { TFile, type App, type Menu, type Plugin } from "obsidian";
-import { referencedPaths } from "../core/model";
+import { pagePaths } from "../core/model";
 import { loadBooks, loadedBooksNow } from "../vault/books";
 import { MANIFEST_NAME, makeResolver, owningRoot } from "../vault/vaultIndex";
 import { progressFor } from "../progress/progressStore";
@@ -20,7 +20,7 @@ export function noteProgressItem(app: App, path: string): NoteProgressItem | nul
   const root = owningRoot(books.map((b) => b.root), path);
   const loaded = root === null ? undefined : books.find((b) => b.root === root);
   if (!loaded || !loaded.book.options.progress) return null;
-  if (!referencedPaths(loaded.book, makeResolver(app, loaded.manifest)).has(path)) return null;
+  if (!pagePaths(loaded.book, makeResolver(app, loaded.manifest)).has(path)) return null;
   const store = progressFor(app);
   const read = store.isRead(loaded.root, path);
   return {

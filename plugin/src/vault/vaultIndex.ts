@@ -4,6 +4,7 @@
 import { App, TFile, normalizePath } from "obsidian";
 import type { DisplayTitle, Resolver, Resolved } from "../core/model";
 import type { Target } from "../core/parser";
+import { BASE_EXT, baseTitle, databaseFolders } from "../core/databaseFolders";
 
 import { MANIFEST_NAME } from "../core/manifestName";
 export { MANIFEST_NAME };
@@ -64,7 +65,10 @@ function isEmptyPage(app: App, file: TFile): boolean {
 
 export function makeResolver(app: App, manifest: TFile): Resolver {
   const root = rootOf(manifest);
-  const toResolved = (f: TFile): Resolved => ({ path: f.path, empty: isEmptyPage(app, f) });
+  const toResolved = (f: TFile): Resolved => {
+    const base: Resolved = { path: f.path, empty: isEmptyPage(app, f) };
+    return f.extension.toLowerCase() === "md" ? base : { ...base, ext: f.extension.toLowerCase() };
+  };
   return {
     resolve(t: Target): Resolved | null {
       if (t.kind === "external") return null;
@@ -81,16 +85,27 @@ export function makeResolver(app: App, manifest: TFile): Resolver {
   };
 }
 
+function belongsToBook(f: TFile, root: string, allRoots: string[], exclude: string[]): boolean {
+  if (f.name === MANIFEST_NAME) return false;
+  if (!isInside(root, f.path)) return false;
+  if (owningRoot(allRoots, f.path) !== root) return false;
+  const rel = root ? f.path.slice(root.length + 1) : f.path;
+  const folders = rel.split("/").slice(0, -1);
+  return !folders.some((seg) => exclude.includes(seg));
+}
+
 /** Pages that belong to the book at `root` (deepest-root ownership, minus excluded folders). */
 export function bookPages(app: App, root: string, allRoots: string[], exclude: string[]): TFile[] {
-  return app.vault.getMarkdownFiles().filter((f) => {
-    if (f.name === MANIFEST_NAME) return false;
-    if (!isInside(root, f.path)) return false;
-    if (owningRoot(allRoots, f.path) !== root) return false;
-    const rel = root ? f.path.slice(root.length + 1) : f.path;
-    const folders = rel.split("/").slice(0, -1);
-    return !folders.some((seg) => exclude.includes(seg));
-  });
+  return app.vault.getMarkdownFiles().filter((f) => belongsToBook(f, root, allRoots, exclude));
+}
+
+/** The book's database folders (folder path -> its `.base` path): see core/databaseFolders.ts. */
+export function bookDatabaseFolders(app: App, root: string, allRoots: string[], exclude: string[]): Map<string, string> {
+  const bases = app.vault
+    .getFiles()
+    .filter((f) => f.extension.toLowerCase() === BASE_EXT && belongsToBook(f, root, allRoots, exclude))
+    .map((f) => f.path);
+  return databaseFolders(bases, root, exclude);
 }
 
 /**
@@ -105,14 +120,25 @@ export function pageTitle(app: App, file: TFile): string {
   return heading?.trim() || file.basename;
 }
 
-/** Live page title for a resolved, indexed Markdown page; null otherwise (the caller shows the basename). */
+/** The title an Unsorted row shows for a file: a `.base` shows its folder's name, a page its live title. */
+export function unsortedTitle(app: App, file: TFile, root: string): string {
+  return file.extension.toLowerCase() === BASE_EXT ? baseTitle(file.path, root) : pageTitle(app, file);
+}
+
+/**
+ * Live title for a bare-link entry: a `.base` shows its folder's name (or its file name without the
+ * extension in the book's root folder); an indexed Markdown page shows its page title; else null
+ * (the caller shows the basename).
+ */
 export function makeDisplayTitle(app: App, manifest: TFile): DisplayTitle {
   const resolver = makeResolver(app, manifest);
   return (entry) => {
     if (entry.titled || !entry.target || entry.target.kind === "external") return null;
     const hit = resolver.resolve(entry.target);
     const file = hit && app.vault.getAbstractFileByPath(hit.path);
-    if (!(file instanceof TFile) || file.extension !== "md") return null;
+    if (!(file instanceof TFile)) return null;
+    if (file.extension.toLowerCase() === BASE_EXT) return baseTitle(file.path, rootOf(manifest));
+    if (file.extension !== "md") return null;
     return app.metadataCache.getFileCache(file) ? pageTitle(app, file) : null;
   };
 }

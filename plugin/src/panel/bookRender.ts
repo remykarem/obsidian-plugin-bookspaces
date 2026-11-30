@@ -2,9 +2,11 @@ import type { App } from "obsidian";
 import { bookLabel, type LoadedBook } from "../vault/books";
 import { subtreeLines } from "./gestures/dragDrop";
 import type { DragWiring } from "./gestures/dragWiring";
-import { buildRows, referencedPaths, type Row, type ViewState } from "../core/model";
+import { coveredByListedDatabase } from "../core/databaseFolders";
+import { buildRows, referencedPaths, type Covering, type Resolver, type Row, type ViewState } from "../core/model";
 import { renderRow, renderUnsorted, type RowHost } from "./rowRenderer";
-import { MANIFEST_NAME, bookPages, makeDisplayTitle, makeResolver } from "../vault/vaultIndex";
+import { unsortedRows } from "./unsortedRows";
+import { MANIFEST_NAME, bookDatabaseFolders, makeDisplayTitle, makeResolver } from "../vault/vaultIndex";
 import { renderBanners } from "./bookChrome";
 import type { GlossaryPanel } from "../glossary";
 import type { TagsPanel } from "../tags";
@@ -46,7 +48,7 @@ export function renderBook(i: BookRenderIn): boolean {
   });
   const before = state.reveal ? toggledKey(state.toggled) : "";
   const resolver = makeResolver(app, manifest);
-  const rows = buildRows(book, resolver, state, makeDisplayTitle(app, manifest));
+  const rows = buildRows(book, resolver, state, makeDisplayTitle(app, manifest), makeCovering(i, resolver));
   const changed = !!state.reveal && toggledKey(state.toggled) !== before;
   const keepScroll = body.scrollTop;
   body.empty();
@@ -66,6 +68,20 @@ export function renderBook(i: BookRenderIn): boolean {
   return changed;
 }
 
+/** Per render: the database folders and the listed paths are gathered once, then asked per page. */
+function makeCovering(i: BookRenderIn, resolver: Resolver): Covering {
+  const { root, book } = i.loaded;
+  let dbs: Map<string, string>;
+  try {
+    dbs = bookDatabaseFolders(i.app, root, i.books.map((b) => b.root), book.options.exclude);
+  } catch {
+    return () => null; // the marker is optional: never lose the book over it (Unsorted reports the error)
+  }
+  if (!dbs.size) return () => null;
+  const listed = referencedPaths(book, resolver);
+  return (path) => coveredByListedDatabase(path, dbs, listed, root);
+}
+
 function renderList(i: BookRenderIn, rows: Row[], hasGlossary: boolean): HTMLElement | null {
   i.drag.reset();
   i.body.toggleClass("bookspaces-flat", !i.loaded.book.options.collapsible);
@@ -81,13 +97,15 @@ function renderList(i: BookRenderIn, rows: Row[], hasGlossary: boolean): HTMLEle
 }
 
 function renderUnsortedGroup(i: BookRenderIn): void {
-  const { manifest, root, book } = i.loaded;
-  const refs = referencedPaths(book, makeResolver(i.app, manifest));
-  const roots = i.books.map((b) => b.root);
-  const unsorted = bookPages(i.app, root, roots, book.options.exclude)
-    .filter((f) => !refs.has(f.path))
-    .sort((a, b) => a.path.localeCompare(b.path));
-  if (unsorted.length) renderUnsorted(i.body, unsorted, i.app.workspace.getActiveFile(), i.rowHost);
+  let rows: ReturnType<typeof unsortedRows>;
+  try {
+    rows = unsortedRows(i.app, i.loaded, i.books.map((b) => b.root));
+  } catch (err) {
+    console.error(`Bookspaces: couldn't list unsorted pages for "${i.loaded.root}"`, err);
+    i.body.createDiv({ cls: "bookspaces-hint", text: "Couldn't list unsorted pages." });
+    return;
+  }
+  if (rows.length) renderUnsorted(i.body, rows, i.app.workspace.getActiveFile(), i.rowHost);
 }
 
 /** "Indexing…" placeholder, shown until Obsidian has resolved the vault's links. */

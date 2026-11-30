@@ -1,8 +1,9 @@
-import { setIcon, type App, type TFile } from "obsidian";
+import { Notice, Platform, setIcon, type App, type TFile } from "obsidian";
 import { attachContext, type Pos } from "./gestures/contextGesture";
 import { attachDragSource, attachDropTarget, type DragState, type DropInfo, type DragSource, type Zone } from "./gestures/dragDrop";
 import type { Row } from "../core/model";
-import { MANIFEST_NAME, pageTitle } from "../vault/vaultIndex";
+import { fileBadge } from "../core/databaseFolders";
+import { MANIFEST_NAME } from "../vault/vaultIndex";
 
 export type EntryRow = Extract<Row, { kind: "entry" }>;
 export type StructuralRow = Extract<Row, { kind: "part" | "separator" }>;
@@ -89,7 +90,7 @@ function attachEntryDrag(el: HTMLElement, row: EntryRow, blocked: Set<number>, d
 function renderDot(el: HTMLElement, row: EntryRow, host: RowHost): void {
   if (!host.showProgress()) return;
   const slot = el.createSpan({ cls: "bookspaces-dot-slot" });
-  if (!row.path) return;
+  if (!row.path || row.ext) return; // other file types keep the empty slot so titles line up
   const read = host.isRead(row.path);
   const label = read ? "Read" : "Unread";
   const dot = slot.createSpan({ cls: "bookspaces-dot" });
@@ -97,6 +98,32 @@ function renderDot(el: HTMLElement, row: EntryRow, host: RowHost): void {
   dot.setAttr("role", "img");
   dot.setAttr("aria-label", label);
   dot.setAttr("title", label);
+}
+
+/** The small file-type pill ("BASE", "PDF"...) after the title of a row that is not a Markdown page. */
+function renderBadge(el: HTMLElement, ext: string): void {
+  const { text, label } = fileBadge(ext);
+  const badge = el.createSpan({ cls: "bookspaces-badge", text });
+  badge.setAttr("aria-label", label);
+  badge.setAttr("title", label);
+}
+
+/**
+ * Info (not a warning): the manifest lists this page and also its database. On a phone a tap on
+ * the icon shows the note (there is no hover) instead of opening the page.
+ */
+function renderCovered(el: HTMLElement, baseTitle: string): void {
+  const text = `Also in the ${baseTitle} database`;
+  const info = el.createSpan({ cls: "bookspaces-info" });
+  setIcon(info, "info");
+  info.setAttr("role", "img");
+  info.setAttr("aria-label", text);
+  info.setAttr("title", text);
+  info.addEventListener("click", (e) => {
+    if (!Platform.isMobile) return;
+    e.stopPropagation();
+    new Notice(text);
+  });
 }
 
 function renderEntry(
@@ -120,6 +147,8 @@ function renderEntry(
     setIcon(warn, "alert-triangle");
     warn.setAttr("title", "The linked page doesn't exist");
   }
+  if (row.coveredBy) renderCovered(el, row.coveredBy.baseTitle);
+  if (row.ext) renderBadge(el, row.ext);
 
   attachContext(el, (pos) => void host.openEntryMenu(row, pos), { lastScroll: () => host.lastScroll() });
   el.addEventListener("click", () => host.activateEntry(row, manifest));
@@ -140,28 +169,31 @@ export function renderRow(
   return renderEntry(parent, row, manifest, host, blocked);
 }
 
-export function renderUnsorted(
-  body: HTMLElement,
-  files: TFile[],
-  active: TFile | null,
-  host: RowHost,
-): void {
+/** One Unsorted row: a page, or a database folder (its `.base` file, titled with the folder's name). */
+export interface UnsortedRow {
+  file: TFile;
+  title: string;
+  /** extension of `file` when it is not Markdown (the row then shows a badge) */
+  ext: string | null;
+}
+
+function renderUnsortedRow(wrap: HTMLElement, r: UnsortedRow, active: TFile | null, host: RowHost): void {
+  const el = wrap.createDiv({ cls: "bookspaces-entry is-unsorted" });
+  el.style.setProperty("--bookspaces-depth", "0");
+  if (active && r.file.path === active.path) el.addClass("is-active");
+  el.createSpan({ cls: "bookspaces-chevron" });
+  el.createSpan({ cls: "bookspaces-entry-title", text: r.title });
+  if (r.ext) renderBadge(el, r.ext);
+  attachContext(el, (pos) => void host.openUnsortedMenu(r.file, pos), { lastScroll: () => host.lastScroll() });
+  el.addEventListener("click", () => void host.openFile(r.file));
+  if (host.drag) attachDragSource(el, { kind: "page", path: r.file.path, title: r.title }, new Set(), host.drag.state);
+}
+
+export function renderUnsorted(body: HTMLElement, rows: UnsortedRow[], active: TFile | null, host: RowHost): void {
   const wrap = body.createDiv({ cls: "bookspaces-unsorted" });
   wrap.createDiv({ cls: "bookspaces-sep" });
   const head = wrap.createDiv({ cls: "bookspaces-part" });
-  head.createSpan({ cls: "bookspaces-part-title", text: `Unsorted (${files.length})` });
+  head.createSpan({ cls: "bookspaces-part-title", text: `Unsorted (${rows.length})` });
   head.setAttr("title", `Pages in this book's folder that ${MANIFEST_NAME} doesn't list`);
-  for (const f of files) {
-    const el = wrap.createDiv({ cls: "bookspaces-entry is-unsorted" });
-    el.style.setProperty("--bookspaces-depth", "0");
-    if (active && f.path === active.path) el.addClass("is-active");
-    el.createSpan({ cls: "bookspaces-chevron" });
-    el.createSpan({ cls: "bookspaces-entry-title", text: pageTitle(host.app, f) });
-    attachContext(el, (pos) => void host.openUnsortedMenu(f, pos), { lastScroll: () => host.lastScroll() });
-    el.addEventListener("click", () => void host.openFile(f));
-    if (host.drag) {
-      const title = pageTitle(host.app, f);
-      attachDragSource(el, { kind: "page", path: f.path, title }, new Set(), host.drag.state);
-    }
-  }
+  for (const r of rows) renderUnsortedRow(wrap, r, active, host);
 }
