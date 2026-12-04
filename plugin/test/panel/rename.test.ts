@@ -16,6 +16,9 @@ import { Notice } from "../helpers/obsidian";
 import { lastMenu, mount, resetWorld, row, rowTexts, separators, settle } from "../helpers/panel";
 import { lsToggled } from "../../src/vault/deviceState";
 
+/** Only the chevron collapses a Part; a tap on the rest of the row selects it. */
+const chevronOf = (part: HTMLElement) => part.querySelector(".bookspaces-chevron")!;
+
 beforeEach(() => {
   resetWorld();
   prompt.next = null;
@@ -94,7 +97,7 @@ describe("Rename part…", () => {
 
   it("a hand-collapsed part stays collapsed after rename, saved under the new key", async () => {
     const p = await open();
-    await clickAndSettle(row(p, "Part One"));
+    await clickAndSettle(chevronOf(row(p, "Part One")));
     expect(rowTexts(p)).not.toContain("Basics Live");
     prompt.next = "Renamed";
     await titles(row(p, "Part One"));

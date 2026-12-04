@@ -44,13 +44,13 @@ describe("Book level", () => {
     expect(row(p, "Setup guide").classList.contains("is-stub")).toBe(false);
   });
 
-  it("clicking a stub or missing link opens nothing and explains with a Notice", async () => {
+  it("clicking a stub or missing link opens nothing; a missing link also explains with a Notice", async () => {
     const { Notice } = await import("../helpers/obsidian");
     const p = await mount(makeVault(), { root: "Guide" });
     click(row(p, "Draft idea"));
     click(row(p, "Ghost"));
-    expect(Notice.messages).toHaveLength(2);
-    expect(Notice.messages[1]).toContain("links to a page that doesn't exist");
+    expect(Notice.messages).toHaveLength(1);
+    expect(Notice.messages[0]).toContain("links to a page that doesn't exist");
     expect(p.app.workspace.opened).toEqual([]);
   });
 

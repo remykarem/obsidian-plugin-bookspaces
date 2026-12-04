@@ -110,7 +110,8 @@ body.is-mobile .bookspaces-filter-clear { width: 36px; height: 36px; }
 /* Static mode (bookspaceCollapsible: false): no chevrons, nothing to expand or collapse */
 .bookspaces-flat .bookspaces-chevron { display: none; }
 .bookspaces-flat .bookspaces-entry { padding-left: calc(10px + var(--bookspaces-depth, 0) * 14px); }
-.bookspaces-part.is-static { cursor: default; }
+.bookspaces-part.is-static { cursor: pointer; } /* no chevron, but a tap still selects it */
+.bookspaces-part > .bookspaces-chevron { align-self: stretch; align-items: center; cursor: pointer; } /* the only part of a Part row that collapses it: a tall tap target */
 
 /* Right-click / long-press menus: stop iOS from selecting text or showing its own callout */
 .bookspaces-view .bookspaces-body,
@@ -143,6 +144,14 @@ body.is-mobile .bookspaces-filter-clear { width: 36px; height: 36px; }
 /* A hold is armed or a drag runs: the nav (list and view) must not scroll natively. Our edge auto-scroll sets scrollTop, which still works. */
 .bookspaces-body.is-drag-locked,
 .bookspaces-view.is-drag-locked { overflow-y: hidden; overscroll-behavior: contain; touch-action: none; }
+
+/* The row the action toolbar acts on (a tapped Part, separator or stub): a tint plus an accent bar, unlike the open page's accent text */
+.bookspaces-entry.is-selected,
+.bookspaces-part.is-selected,
+.bookspaces-sep.is-selected { background: var(--background-modifier-hover); box-shadow: inset 3px 0 0 var(--interactive-accent); border-radius: 4px; }
+.bookspaces-sep.is-selected::before { background: var(--text-faint); }
+body.is-mobile .bookspaces-sep { height: 28px; } /* a separator is tappable now */
+body.is-mobile .bookspaces-sep::before { top: 13px; }
 
 /* Shown while a long-press is armed, before a drag starts */
 .bookspaces-entry.is-pressing,

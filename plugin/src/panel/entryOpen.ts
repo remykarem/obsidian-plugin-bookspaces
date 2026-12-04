@@ -1,4 +1,4 @@
-import { Notice, Platform, TFile, type App } from "obsidian";
+import { Platform, TFile, type App } from "obsidian";
 import { addEntry, insertPart } from "../edits/edits";
 import { applyEdit } from "../edits/guardedWrite";
 import { promptText } from "./menus/dialogs";
@@ -11,8 +11,8 @@ export async function openFile(app: App, file: TFile, eState?: Record<string, un
   if (Platform.isPhone) app.workspace.leftSplit.collapse();
 }
 
-/** A tap on an entry: open its link or page, or explain why there is nothing to open. */
-export function activateEntry(app: App, row: EntryRow, manifest: TFile): void {
+/** Open an entry's link or page. A stub has nothing to open (a tap on it selects it instead), so it does nothing here. */
+export function activateEntry(app: App, row: EntryRow, _manifest?: TFile): void {
   if (row.href) {
     window.open(row.href, "_blank");
     return;
@@ -20,12 +20,6 @@ export function activateEntry(app: App, row: EntryRow, manifest: TFile): void {
   if (row.path) {
     const f = app.vault.getAbstractFileByPath(row.path);
     if (f instanceof TFile) void openFile(app, f);
-    return;
-  }
-  if (row.stub === "missing") {
-    new Notice(`"${row.label}" links to a page that doesn't exist. Fix the link in ${manifest.name}.`);
-  } else {
-    new Notice(`"${row.label}" is a stub. Creating pages from stubs comes with edit mode.`);
   }
 }
 

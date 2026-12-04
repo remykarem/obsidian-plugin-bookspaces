@@ -41,6 +41,9 @@ describe("naming", () => {
     ...walk(join(root, "src", "panel", "menus")),
     join(root, "src", "core", "options.ts"),
     join(root, "src", "panel", "entryOpen.ts"),
+    join(root, "src", "panel", "viewHosts.ts"),
+    join(root, "src", "panel", "selection.ts"),
+    join(root, "src", "panel", "entryToolbarState.ts"),
     ...walk(join(root, "src", "bookCreation")),
   ];
   it("no 'entry'/'entries' in user-visible strings (menus, options, book creation)", () => {

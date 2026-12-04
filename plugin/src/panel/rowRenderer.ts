@@ -5,6 +5,8 @@ import type { TouchDrag } from "./gestures/touchDrag";
 import type { Row } from "../core/model";
 import { fileBadge } from "../core/databaseFolders";
 import { MANIFEST_NAME } from "../vault/vaultIndex";
+import { isStubRow, type Selection } from "./selection";
+import { paintRow, tagRow } from "./selectionDom";
 
 export type EntryRow = Extract<Row, { kind: "entry" }>;
 export type StructuralRow = Extract<Row, { kind: "part" | "separator" }>;
@@ -31,6 +33,10 @@ export interface RowHost {
   showProgress(): boolean;
   isRead(path: string): boolean;
   toggle(key: string): void;
+  /** The selected Part, separator or stub (null: none). */
+  selection(): Selection | null;
+  /** A tap on a Part, separator or stub: select it. */
+  selectRow(row: EntryRow | StructuralRow): void;
   activateEntry(row: EntryRow, manifest: TFile): void;
   openFile(file: TFile): Promise<void>;
   openEntryMenu(row: EntryRow, pos: Pos): Promise<void>;
@@ -84,6 +90,7 @@ function renderSeparator(parent: HTMLElement, row: StructuralRow, host: RowHost)
   const hook = dragSource(sep, host.drag, source, new Set());
   const open = (pos: Pos) => void host.openStructuralMenu(row, pos);
   attachContext(sep, open, gestureDeps(host, hook));
+  sep.addEventListener("click", () => host.selectRow(row));
   return sep;
 }
 
@@ -92,7 +99,10 @@ function renderPart(parent: HTMLElement, row: Extract<Row, { kind: "part" }>, ho
   if (host.collapsible) {
     const chev = el.createSpan({ cls: "bookspaces-chevron" });
     setIcon(chev, chevronIcon(row.collapsed));
-    el.addEventListener("click", () => host.toggle(row.key));
+    chev.addEventListener("click", (ev) => {
+      ev.stopPropagation(); // only the chevron collapses; the rest of the row selects
+      host.toggle(row.key);
+    });
   } else {
     el.addClass("is-static");
   }
@@ -103,6 +113,7 @@ function renderPart(parent: HTMLElement, row: Extract<Row, { kind: "part" }>, ho
   const open = (pos: Pos) => void host.openStructuralMenu(row, pos);
   attachContext(el, open, gestureDeps(host, hook));
   if (host.drag) dropTarget(el, host.drag, { kind: "part", line: row.line, title: row.title, raw });
+  el.addEventListener("click", () => host.selectRow(row));
   return el;
 }
 
@@ -190,7 +201,7 @@ function renderEntry(
 
   const hook = host.drag ? attachEntryDrag(el, row, blocked, host.drag) : undefined;
   attachContext(el, (pos) => void host.openEntryMenu(row, pos), gestureDeps(host, hook));
-  el.addEventListener("click", () => host.activateEntry(row, manifest));
+  el.addEventListener("click", () => (isStubRow(row) ? host.selectRow(row) : host.activateEntry(row, manifest)));
   return el;
 }
 
@@ -202,9 +213,15 @@ export function renderRow(
   host: RowHost,
   blocked: Set<number> = new Set(),
 ): HTMLElement {
-  if (row.kind === "separator") return renderSeparator(parent, row, host);
-  if (row.kind === "part") return renderPart(parent, row, host);
-  return renderEntry(parent, row, manifest, host, blocked);
+  const el =
+    row.kind === "separator"
+      ? renderSeparator(parent, row, host)
+      : row.kind === "part"
+        ? renderPart(parent, row, host)
+        : renderEntry(parent, row, manifest, host, blocked);
+  tagRow(el, row.line, row.kind);
+  paintRow(el, host.selection());
+  return el;
 }
 
 /** One Unsorted row: a page, or a database folder (its `.base` file, titled with the folder's name). */

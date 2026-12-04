@@ -86,3 +86,51 @@ describe("fixed icons", () => {
     }
   });
 });
+
+describe("entryActions for each kind of current row", () => {
+  const line = (needle: string) => lines.findIndex((l) => l === needle);
+  const partRow = (title: string) => ({ kind: "part", line: line(`# ${title}`), title }) as never;
+  const sepRow = (n = 0) => ({ kind: "separator", line: lines.map((l, i) => (l === "---" && i > 5 ? i : -1)).filter((i) => i >= 0)[n] }) as never;
+  const on = (row: never) => entryActions(row, text).filter((a) => a.enabled).map((a) => a.id);
+  const label = (row: never, id: string) => entryActions(row, text).find((a) => a.id === id)!.label;
+
+  it("a stub: everything a page has, Make stub off only for a draft stub", () => {
+    expect(on(rowFor("Draft idea", "draft") as never)).toEqual(["create", "below", "child", "separator", "part", "remove"]);
+    expect(label(rowFor("Draft idea", "draft") as never, "remove")).toBe("Remove from Bookspace");
+  });
+
+  it("a part followed by a separator: no separator below, a part is allowed; no child, no Make stub", () => {
+    const row = partRow("Part One"); // `---` follows its items
+    expect(on(row)).toEqual(["create", "below", "part", "remove"]);
+    expect(label(row, "remove")).toBe("Remove heading");
+  });
+
+  it("a part followed by a part, and the last part, take a separator and a part", () => {
+    const t = "# A\n\n- a\n\n# B\n\n- b\n";
+    const ids = (n: number) => entryActions({ kind: "part", line: n, title: "x" } as never, t).filter((a) => a.enabled).map((a) => a.id);
+    expect(ids(0)).toEqual(["create", "below", "separator", "part", "remove"]);
+    expect(ids(4)).toEqual(["create", "below", "separator", "part", "remove"]);
+  });
+
+  it("a separator: never another separator; a part, a stub, a page; Remove separator; no child, no Make stub", () => {
+    const row = sepRow(0);
+    expect(on(row)).toEqual(["create", "below", "part", "remove"]);
+    expect(label(row, "remove")).toBe("Remove separator");
+  });
+
+  it("only the Remove label changes by kind; the other labels and all icons stay", () => {
+    for (const row of [partRow("Part One"), sepRow()]) {
+      const a = entryActions(row, text);
+      expect(a.filter((x) => x.id !== "remove").map((x) => x.label)).toEqual(Object.values(ENTRY_ACTION_LABELS).slice(0, 6));
+    }
+  });
+
+  it("a stale line (not a part or separator in the text) disables the inserts", () => {
+    const gone = { kind: "part", line: 9999, title: "x" } as never;
+    expect(on(gone)).toEqual(["create", "below", "remove"]);
+  });
+
+  it("a read-only book disables all for a part and a separator", () => {
+    for (const row of [partRow("Part One"), sepRow()]) expect(entryActions(row, text, false).every((a) => !a.enabled)).toBe(true);
+  });
+});

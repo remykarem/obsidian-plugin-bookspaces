@@ -5,6 +5,9 @@ import { makeVault } from "../helpers/fixtures";
 import { closePanel, bodyEl, isHidden, lastMenu, mount, q, resetWorld, row, rowTexts, settle, type Panel } from "../helpers/panel";
 import { lsToggled } from "../../src/vault/deviceState";
 
+/** Only the chevron collapses a Part; a tap on the rest of the row selects it. */
+const chevronOf = (part: HTMLElement) => part.querySelector(".bookspaces-chevron")!;
+
 beforeEach(resetWorld);
 
 const chevron = (r: HTMLElement) => q(r, ".bookspaces-chevron")!.getAttribute("data-icon");
@@ -23,10 +26,10 @@ describe("collapsible books", () => {
 
   it("clicking a part collapses only its own entries; entries after a --- stay", async () => {
     const p = await mount(makeVault(), { root: "Guide" });
-    await clickAndSettle(row(p, "Part One"));
+    await clickAndSettle(chevronOf(row(p, "Part One")));
     expect(rowTexts(p)).toEqual(["Welcome", "Setup guide", "Draft idea", "Ghost", "---", "Part One", ...AFTER_PART_ONE]);
     expect(chevron(row(p, "Part One"))).toBe("chevron-right");
-    await clickAndSettle(row(p, "Part One"));
+    await clickAndSettle(chevronOf(row(p, "Part One")));
     expect(rowTexts(p)).toContain("Basics Live");
   });
 
@@ -72,7 +75,7 @@ describe("collapsible books", () => {
   it("persists the mode and flipped nodes per device", async () => {
     const p = await mount(makeVault(), { root: "Guide" });
     await clickAndSettle(btn(p, "Collapse all"));
-    await clickAndSettle(row(p, "Part One")); // flip one part open relative to the mode
+    await clickAndSettle(chevronOf(row(p, "Part One"))); // flip one part open relative to the mode
     expect(saved(p).mode).toBe("collapsed");
     expect(saved(p).keys).toHaveLength(1);
   });
@@ -93,7 +96,7 @@ describe("collapsible books", () => {
     const app = makeVault();
     const p = await mount(app, { root: "Guide" });
     await clickAndSettle(btn(p, "Collapse all"));
-    await clickAndSettle(row(p, "Part One"));
+    await clickAndSettle(chevronOf(row(p, "Part One")));
     await closePanel(p);
     const again = await mount(app);
     expect(rowTexts(again)).toContain("Basics Live");

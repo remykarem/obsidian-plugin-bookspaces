@@ -22,6 +22,8 @@ import { addAtEnd } from "./entryOpen";
 import { progressFor } from "../progress/progressStore";
 import { runToolbarAction, toolbarActions } from "./entryToolbarState";
 import { setToolbarState } from "./entryToolbar";
+import { selectionFor, selectionHolds, type CurrentRow, type Selection } from "./selection";
+import { paintSelection } from "./selectionDom";
 
 export const VIEW_TYPE = "bookspaces-view";
 
@@ -58,7 +60,7 @@ export class BookspaceView extends ItemView {
       app: this.app,
       currentBook: () => this.current(),
       isFiltered: () => !!this.filter.trim(),
-      refreshSoon: () => this.refreshSoon(),
+      refreshSoon: () => (this.book.selected = null, this.refreshSoon()), // a drop shifts lines: select nothing
       clearScrollStamp: () => (this.lastScroll = 0),
     });
   }
@@ -100,6 +102,8 @@ export class BookspaceView extends ItemView {
       },
       current: () => v.current(),
       writable: () => v.writable(),
+      selection: () => v.book.selected,
+      selectRow: (row) => v.selectRow(row),
       setAll: (t) => v.setAll(t),
       toggle: (key) => v.toggle(key),
       refreshSoon: () => v.refreshSoon(),
@@ -150,6 +154,7 @@ export class BookspaceView extends ItemView {
     registerVaultEvents(this.app, (ref) => this.registerEvent(ref), {
       onFileOpen: (file) => {
         this.followActiveFile(file);
+        this.dropSelectionFor(file);
         this.scrollActive = true;
         this.revealNext = true;
         void this.refresh();
@@ -219,6 +224,29 @@ export class BookspaceView extends ItemView {
     }
   }
 
+  /** Another page of this book is open: it is the current row now, so the selection goes. */
+  private dropSelectionFor(file: TFile | null): void {
+    if (!file || owningRoot(findManifests(this.app).map(rootOf), file.path) !== this.book.root) return;
+    this.book.selected = null;
+  }
+
+  /** A tap on a Part, separator or stub (or null: clear). Marks the rows and updates the toolbar, without redrawing the list. */
+  private selectRow(row: CurrentRow | null): void {
+    const text = this.current()?.text;
+    const sel: Selection | null = row && text !== undefined ? selectionFor(row, text) : null;
+    if (!sel && !this.book.selected) return;
+    this.book.selected = sel;
+    paintSelection(this.bodyEl, sel);
+    void this.updateToolbar();
+  }
+
+  /** The manifest changed under the selection (sync, a hand edit): drop it unless its line still holds the same row. */
+  private dropStaleSelection(): void {
+    const sel = this.book.selected;
+    const loaded = this.current();
+    if (sel && (!loaded || !selectionHolds(loaded.text, sel))) this.book.selected = null;
+  }
+
   async refresh(): Promise<void> {
     if (!this.cacheReady) return waitForIndex(this.bodyEl, () => this.cacheReady, () => this.indexReady());
     this.books = await loadBooks(this.app);
@@ -226,15 +254,16 @@ export class BookspaceView extends ItemView {
     if (this.book.root === null || !this.books.some((b) => b.root === this.book.root)) {
       this.book.select(this.books[0].root);
     }
+    this.dropStaleSelection();
     this.renderLevel();
     void this.updateToolbar();
   }
 
-  /** Enable the toolbar buttons for the entry the open page is (all off when there is none). */
+  /** Enable the toolbar buttons for the current row: the selected Part, separator or stub, else the entry the open page is. */
   private async updateToolbar(): Promise<void> {
     if (!this.header) return;
     const seq = ++this.toolbarSeq;
-    const actions = this.level === "book" ? await toolbarActions(this.app, this.current()) : null;
+    const actions = this.level === "book" ? await toolbarActions(this.app, this.current(), this.book.selected) : null;
     if (seq === this.toolbarSeq) setToolbarState(this.header.toolbarEl, actions);
   }
 

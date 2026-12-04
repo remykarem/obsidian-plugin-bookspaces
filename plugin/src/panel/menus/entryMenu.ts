@@ -1,6 +1,5 @@
 import type { TFile } from "obsidian";
-import { createPageForMissing } from "../../bookCreation/missingPage";
-import { createPageForStub, linkTo } from "../../bookCreation/pageCreation";
+import { linkTo } from "../../bookCreation/pageCreation";
 import { pickFile, pickTarget, type PlaceTarget } from "./dialogs";
 import { indent, linkEntry, makeStub, moveDown, moveUp, outdent, type EditResult } from "../../edits/edits";
 import { END, moveEntryGuarded, type Placement } from "../moveActions";
@@ -8,7 +7,7 @@ import { entryBlockLines, lastEntryOfPart } from "../../edits/moveTargets";
 import { parseBookspace } from "../../core/parser";
 import { item, type MenuEntry } from "./menuSpec";
 import { ENTRY_ACTION_ICONS, entryAction, type EntryActionId } from "./entryActions";
-import { runEntryAction } from "./entryFlows";
+import { createOwnPage, runEntryAction, type FlowCtx } from "./entryFlows";
 import type { MenuHost } from "./menuHost";
 import type { LoadedBook } from "../../vault/books";
 import type { EntryRow } from "../rowRenderer";
@@ -77,30 +76,17 @@ function moveSection(c: EntryMenuCtx): MenuEntry[] {
   ];
 }
 
+const flowOf = (c: EntryMenuCtx): FlowCtx => ({ host: c.host, loaded: c.loaded, row: c.row, text: c.text });
+
 /** Label and applicability of a shared action (also used by the toolbar). */
 const act = (c: EntryMenuCtx, id: EntryActionId) => entryAction(c.row, c.text, id);
 
 /** A shared action's item: its label, fixed icon and enabled state; picking it runs the shared flow. */
 function shared(c: EntryMenuCtx, id: EntryActionId, warning = false): MenuEntry {
-  const flow = { host: c.host, loaded: c.loaded, row: c.row, text: c.text };
-  return item(act(c, id).label, ENTRY_ACTION_ICONS[id], act(c, id).enabled, () => runEntryAction(flow, id), warning);
+  return item(act(c, id).label, ENTRY_ACTION_ICONS[id], act(c, id).enabled, () => runEntryAction(flowOf(c), id), warning);
 }
 
 const addSection = (c: EntryMenuCtx): MenuEntry[] => [shared(c, "create"), shared(c, "below"), shared(c, "child")];
-
-/** Create the page a stub or missing link entry stands for (its own entry, not a new one). */
-function createOwnPage(c: EntryMenuCtx): void {
-  const { host, row, manifest, root, line, text } = c;
-  const entry = { line, title: row.title };
-  const made =
-    row.stub === "missing"
-      ? createPageForMissing(host.app, manifest, root, { ...entry, raw: text.split(/\r?\n/)[line] })
-      : createPageForStub(host.app, manifest, root, entry);
-  void made.then((f) => {
-    host.refreshSoon();
-    if (f) void host.openFile(f);
-  });
-}
 
 function linkExisting(c: EntryMenuCtx): void {
   const { host, row, manifest, line, run } = c;
@@ -114,7 +100,7 @@ function stubSection(c: EntryMenuCtx): MenuEntry[] {
   const isStub = c.row.stub === "draft";
   const out: MenuEntry[] = [];
   if (isStub || c.row.stub === "missing") {
-    out.push(item("Create page for this stub", ENTRY_ACTION_ICONS.create, true, () => createOwnPage(c)));
+    out.push(item("Create page for this stub", ENTRY_ACTION_ICONS.create, true, () => createOwnPage(flowOf(c))));
     out.push(item("Link to existing page…", "link", true, () => linkExisting(c)));
   }
   if (!isStub) out.push(shared(c, "stub"));

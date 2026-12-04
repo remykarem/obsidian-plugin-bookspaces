@@ -2,7 +2,7 @@
 // current entry (after its subtree) or at the end of the book, then opened by the caller.
 
 import type { App, TFile } from "obsidian";
-import { addEntry, removeEntry } from "../edits/edits";
+import { addEntry, addEntryBelowSeparator, removeEntry } from "../edits/edits";
 import { applyEdit } from "../edits/guardedWrite";
 import { promptText } from "../panel/menus/dialogs";
 import { createPageForStub } from "./pageCreation";
@@ -10,8 +10,11 @@ import { createPageForStub } from "./pageCreation";
 export interface PageBelowTarget {
   manifest: TFile;
   root: string;
-  /** The entry to go below; null puts the page at the end of the book. */
-  below: { line: number; title: string; raw: string } | null;
+  /**
+   * What to go below; null puts the page at the end of the book. An entry: after its subtree. A part: first under
+   * its heading. A separator: first after it (its title is then ignored).
+   */
+  below: { line: number; title: string; raw: string; type: "entry" | "part" | "separator" } | null;
 }
 
 /** Add the bare stub `- Title` below the entry (or at the end). Returns its line, or null. */
@@ -21,8 +24,11 @@ async function addStub(app: App, t: PageBelowTarget, title: string): Promise<num
     app,
     t.manifest,
     below ? below.line : null,
-    below ? { type: "entry", title: below.title, raw: below.raw } : null,
-    (text) => addEntry(text, title, below ? below.line : null, "sibling-after"),
+    below ? { type: below.type, ...(below.type === "separator" ? {} : { title: below.title }), raw: below.raw } : null,
+    (text) =>
+      below?.type === "separator"
+        ? addEntryBelowSeparator(text, title, below.line)
+        : addEntry(text, title, below ? below.line : null, "sibling-after"),
   );
   return res ? res.line : null;
 }

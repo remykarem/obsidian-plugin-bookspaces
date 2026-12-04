@@ -1,4 +1,4 @@
-import type { App, TFile } from "obsidian";
+import { Notice, type App, type TFile } from "obsidian";
 import { setOption } from "./bookChrome";
 import type { LoadedBook } from "../vault/books";
 import type { DragWiring } from "./gestures/dragWiring";
@@ -6,6 +6,7 @@ import { activateEntry, openFile } from "./entryOpen";
 import { openEntryMenu, openStructuralMenu, openUnsortedMenu } from "./menus/menus";
 import type { MenuHost } from "./menus/menuHost";
 import type { EntryRow, RowHost } from "./rowRenderer";
+import type { CurrentRow, Selection } from "./selection";
 import { progressFor } from "../progress/progressStore";
 import { confirmResetProgress, markOpened } from "./progressActions";
 
@@ -18,6 +19,9 @@ export interface ViewOps {
   readonly lastScroll: number;
   current(): LoadedBook | undefined;
   writable(): LoadedBook | null;
+  selection(): Selection | null;
+  /** Select a Part, separator or stub row (null clears the selection). */
+  selectRow(row: CurrentRow | null): void;
   setAll(target: "expanded" | "collapsed"): void;
   toggle(key: string): void;
   refreshSoon(): void;
@@ -25,8 +29,9 @@ export interface ViewOps {
   addAtEnd(loaded: LoadedBook, what: "entry" | "part"): Promise<void>;
 }
 
-/** Open an entry and count a real page as read. */
+/** Open an entry and count a real page as read. Opening a page makes it the current row, so the selection goes. */
 function openFromRow(v: ViewOps, row: EntryRow, manifest: TFile): void {
+  v.selectRow(null);
   activateEntry(v.app, row, manifest);
   markOpened(v.app, v.current(), row);
 }
@@ -51,6 +56,14 @@ const hasProgressIn = (v: ViewOps): boolean => {
   return root !== undefined && progressFor(v.app).readPaths(root).size > 0;
 };
 
+/** A tap on a Part, separator or stub selects it; a missing link also says why it cannot open. */
+function selectFromRow(v: ViewOps, row: CurrentRow): void {
+  v.selectRow(row);
+  if (row.kind === "entry" && row.stub === "missing" && !row.path) {
+    new Notice(`"${row.label}" links to a page that doesn't exist. Fix the link in ${v.current()?.manifest.name ?? "BOOKSPACE.md"}.`);
+  }
+}
+
 /** What the menu builders need from the view. */
 export function makeMenuHost(v: ViewOps): MenuHost {
   return {
@@ -59,6 +72,7 @@ export function makeMenuHost(v: ViewOps): MenuHost {
     },
     currentBook: () => v.current(),
     writable: () => v.writable(),
+    selection: () => v.selection(),
     setAll: (t) => v.setAll(t),
     refreshSoon: () => v.refreshSoon(),
     renamedPart: (a, b) => v.renamedPart(a, b),
@@ -88,6 +102,8 @@ export function makeRowHost(v: ViewOps, menuHost: MenuHost): RowHost {
     },
     lastScroll: () => v.lastScroll,
     toggle: (key) => v.toggle(key),
+    selection: () => v.selection(),
+    selectRow: (row) => selectFromRow(v, row),
     showProgress: () => showProgressIn(v),
     isRead: (path) => isReadIn(v, path),
     activateEntry: (row, manifest) => openFromRow(v, row, manifest),

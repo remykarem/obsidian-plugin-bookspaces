@@ -3,12 +3,15 @@ import { promptText } from "./dialogs";
 import type { LoadedBook } from "../../vault/books";
 import type { EditResult } from "../../edits/edits";
 import type { EntryRow } from "../rowRenderer";
+import type { Selection } from "../selection";
 
 /** What the menus need from the view. */
 export interface MenuHost {
   app: App;
   currentBook(): LoadedBook | undefined;
   writable(): LoadedBook | null;
+  /** The Part, separator or stub the user selected in the nav, if any. */
+  selection(): Selection | null;
   refreshSoon(): void;
   /** Per-device: expand or collapse every part and parent entry of the current book. */
   setAll(target: "expanded" | "collapsed"): void;

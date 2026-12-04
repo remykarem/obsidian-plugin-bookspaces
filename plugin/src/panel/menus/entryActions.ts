@@ -1,5 +1,6 @@
-import { insertPartBelow, insertSeparatorBelow, makeStub } from "../../edits/edits";
-import type { EntryRow } from "../rowRenderer";
+import { makeStub } from "../../edits/edits";
+import type { CurrentRow } from "../selection";
+import { partBelow, separatorBelow } from "./rowEdits";
 
 export type EntryActionId = "create" | "below" | "child" | "stub" | "separator" | "part" | "remove";
 
@@ -37,33 +38,42 @@ export const ENTRY_ACTION_ICONS: Record<EntryActionId, string> = {
 
 export const ENTRY_ACTION_IDS = Object.keys(ENTRY_ACTION_LABELS) as EntryActionId[];
 
-/** Create page, Add entry below, Insert separator and Insert part also work with no current entry (at the end of the book). */
-function enabledFor(row: EntryRow | null, text: string): Record<EntryActionId, boolean> {
+/** The Remove label for a Part heading or a separator (a page or stub keeps the default). */
+const REMOVE_LABEL = { part: "Remove heading", separator: "Remove separator" } as const;
+
+/**
+ * Create page, Add stub below, Insert separator and Insert part also work with no current row (at the end of the book).
+ * A Part or separator takes no child and cannot be made a stub; a separator takes no separator below it.
+ */
+function enabledFor(row: CurrentRow | null, text: string): Record<EntryActionId, boolean> {
   if (!row) {
     return { create: true, below: true, child: false, stub: false, separator: true, part: true, remove: false };
   }
-  const line = row.line;
+  const entry = row.kind === "entry";
   return {
     create: true,
     below: true,
-    child: true,
-    stub: row.stub !== "draft" && !!makeStub(text, line),
-    separator: !!insertSeparatorBelow(text, line),
-    part: !!insertPartBelow(text, "x", line),
+    child: entry,
+    stub: row.kind === "entry" && row.stub !== "draft" && !!makeStub(text, row.line),
+    separator: !!separatorBelow(row, text),
+    part: !!partBelow(row, "x", text),
     remove: true,
   };
 }
 
+const labelFor = (id: EntryActionId, row: CurrentRow | null): string =>
+  id === "remove" && row && row.kind !== "entry" ? REMOVE_LABEL[row.kind] : ENTRY_ACTION_LABELS[id];
+
 /**
- * Which of the shared actions apply, for the entry row of this BOOKSPACE.md text (or null when
- * there is no current entry). A read-only book disables all. The right-click menu and the
+ * Which of the shared actions apply, for the current row (a page, stub, Part heading or separator) of this
+ * BOOKSPACE.md text, or null when there is none. A read-only book disables all. The right-click menu and the
  * toolbar both read this, so they cannot disagree.
  */
-export function entryActions(row: EntryRow | null, text: string, writable = true): EntryAction[] {
+export function entryActions(row: CurrentRow | null, text: string, writable = true): EntryAction[] {
   const on = enabledFor(row, text);
-  return ENTRY_ACTION_IDS.map((id) => ({ id, label: ENTRY_ACTION_LABELS[id], enabled: writable && on[id] }));
+  return ENTRY_ACTION_IDS.map((id) => ({ id, label: labelFor(id, row), enabled: writable && on[id] }));
 }
 
-export function entryAction(row: EntryRow, text: string, id: EntryActionId): EntryAction {
+export function entryAction(row: CurrentRow, text: string, id: EntryActionId): EntryAction {
   return entryActions(row, text).find((a) => a.id === id)!;
 }
