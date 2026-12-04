@@ -1,6 +1,6 @@
 import { setIcon } from "obsidian";
-import { buildToolbar } from "./entryToolbar";
-import type { EntryActionId } from "./menus/entryActions";
+import { buildToolbar, type ToolbarId } from "./entryToolbar";
+import type { Pos } from "./gestures/contextGesture";
 
 export interface HeaderEls {
   headerEl: HTMLElement;
@@ -21,7 +21,7 @@ export interface HeaderHandlers {
   /** Back from a book to the Library. */
   onBack(): void;
   /** A button of the entry action toolbar. */
-  onEntryAction(id: EntryActionId): void;
+  onEntryAction(id: ToolbarId, pos: Pos): void;
   onFilter(value: string): void;
   /** Clear the filter; `refocus` puts the cursor back in the input. */
   onClear(refocus: boolean): void;

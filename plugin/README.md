@@ -14,7 +14,7 @@ An Obsidian plugin that shows each book as a side nav panel, driven by a `BOOKSP
 
 **Tags display:** `bookspaceTagsDisplay: deep` (the default; gear menu: "Tags display: Deep title". `page` gives plain page-title rows) labels each row by where the tag sits instead of by page: the nearest heading above it, or the callout title if it is in a titled callout, else the page title. A tag gets one row per place, and the grey line is the path in navigation order, ending with the page title (`Part › Parent › Page title`). Clicking a row selects that occurrence.
 
-**Editing:** right-click (desktop) or long-press (phone) a row, a part, a separator, an Unsorted page, or empty space. The menu lets you move, indent, add, create a page from a stub, link, make a stub, insert or remove separators and parts, rename a part (only its heading line changes; no file is renamed), and place Unsorted pages. The gear in the header sets per-book options.
+**Editing:** right-click (desktop) a row, a part, a separator, an Unsorted page, or empty space. On a phone or tablet, holding a row never opens a menu (it starts a drag); use the "More actions" button in the toolbar (it opens the menu of the open page), or the small ⋯ button at the right of an Unsorted row. The menu lets you move, indent, add, create a page from a stub, link, make a stub, insert or remove separators and parts, rename a part (only its heading line changes; no file is renamed), and place Unsorted pages. The gear in the header sets per-book options.
 
 **Reading progress:** clicking a page's row marks it read. Every real page gets a dot (grey unread, pastel green read; stubs, missing links and parts get none) and each book shows a progress bar with a percentage under its header. Right-click a row for "Mark as read" / "Mark as unread"; the gear menu has "Mark bookspace as unread" for the whole book. Progress is stored in the plugin's `data.json`, never in your notes, and follows renamed or moved pages. A note's three-dots menu also offers "Mark page as read" / "Mark page as unread". Turn it all off per book with `bookspaceProgress: false` or "Show reading progress" in the gear menu (pages you open are still recorded, so turning it back on shows your history). See [../SPEC.md](../SPEC.md) section 6b.
 
@@ -26,7 +26,7 @@ An Obsidian plugin that shows each book as a side nav panel, driven by a `BOOKSP
 
 **Mobile:** in a book, swipe left or right anywhere on the panel to go back to the Bookspaces list (the swipe does not block scrolling or Obsidian's drawer gestures).
 
-**Drag and drop (desktop):** drag a page or an Unsorted page onto the top, middle or bottom of a page, onto a part heading, or onto empty space below the list. On a phone use "Move to…" in the page menu.
+**Drag and drop:** drag a page or an Unsorted page onto the top, middle or bottom of a page, onto a part heading, or onto empty space below the list. On a phone or tablet, hold a row for half a second until it highlights, then drag it (a page, a part heading, a separator or an Unsorted page); lifting without moving does nothing. The "Move to…" item in the page menu still works.
 
 **Not built yet:** nothing from the plan. "Create page" now also works on missing links (the link stays as written; the file is created to match it).
 
@@ -59,7 +59,7 @@ A bare `[[Note]]` page stays bare in `BOOKSPACE.md` and the nav shows that page'
 
 ## Page action toolbar
 
-Above the filter box, seven icons act on the page for the page you have open: Create page, Add stub below, Add child stub, Make stub, Insert separator below, Insert part below, Remove from Bookspace. Each does what the same item in the page's right-click menu does. "Below" means after the page and all its children: a new `---` or `# Part` goes after that whole branch (so the pages after it leave the part above, or join the new part). Create page asks for a title, makes an empty page named after it (in the folder `bookspaceNewPages` says, never overwriting) and adds and opens it. Create page, Add stub below, Insert separator below and Insert part below always work: with no current page (empty book, a page outside the book, a Glossary or Tags tab) they add at the end of the book. The other three are greyed out then, and everything is greyed out in a read-only book. A nested page cannot take a separator or part below it, and a page already followed by a `---` cannot take another.
+Above the filter box, eight icons act on the page you have open (the last, More actions, opens that page's whole right-click menu and is greyed out with no current page): Create page, Add stub below, Add child stub, Make stub, Insert separator below, Insert part below, Remove from Bookspace. Each of the first seven does what the same item in the page's right-click menu does. "Below" means after the page and all its children: a new `---` or `# Part` goes after that whole branch (so the pages after it leave the part above, or join the new part). Create page asks for a title, makes an empty page named after it (in the folder `bookspaceNewPages` says, never overwriting) and adds and opens it. Create page, Add stub below, Insert separator below and Insert part below always work: with no current page (empty book, a page outside the book, a Glossary or Tags tab) they add at the end of the book. The other three are greyed out then, and everything is greyed out in a read-only book. A nested page cannot take a separator or part below it, and a page already followed by a `---` cannot take another.
 
 ## Database folders and file badges
 
@@ -89,8 +89,8 @@ Start a book from any folder: right-click it (long-press on mobile) and choose *
 
 **Renaming parts:** "Rename part…" in a part's menu rewrites just its `# heading` line (typed `#` and extra spaces are dropped; empty or unchanged titles are refused). Pages and folders are not renamed, and a part you collapsed by hand stays collapsed.
 
-**Moving parts:** a `# Part` heading moves with its own pages, up to the first `---` or the next part (separators and the pages after them stay put). Drag it (desktop) onto another part heading (lands before it) or empty space (the end), or use "Move up" / "Move down" in its menu.
+**Moving parts:** a `# Part` heading moves with its own pages, up to the first `---` or the next part (separators and the pages after them stay put). Drag it (desktop, or hold then drag on touch) onto another part heading (lands before it) or empty space (the end), or use "Move up" / "Move down" in its menu.
 
 **What a part contains:** its pages up to the first `---` or the next `# Part`. Pages after a `---` with no new part are top-level: collapsing the part above never hides them, and numbering counts them as chapters. Delete the `---` to put them back in the part.
 
-**Moving separators:** a `---` row moves alone, by dragging it (desktop) onto a top-level page or part heading, or with "Move up" / "Move down" in its menu.
+**Moving separators:** a `---` row moves alone, by dragging it (desktop, or hold then drag on touch) onto a top-level page or part heading, or with "Move up" / "Move down" in its menu.

@@ -3,7 +3,10 @@ import { parseBookspace } from "../core/parser";
 import { buildRows } from "../core/model";
 import { isWritable, type LoadedBook } from "../vault/books";
 import { makeDisplayTitle, makeResolver } from "../vault/vaultIndex";
-import { entryActions, type EntryAction, type EntryActionId } from "./menus/entryActions";
+import { entryActions } from "./menus/entryActions";
+import type { ToolbarId, ToolbarState } from "./entryToolbar";
+import type { Pos } from "./gestures/contextGesture";
+import { openEntryMenu } from "./menus/menus";
 import { runEntryAction } from "./menus/entryFlows";
 import type { MenuHost } from "./menus/menuHost";
 import type { EntryRow } from "./rowRenderer";
@@ -34,16 +37,18 @@ export async function currentEntry(app: App, loaded: LoadedBook | null | undefin
   return { row: rows.find((r): r is EntryRow => r.kind === "entry" && r.active) ?? null, text };
 }
 
-/** What the toolbar offers now; null for a read-only book (all disabled). */
-export async function toolbarActions(app: App, loaded: LoadedBook | null | undefined): Promise<EntryAction[] | null> {
+/** What the toolbar offers now; null for a read-only book (all disabled). "More actions" needs a current page. */
+export async function toolbarActions(app: App, loaded: LoadedBook | null | undefined): Promise<ToolbarState[] | null> {
   const cur = await currentEntry(app, loaded);
-  return cur ? entryActions(cur.row, cur.text) : null;
+  if (!cur) return null;
+  return [...entryActions(cur.row, cur.text), { id: "more" as const, label: "More actions", enabled: !!cur.row }];
 }
 
-/** A toolbar click: the same flow as the entry menu item with that action. */
-export async function runToolbarAction(host: MenuHost, id: EntryActionId): Promise<void> {
+/** A toolbar click: the same flow as the menu item with that action; "more" opens the current page's whole menu. */
+export async function runToolbarAction(host: MenuHost, id: ToolbarId, pos: Pos): Promise<void> {
   const loaded = host.writable();
   const cur = await currentEntry(host.app, loaded);
+  if (id === "more") return cur?.row ? openEntryMenu(host, cur.row, pos) : undefined;
   const action = cur && entryActions(cur.row, cur.text).find((a) => a.id === id);
   if (loaded && cur && action?.enabled) runEntryAction({ host, loaded, row: cur.row, text: cur.text }, id);
 }

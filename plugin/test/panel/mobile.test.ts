@@ -69,21 +69,31 @@ describe("back swipe", () => {
 });
 
 describe("long press", () => {
-  it("arms after 500 ms (row highlights) and opens the menu when the finger lifts", async () => {
+  it("arms after 500 ms (row highlights); lifting opens no menu and swallows the click", async () => {
     const p = await openGuide();
     const r = row(p, "Setup guide");
     touch(r, "touchstart", 50, 50);
     expect(r.classList.contains("is-pressing")).toBe(false);
     vi.advanceTimersByTime(500);
     expect(r.classList.contains("is-pressing")).toBe(true);
-    expect(Menu.shown).toHaveLength(0); // not under a finger that is still down
     const end = touch(r, "touchend");
     expect(end.defaultPrevented).toBe(true); // swallows the click that would follow
     await settle();
     expect(r.classList.contains("is-pressing")).toBe(false);
-    expect(lastMenu().titles).toContain("Move up");
-    expect(lastMenu().at).toEqual({ x: 50, y: 50 });
-    expect(Menu.shown).toHaveLength(1); // the panel behind did not arm too
+    expect(Menu.shown).toHaveLength(0); // a hold never opens a menu on a phone
+  });
+
+  it("a native contextmenu event (Android long-press) opens nothing but is swallowed", async () => {
+    const p = await openGuide();
+    const r = row(p, "Setup guide");
+    touch(r, "touchstart", 50, 50);
+    vi.advanceTimersByTime(500);
+    const ev = new Event("contextmenu", { bubbles: true, cancelable: true });
+    r.dispatchEvent(ev);
+    touch(r, "touchend");
+    await settle();
+    expect(ev.defaultPrevented).toBe(true);
+    expect(Menu.shown).toHaveLength(0);
   });
 
   it("a quick tap does not open a menu", async () => {
@@ -119,12 +129,13 @@ describe("long press", () => {
     expect(Menu.shown).toHaveLength(0);
   });
 
-  it("on empty space it opens the book menu", async () => {
+  it("on empty space it opens nothing (those actions are in the toolbar)", async () => {
     const p = await openGuide();
     touch(bodyEl(p), "touchstart", 5, 5);
     vi.advanceTimersByTime(500);
     touch(bodyEl(p), "touchend");
-    expect(lastMenu().titles).toContain("Add stub at end…");
+    bodyEl(p).dispatchEvent(new Event("contextmenu", { bubbles: true, cancelable: true }));
+    expect(Menu.shown).toHaveLength(0);
   });
 
   it("a long-press is not taken for a swipe", async () => {

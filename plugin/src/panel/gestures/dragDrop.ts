@@ -75,9 +75,21 @@ export interface DragEl {
   addEventListener(type: string, fn: (ev: any) => void): void; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
-const DROP_CLASSES = ["is-drop-before", "is-drop-after", "is-drop-child"];
+/** The zone a pointer at `y` means on a target row, for this kind of source (parts always mean "before"). */
+export function zoneFor(source: DragSource | null, kind: "entry" | "part", y: number, top: number, height: number): Zone {
+  if (source?.kind === "part") return "before"; // only "before another part" is valid
+  if (source?.kind === "separator") return separatorZone(y, top, height);
+  return dropZone(kind, y, top, height);
+}
 
-function clearDropClasses(el: Pick<DragEl, "removeClass">): void {
+/** The text a drag carries and a touch ghost shows: the row's label, or "---" for a separator. */
+export function sourceText(source: DragSource): string {
+  return "title" in source ? (("label" in source && source.label) || source.title) : "---";
+}
+
+export const DROP_CLASSES = ["is-drop-before", "is-drop-after", "is-drop-child"];
+
+export function clearDropClasses(el: Pick<DragEl, "removeClass">): void {
   el.removeClass(...DROP_CLASSES);
 }
 
@@ -93,7 +105,7 @@ export function attachDragSource(
     state.current = source;
     state.blocked = blocked;
     el.addClass("is-dragging");
-    ev.dataTransfer?.setData("text/plain", "title" in source ? (("label" in source && source.label) || source.title) : "---"); // harmless if dropped in a note
+    ev.dataTransfer?.setData("text/plain", sourceText(source)); // harmless if dropped in a note
     if (ev.dataTransfer) ev.dataTransfer.effectAllowed = "move";
   });
   el.addEventListener("dragend", () => {
@@ -120,9 +132,7 @@ export function canDropOn(source: DragSource | null, target: DropInfo, blocked: 
 export function attachDropTarget(el: DragEl, target: DropInfo, hooks: DropHooks): void {
   const zoneAt = (ev: { clientY: number }): Zone => {
     const r = el.getBoundingClientRect();
-    if (hooks.state.current?.kind === "part") return "before"; // only "before another part" is valid
-    if (hooks.state.current?.kind === "separator") return separatorZone(ev.clientY, r.top, r.height);
-    return dropZone(target.kind, ev.clientY, r.top, r.height);
+    return zoneFor(hooks.state.current, target.kind, ev.clientY, r.top, r.height);
   };
   el.addEventListener("dragover", (ev) => {
     if (!hooks.state.current) return; // not one of our drags

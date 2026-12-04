@@ -6,7 +6,7 @@ export interface PanelGestureDeps {
   lastScroll: () => number;
   /** The list scrolled; stamps `lastScroll` so long-press and swipe stay quiet. */
   onScroll: () => void;
-  /** Long-press or right-click on empty space. */
+  /** Right-click on empty space (desktop; a phone has these actions in the toolbar). */
   openBookMenu: (pos: Pos) => void;
   /** Phone/tablet only: a horizontal swipe (either way) anywhere on the panel. The view decides if it applies. */
   onBackSwipe: () => void;
@@ -19,7 +19,7 @@ export interface PanelGestureDeps {
  * Obsidian's own drawer gestures still see the touch.
  */
 export function attachPanelGestures(panel: HTMLElement, body: HTMLElement, deps: PanelGestureDeps): void {
-  attachContext(body, deps.openBookMenu, { lastScroll: deps.lastScroll });
+  attachContext(body, deps.openBookMenu, { lastScroll: deps.lastScroll, mobile: Platform.isMobile });
   body.addEventListener("scroll", deps.onScroll, { passive: true });
   if (!Platform.isMobile) return;
   attachSwipe(panel, () => deps.onBackSwipe(), {

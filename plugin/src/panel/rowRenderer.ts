@@ -1,6 +1,7 @@
 import { Notice, Platform, setIcon, type App, type TFile } from "obsidian";
-import { attachContext, type Pos } from "./gestures/contextGesture";
+import { attachContext, claimTouch, type DragHook, type GestureDeps, type Pos } from "./gestures/contextGesture";
 import { attachDragSource, attachDropTarget, type DragState, type DropInfo, type DragSource, type Zone } from "./gestures/dragDrop";
+import type { TouchDrag } from "./gestures/touchDrag";
 import type { Row } from "../core/model";
 import { fileBadge } from "../core/databaseFolders";
 import { MANIFEST_NAME } from "../vault/vaultIndex";
@@ -8,9 +9,11 @@ import { MANIFEST_NAME } from "../vault/vaultIndex";
 export type EntryRow = Extract<Row, { kind: "entry" }>;
 export type StructuralRow = Extract<Row, { kind: "part" | "separator" }>;
 
-/** Drag and drop, present only where it is available (desktop, writable book, no filter). */
+/** Drag and drop, present only where it is available (writable book, no filter). */
 export interface DragApi {
   state: DragState;
+  /** Phones and tablets: hold-then-drag. Desktop (null) uses HTML5 drag events. */
+  touch: TouchDrag | null;
   /** The exact text of a source line as drawn, so a stale drop is refused. */
   rawAt(line: number): string | undefined;
   onDrop(source: DragSource, zone: Zone, target: DropInfo): void;
@@ -35,15 +38,52 @@ export interface RowHost {
   openUnsortedMenu(file: TFile, pos: Pos): Promise<void>;
 }
 
+/** Make `el` a drag source: HTML5 `draggable` on desktop, or (touch) a hook for the long-press. */
+function dragSource(el: HTMLElement, drag: DragApi | null, source: DragSource, blocked: Set<number>): DragHook | undefined {
+  if (!drag) return undefined;
+  if (!drag.touch) return void attachDragSource(el, source, blocked, drag.state);
+  return drag.touch.hook({ el, source, blocked });
+}
+
+/** Make `el` a drop target, for either kind of drag. */
+function dropTarget(el: HTMLElement, drag: DragApi, info: DropInfo): void {
+  if (drag.touch) drag.touch.addTarget(el, info);
+  else attachDropTarget(el, info, { state: drag.state, onDrop: drag.onDrop });
+}
+
+const gestureDeps = (host: RowHost, drag?: DragHook): GestureDeps => ({
+  lastScroll: () => host.lastScroll(),
+  drag,
+  mobile: Platform.isMobile,
+});
+
+export const MORE_ICON = "more-horizontal";
+
+/**
+ * Phones only, on Unsorted rows (which can never be the open page): a "more" button
+ * at the right edge opens the row's right-click menu. It is no drag source, and it keeps the row's
+ * own click and gestures out (a flag for ours, not stopPropagation, so Obsidian's drawer swipes still see the touch).
+ */
+function renderMore(el: HTMLElement, open: (pos: Pos) => void): void {
+  if (!Platform.isMobile) return;
+  const btn = el.createSpan({ cls: "bookspaces-more clickable-icon", attr: { role: "button", "aria-label": "More actions", title: "More actions" } });
+  setIcon(btn, MORE_ICON);
+  btn.addEventListener("touchstart", claimTouch, { passive: true });
+  btn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const r = btn.getBoundingClientRect();
+    open({ x: r.left, y: r.bottom });
+  });
+}
+
 const chevronIcon = (collapsed: boolean) => (collapsed ? "chevron-right" : "chevron-down");
 
 function renderSeparator(parent: HTMLElement, row: StructuralRow, host: RowHost): HTMLElement {
   const sep = parent.createDiv({ cls: "bookspaces-sep" });
-  if (host.drag) {
-    const source: DragSource = { kind: "separator", line: row.line, raw: host.drag.rawAt(row.line) };
-    attachDragSource(sep, source, new Set(), host.drag.state);
-  }
-  attachContext(sep, (pos) => void host.openStructuralMenu(row, pos), { lastScroll: () => host.lastScroll() });
+  const source: DragSource = { kind: "separator", line: row.line, raw: host.drag?.rawAt(row.line) };
+  const hook = dragSource(sep, host.drag, source, new Set());
+  const open = (pos: Pos) => void host.openStructuralMenu(row, pos);
+  attachContext(sep, open, gestureDeps(host, hook));
   return sep;
 }
 
@@ -58,13 +98,11 @@ function renderPart(parent: HTMLElement, row: Extract<Row, { kind: "part" }>, ho
   }
   if (row.number) el.createSpan({ cls: "bookspaces-number", text: row.number });
   el.createSpan({ cls: "bookspaces-part-title", text: row.title });
-  attachContext(el, (pos) => void host.openStructuralMenu(row, pos), { lastScroll: () => host.lastScroll() });
-  if (host.drag) {
-    const raw = host.drag.rawAt(row.line);
-    const info: DropInfo = { kind: "part", line: row.line, title: row.title, raw };
-    attachDragSource(el, { kind: "part", line: row.line, title: row.title, raw }, new Set([row.line]), host.drag.state);
-    attachDropTarget(el, info, { state: host.drag.state, onDrop: host.drag.onDrop });
-  }
+  const raw = host.drag?.rawAt(row.line);
+  const hook = dragSource(el, host.drag, { kind: "part", line: row.line, title: row.title, raw }, new Set([row.line]));
+  const open = (pos: Pos) => void host.openStructuralMenu(row, pos);
+  attachContext(el, open, gestureDeps(host, hook));
+  if (host.drag) dropTarget(el, host.drag, { kind: "part", line: row.line, title: row.title, raw });
   return el;
 }
 
@@ -79,11 +117,11 @@ function renderEntryChevron(el: HTMLElement, row: EntryRow, host: RowHost): void
 }
 
 /** Make an entry row draggable, and a drop target. `blocked`: lines it must not be dropped onto. */
-function attachEntryDrag(el: HTMLElement, row: EntryRow, blocked: Set<number>, drag: DragApi): void {
+function attachEntryDrag(el: HTMLElement, row: EntryRow, blocked: Set<number>, drag: DragApi): DragHook | undefined {
   const raw = drag.rawAt(row.line);
-  attachDragSource(el, { kind: "entry", line: row.line, title: row.title, label: row.label, raw }, blocked, drag.state);
-  const info: DropInfo = { kind: "entry", line: row.line, title: row.title, raw, depth: row.depth };
-  attachDropTarget(el, info, { state: drag.state, onDrop: drag.onDrop });
+  const hook = dragSource(el, drag, { kind: "entry", line: row.line, title: row.title, label: row.label, raw }, blocked);
+  dropTarget(el, drag, { kind: "entry", line: row.line, title: row.title, raw, depth: row.depth });
+  return hook;
 }
 
 /** A fixed-width slot (so titles line up), holding a dot only for a real, existing page. */
@@ -150,9 +188,9 @@ function renderEntry(
   if (row.coveredBy) renderCovered(el, row.coveredBy.baseTitle);
   if (row.ext) renderBadge(el, row.ext);
 
-  attachContext(el, (pos) => void host.openEntryMenu(row, pos), { lastScroll: () => host.lastScroll() });
+  const hook = host.drag ? attachEntryDrag(el, row, blocked, host.drag) : undefined;
+  attachContext(el, (pos) => void host.openEntryMenu(row, pos), gestureDeps(host, hook));
   el.addEventListener("click", () => host.activateEntry(row, manifest));
-  if (host.drag) attachEntryDrag(el, row, blocked, host.drag);
   return el;
 }
 
@@ -184,9 +222,11 @@ function renderUnsortedRow(wrap: HTMLElement, r: UnsortedRow, active: TFile | nu
   el.createSpan({ cls: "bookspaces-chevron" });
   el.createSpan({ cls: "bookspaces-entry-title", text: r.title });
   if (r.ext) renderBadge(el, r.ext);
-  attachContext(el, (pos) => void host.openUnsortedMenu(r.file, pos), { lastScroll: () => host.lastScroll() });
+  const hook = dragSource(el, host.drag, { kind: "page", path: r.file.path, title: r.title }, new Set());
+  const open = (pos: Pos) => void host.openUnsortedMenu(r.file, pos);
+  attachContext(el, open, gestureDeps(host, hook));
+  renderMore(el, open);
   el.addEventListener("click", () => void host.openFile(r.file));
-  if (host.drag) attachDragSource(el, { kind: "page", path: r.file.path, title: r.title }, new Set(), host.drag.state);
 }
 
 export function renderUnsorted(body: HTMLElement, rows: UnsortedRow[], active: TFile | null, host: RowHost): void {

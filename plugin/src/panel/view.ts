@@ -59,7 +59,12 @@ export class BookspaceView extends ItemView {
       currentBook: () => this.current(),
       isFiltered: () => !!this.filter.trim(),
       refreshSoon: () => this.refreshSoon(),
+      clearScrollStamp: () => (this.lastScroll = 0),
     });
+  }
+
+  async onClose(): Promise<void> {
+    this.drag.reset(); // never leave the nav scroll-locked behind
   }
 
   getViewType(): string {
@@ -111,14 +116,14 @@ export class BookspaceView extends ItemView {
       onGear: (ev) => openOptionsMenu(this.menuHost, ev),
       onSetAll: (t) => this.setAll(t),
       onBack: () => this.showLibrary(),
-      onEntryAction: (id) => void runToolbarAction(this.menuHost, id),
+      onEntryAction: (id, pos) => void runToolbarAction(this.menuHost, id, pos),
       onFilter: (value) => this.setFilter(value),
       onClear: (refocus) => this.clearFilter(refocus),
     });
     this.bodyEl = root.createDiv({ cls: "bookspaces-body" });
     attachPanelGestures(root, this.bodyEl, {
       lastScroll: () => this.lastScroll,
-      onScroll: () => (this.lastScroll = Date.now()),
+      onScroll: () => this.drag.userScrolled() && (this.lastScroll = Date.now()),
       openBookMenu: (pos) => openBookMenu(this.menuHost, pos), // empty space: add to the end of the book
       onBackSwipe: () => this.level === "book" && this.showLibrary(),
     });

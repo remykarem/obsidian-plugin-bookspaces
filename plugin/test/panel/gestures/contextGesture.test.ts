@@ -172,3 +172,46 @@ describe("attachContext", () => {
     expect(opened.length).toBe(2);
   });
 });
+
+describe("attachContext on a touch device (mobile)", () => {
+  let clock = 1000;
+  let timers: { fn: () => void; at: number; id: number }[] = [];
+  let el: FakeEl;
+  let opened: Pos[];
+  const advance = (ms: number) => {
+    clock += ms;
+    for (const t of timers.filter((t) => t.at <= clock)) t.fn();
+    timers = timers.filter((t) => t.at > clock);
+  };
+
+  beforeEach(() => {
+    clock = 5_000_000;
+    timers = [];
+    opened = [];
+    el = new FakeEl();
+    let id = 0;
+    attachContext(el, (p) => opened.push(p), {
+      lastScroll: () => 0,
+      mobile: true,
+      now: () => clock,
+      setTimer: (fn, ms) => (timers.push({ fn, at: clock + ms, id: ++id }), id),
+      clearTimer: (i) => void (timers = timers.filter((t) => t.id !== i)),
+    });
+  });
+
+  it("a native contextmenu event is swallowed and opens nothing", () => {
+    const ev = el.emit("contextmenu", { clientX: 1, clientY: 2, defaultPrevented: false, stopped: false,
+      preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.stopped = true; } });
+    expect(ev.defaultPrevented && ev.stopped).toBe(true);
+    expect(opened).toEqual([]);
+  });
+
+  it("hold then lift opens nothing, swallows the click and clears the highlight", () => {
+    el.emit("touchstart", touch(10, 20));
+    advance(500);
+    expect(el.classes.has("is-pressing")).toBe(true);
+    expect(el.emit("touchend", end()).prevented).toBe(true);
+    expect(opened).toEqual([]);
+    expect(el.classes.has("is-pressing")).toBe(false);
+  });
+});
