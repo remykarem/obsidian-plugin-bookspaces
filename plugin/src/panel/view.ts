@@ -11,6 +11,7 @@ import type { ViewState } from "../core/model";
 import type { RowHost } from "./rowRenderer";
 import { GlossaryPanel } from "../glossary";
 import { TagsPanel } from "../tags";
+import { QuotesPanel } from "../quotes";
 import { TitleWatch } from "./titleWatch";
 import { findManifests, owningRoot, rootOf } from "../vault/vaultIndex";
 import { makeMenuHost, makeRowHost, type ViewOps } from "./viewHosts";
@@ -45,6 +46,7 @@ export class BookspaceView extends ItemView {
   private titles = new TitleWatch(this.app);
   private glossary = new GlossaryPanel(this.app, this);
   private tags = new TagsPanel(this.app);
+  private quotes = new QuotesPanel(this.app);
 
   private header!: HeaderEls;
   private bodyEl!: HTMLElement;
@@ -308,6 +310,7 @@ export class BookspaceView extends ItemView {
       rowHost: this.rowHost,
       glossary: this.glossary,
       tags: this.tags,
+      quotes: this.quotes,
       scrollActive: this.scrollActive,
     });
     if (revealing && changed) this.book.save();

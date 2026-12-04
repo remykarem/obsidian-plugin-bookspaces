@@ -316,6 +316,19 @@ export class WorkspaceLeaf {
   constructor(public app: any) {}
 }
 
+export class Component {}
+/** The children added to a view, kept off the view so shape guards see only real fields. */
+export const childrenOf = new WeakMap<object, Component[]>();
+
+/** Renders nothing real: the Markdown source goes in as text, and each call is recorded. */
+export const MarkdownRenderer = {
+  calls: [] as { md: string; sourcePath: string }[],
+  async render(_app: any, md: string, el: HTMLElement, sourcePath: string, _owner: Component): Promise<void> {
+    MarkdownRenderer.calls.push({ md, sourcePath });
+    el.textContent = md;
+  },
+};
+
 export class ItemView {
   app: any;
   contentEl: HTMLElement = document.createElement("div");
@@ -327,6 +340,8 @@ export class ItemView {
   }
   /** Obsidian's standard pane menu items stand in as one item, so tests can check what comes after it. */
   onPaneMenu(menu: any, _source: string): void { menu.addItem((i: MenuItem) => i.setTitle("Standard pane item")); }
+  addChild(c: Component): void { childrenOf.set(this, [...(childrenOf.get(this) ?? []), c]); }
+  removeChild(c: Component): void { childrenOf.set(this, (childrenOf.get(this) ?? []).filter((x) => x !== c)); }
   registerEvent(ref: { off(): void }): void { this.refs.push(ref); }
   register(cb: () => void): void { this.refs.push({ off: cb }); }
   async close(): Promise<void> {

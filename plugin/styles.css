@@ -254,6 +254,32 @@ body.is-mobile .bookspaces-pg-entry { min-height: 44px; padding: 10px 8px; }
 .bookspaces-tags-crumb { font-size: var(--font-smallest); color: var(--text-muted); }
 body.is-mobile .bookspaces-tags-entry { min-height: 44px; padding-top: 10px; padding-bottom: 10px; }
 
+/* Quotes page (generated view): a filter box, then one item per quote: bold comment, the quote, a grey source line */
+.bookspaces-quotes { display: block; } /* the panel row's wrapper; the divider rule is drawn by the first of the generated rows */
+.bookspaces-entry.is-quotes-row { cursor: pointer; }
+.bookspaces-quotes-view .bookspaces-quotes-page { max-width: 46rem; margin: 0 auto; padding: 8px 4px 48px; }
+.bookspaces-quotes-list { margin-top: 4px; }
+.bookspaces-quotes-filter { width: 100%; margin-bottom: 8px; }
+body.is-mobile .bookspaces-quotes-filter { min-height: 44px; }
+.bookspaces-quotes-item { padding: 10px 8px; border-bottom: 1px solid var(--background-modifier-border); line-height: 1.5; }
+.bookspaces-quotes-comment { margin-bottom: 4px; overflow-wrap: anywhere; }
+.bookspaces-quotes-text { overflow-wrap: anywhere; font-style: italic; }
+.bookspaces-quotes-text > :first-child { margin-top: 0; }
+.bookspaces-quotes-text > :last-child { margin-bottom: 0; }
+.bookspaces-quotes-text.is-clamped {
+  max-height: 6.5em; overflow: hidden; cursor: pointer;
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+.bookspaces-quotes-more { margin-top: 4px; font-size: var(--font-smallest); }
+body.is-mobile .bookspaces-quotes-more { min-height: 44px; min-width: 44px; }
+.bookspaces-quotes-source {
+  margin-top: 4px; font-size: var(--font-smallest); color: var(--text-muted);
+  cursor: pointer; text-decoration: underline; text-decoration-color: var(--background-modifier-border);
+}
+.bookspaces-quotes-source:hover { color: var(--text-normal); }
+body.is-mobile .bookspaces-quotes-source { min-height: 44px; display: flex; align-items: center; }
+
 /* Convert note into a Bookspace dialog */
 .bookspaces-explode-level { width: 100%; min-height: 44px; }
 .bookspaces-explode-counts { color: var(--text-muted); margin: 0.5em 0; }

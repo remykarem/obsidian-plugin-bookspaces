@@ -241,6 +241,8 @@ export class FakeWorkspace extends Emitter {
     return leaf;
   }
   getMostRecentLeaf(): any { return this.activeView ? { view: this.activeView } : null; }
+  linksOpened: { link: string; from: string }[] = [];
+  async openLinkText(link: string, from: string): Promise<void> { this.linksOpened.push({ link, from }); }
   getActiveViewOfType(cls: any): any { return this.activeView instanceof cls ? this.activeView : null; }
   setActiveLeaf(leaf: any): void { this.activated.push(leaf); }
 }

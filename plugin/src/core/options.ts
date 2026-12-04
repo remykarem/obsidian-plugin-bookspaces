@@ -16,6 +16,8 @@ export interface Options {
   tags: boolean;
   /** How the Tags page labels each place: the page title, or the heading or callout title it sits under. */
   tagsDisplay: "page" | "deep";
+  /** Show the generated Quotes page row below Tags. */
+  quotes: boolean;
   /** Show reading progress (dots, bar, mark-as-read items). Pages are still recorded as read when off. */
   progress: boolean;
   exclude: string[];
@@ -98,6 +100,10 @@ export const OPTION_SCHEMA: readonly OptionSpec[] = [
         { title: "Tags display: Deep title", value: "deep" },
       ],
     } },
+  { key: "bookspaceQuotes", field: "quotes", kind: "boolean", default: true,
+    label: "Quotes", description: "List every quote (blockquote) of the book's pages in a Quotes page below tags.",
+    why: "expected true or false",
+    menu: { type: "toggle", title: "Show quotes" } },
   { key: "bookspaceProgress", field: "progress", kind: "boolean", default: true,
     label: "Reading progress", description: "Show read/unread dots and a progress bar. Reading is still recorded while hidden.",
     why: "expected true or false",

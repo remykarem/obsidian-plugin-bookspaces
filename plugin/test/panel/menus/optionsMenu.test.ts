@@ -21,6 +21,7 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
       "[x] Show unsorted pages",
       "[x] Show glossary",
       "[x] Show tags",
+      "[x] Show quotes",
       "[x] Show reading progress",
       "---",
       "[ ] Tags display: Page title",
@@ -40,6 +41,7 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
       "[ ] Show unsorted pages",
       "[x] Show glossary",
       "[x] Show tags",
+      "[x] Show quotes",
       "[x] Show reading progress",
       "---",
       "[ ] Tags display: Page title",
@@ -63,6 +65,7 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
     click("Show unsorted pages");
     click("Show glossary");
     click("Show tags");
+    click("Show quotes");
     click("Show reading progress");
     click("Tags display: Deep title");
     click("Ask where new pages go");
@@ -72,6 +75,7 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
       { bookspaceUnsorted: "hide" },
       { bookspaceGlossary: false },
       { bookspaceTags: false },
+      { bookspaceQuotes: false },
       { bookspaceProgress: false },
       { bookspaceTagsDisplay: "deep" },
       { bookspaceNewPages: "ask" },

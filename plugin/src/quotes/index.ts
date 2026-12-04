@@ -1,0 +1,4 @@
+// Public entry of the quotes feature: what code outside quotes/ may import.
+export { QuotesView } from "./quotesView";
+export { VIEW_TYPE_QUOTES, openQuotes } from "./quotesOpen";
+export { QuotesPanel } from "./quotesPanel";

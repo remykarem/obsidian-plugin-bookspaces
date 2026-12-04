@@ -46,6 +46,8 @@ describe("naming", () => {
     join(root, "src", "panel", "entryToolbarState.ts"),
     ...walk(join(root, "src", "bookCreation")),
     ...walk(join(root, "src", "flashcards")),
+    // quotesPanel.ts is left out: it names the shared row class "bookspaces-entry" (a CSS class, not shown text).
+    ...walk(join(root, "src", "quotes")).filter((f) => !f.endsWith("quotesPanel.ts")),
   ];
   it("no 'entry'/'entries' in user-visible strings (menus, options, book creation)", () => {
     const hits: string[] = [];

@@ -73,6 +73,10 @@ describe("layering", () => {
     expect(violations("tags", ["core", "vault", "glossary"])).toEqual([]);
   });
 
+  it("quotes/ imports only core/, vault/ and glossary/, never panel/", () => {
+    expect(violations("quotes", ["core", "vault", "glossary"])).toEqual([]);
+  });
+
   it("flashcards/ imports only core/, vault/ and glossary/, never panel/", () => {
     expect(violations("flashcards", ["core", "vault", "glossary"])).toEqual([]);
   });

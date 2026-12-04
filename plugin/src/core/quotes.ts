@@ -1,0 +1,136 @@
+// The Quotes page's data: the blockquotes of a page text, each with the paragraph above it as its comment. Pure.
+
+import { crumbText, type PageCrumb } from "./tags";
+
+/** One quote of a page. */
+export interface Quote {
+  /** The paragraph directly above the quote; empty when there is none. */
+  comment: string;
+  /** The quote without its `>` markers (one marker and one following space per line), as Markdown. */
+  text: string;
+  /** 0-based line of the quote's first `>` line. */
+  line: number;
+  /** Offsets in the page text: the start of the first `>` line (its indent excluded) and the end of the last one. */
+  start: number;
+  end: number;
+}
+
+/** A quote with the page it is on and where that page sits in the book. */
+export interface PageQuote extends Quote {
+  path: string;
+  /** The grey line: the part, the ancestor pages, then the page (`Part › Parent › Page`). */
+  source: string;
+}
+
+const QUOTE_LINE = /^\s*>/;
+const FENCE = /^\s*(`{3,}|~{3,})/;
+const HEADING = /^\s{0,3}#{1,6}(\s|$)/;
+const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
+const LIST_ITEM = /^\s*([-*+]|\d+[.)])(\s|$)/;
+/** A callout opens with `> [!type]`, also foldable (`[!type]-`, `[!type]+`). */
+const CALLOUT = /^\s*>\s*\[![^\]\s]+\]/;
+
+const isBlank = (l: string) => l.trim() === "";
+/** Text a comment can be made of: not blank, a heading, a rule, a fence, a list item or a quote line. */
+const isPlain = (l: string) => !isBlank(l) && !HEADING.test(l) && !RULE.test(l) && !FENCE.test(l) && !LIST_ITEM.test(l) && !QUOTE_LINE.test(l);
+
+/** The first line after the frontmatter (0 when the page has none). */
+function bodyStart(lines: string[]): number {
+  if (lines[0]?.trim() !== "---") return 0;
+  for (let i = 1; i < lines.length; i++) if (/^(---|\.\.\.)\s*$/.test(lines[i])) return i + 1;
+  return 0; // never closed: not frontmatter
+}
+
+/** The paragraph that ends at line `end`, joined into one line; empty when line `end` is not plain text. */
+function paragraphAt(lines: string[], end: number): string {
+  if (end < 0 || !isPlain(lines[end])) return "";
+  let from = end;
+  while (from > 0 && isPlain(lines[from - 1])) from--;
+  return lines
+    .slice(from, end + 1)
+    .map((l) => l.trim())
+    .join(" ");
+}
+
+/** The comment of a quote starting at line `s`: the paragraph touching it, or separated from it by exactly one blank line. */
+function commentFor(lines: string[], s: number): string {
+  if (s === 0) return "";
+  if (!isBlank(lines[s - 1])) return paragraphAt(lines, s - 1);
+  return paragraphAt(lines, s - 2);
+}
+
+/** `>` markers off: the first marker of each line and one space after it. A nested `>>` keeps its inner marker. */
+const strip = (l: string) => l.replace(/^\s*>[ \t]?/, "");
+
+/**
+ * Every quote of a page: a run of consecutive `>` lines (a blank line starts a new one; a nested `>>` stays in
+ * its outer quote). Callouts (`> [!type]`, and what is in them), fenced code and the frontmatter are left out.
+ * Quotes under list items count.
+ */
+export function extractQuotes(text: string): Quote[] {
+  const lines = text.split("\n").map((l) => l.replace(/\r$/, ""));
+  const starts: number[] = [];
+  let at = 0;
+  for (const l of text.split("\n")) {
+    starts.push(at);
+    at += l.length + 1;
+  }
+  const out: Quote[] = [];
+  let fence: string | null = null; // the fence character and length that closes the open block
+  let i = bodyStart(lines);
+  while (i < lines.length) {
+    const line = lines[i];
+    const f = FENCE.exec(line);
+    if (fence !== null) {
+      if (f && f[1][0] === fence[0] && f[1].length >= fence.length && line.trim() === f[1]) fence = null;
+      i++;
+      continue;
+    }
+    if (f) {
+      fence = f[1];
+      i++;
+      continue;
+    }
+    if (!QUOTE_LINE.test(line)) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j + 1 < lines.length && QUOTE_LINE.test(lines[j + 1])) j++;
+    const q = quoteOf(lines, starts, i, j);
+    if (q) out.push(q);
+    i = j + 1;
+  }
+  return out;
+}
+
+function quoteOf(lines: string[], starts: number[], i: number, j: number): Quote | null {
+  if (CALLOUT.test(lines[i])) return null;
+  const body = lines.slice(i, j + 1).map(strip).join("\n").replace(/^\n+|\n+$/g, "");
+  if (!body.trim()) return null;
+  const indent = lines[i].length - lines[i].trimStart().length;
+  return { comment: commentFor(lines, i), text: body, line: i, start: starts[i] + indent, end: starts[j] + lines[j].length };
+}
+
+/** A quote that is worth folding: several lines, or long. */
+export const isLongQuote = (text: string): boolean => text.split("\n").length > 4 || text.length > 280;
+
+/** The quotes of a page as list items: the page's crumbs and title become the source line. */
+export function pageQuotes(page: PageCrumb & { title: string }, quotes: readonly Quote[]): PageQuote[] {
+  const source = crumbText([...page.crumbs, page.title]);
+  return quotes.map((q) => ({ ...q, path: page.path, source }));
+}
+
+/** Items whose comment, quote text or source contains `query` (case-insensitive); all of them for a blank query. */
+export function filterQuotes<T extends Pick<PageQuote, "comment" | "text" | "source">>(items: readonly T[], query: string): T[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...items];
+  return items.filter((x) => [x.comment, x.text, x.source].some((s) => s.toLowerCase().includes(q)));
+}
+
+/** Where `quote` is in `text` now: the same quote text (the one nearest its old line), else null when it is gone. */
+export function relocateQuote(text: string, quote: Pick<Quote, "text" | "line">): Quote | null {
+  const same = extractQuotes(text).filter((q) => q.text === quote.text);
+  if (!same.length) return null;
+  return same.reduce((a, b) => (Math.abs(b.line - quote.line) < Math.abs(a.line - quote.line) ? b : a));
+}
