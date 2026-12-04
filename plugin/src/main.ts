@@ -8,6 +8,7 @@ import { registerSplit } from "./split";
 import { GlossaryView } from "./glossary";
 import { VIEW_TYPE_GLOSSARY, openGlossary } from "./glossary";
 import { TagsView, VIEW_TYPE_TAGS } from "./tags";
+import { FlashcardsView, VIEW_TYPE_FLASHCARDS } from "./flashcards";
 import { loadLastRoot } from "./vault/deviceState";
 import { BookspaceView, VIEW_TYPE } from "./panel/view";
 import type { GlossarySettings } from "./glossary";
@@ -28,6 +29,7 @@ export default class BookspacesPlugin extends Plugin {
     this.registerView(VIEW_TYPE, (leaf) => new BookspaceView(leaf));
     this.registerView(VIEW_TYPE_GLOSSARY, (leaf) => new GlossaryView(leaf));
     this.registerView(VIEW_TYPE_TAGS, (leaf) => new TagsView(leaf));
+    this.registerView(VIEW_TYPE_FLASHCARDS, (leaf) => new FlashcardsView(leaf));
     this.addRibbonIcon("book-open", "Open Bookspaces", () => void this.activateView());
     this.registerCommands();
     registerRevealInBookspace(this, () => this.activateView());

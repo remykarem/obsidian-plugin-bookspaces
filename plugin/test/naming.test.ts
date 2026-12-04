@@ -45,6 +45,7 @@ describe("naming", () => {
     join(root, "src", "panel", "selection.ts"),
     join(root, "src", "panel", "entryToolbarState.ts"),
     ...walk(join(root, "src", "bookCreation")),
+    ...walk(join(root, "src", "flashcards")),
   ];
   it("no 'entry'/'entries' in user-visible strings (menus, options, book creation)", () => {
     const hits: string[] = [];

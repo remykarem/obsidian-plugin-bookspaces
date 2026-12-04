@@ -325,6 +325,8 @@ export class ItemView {
     this.app = leaf.app;
     this.containerEl.appendChild(this.contentEl);
   }
+  /** Obsidian's standard pane menu items stand in as one item, so tests can check what comes after it. */
+  onPaneMenu(menu: any, _source: string): void { menu.addItem((i: MenuItem) => i.setTitle("Standard pane item")); }
   registerEvent(ref: { off(): void }): void { this.refs.push(ref); }
   register(cb: () => void): void { this.refs.push({ off: cb }); }
   async close(): Promise<void> {

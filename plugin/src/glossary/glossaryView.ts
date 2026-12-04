@@ -1,11 +1,13 @@
 // The Glossary page: a read-only view generated from a book's boldfaced terms. Nothing is written to the vault.
 
-import { ItemView, type TAbstractFile, type TFile, type ViewStateResult, type WorkspaceLeaf, debounce } from "obsidian";
+import { ItemView, type Menu, type TAbstractFile, type TFile, type ViewStateResult, type WorkspaceLeaf, debounce } from "obsidian";
+import { VIEW_TYPE_FLASHCARDS } from "../core/viewTypes";
 import { loadBooks, type LoadedBook } from "../vault/books";
 import { LONE_TEXT, groupByLetter, type GlossaryEntry } from "./glossary";
 import { openGlossaryEntry } from "./glossaryJump";
 import { GlossaryModel } from "./glossaryModel";
-import { VIEW_TYPE_GLOSSARY, openFromGeneratedView } from "./glossaryOpen";
+import { drawSentence } from "./glossaryText";
+import { VIEW_TYPE_GLOSSARY, openFromGeneratedView, openGeneratedView } from "./glossaryOpen";
 import { revealEntry } from "./glossaryReveal";
 
 export { LONE_TEXT };
@@ -53,6 +55,16 @@ export class GlossaryView extends ItemView {
       if (this.inputEl) this.inputEl.value = "";
     }
     if (this.listEl) await this.refresh();
+  }
+
+  /** The "•••" menu: the standard items, then Flashcards for this book. */
+  onPaneMenu(menu: Menu, source: string): void {
+    super.onPaneMenu(menu, source);
+    const root = this.root;
+    if (root === null) return;
+    menu.addItem((item) =>
+      item.setTitle("Flashcards").setIcon("layers").onClick(() => void openGeneratedView(this.app, VIEW_TYPE_FLASHCARDS, root)),
+    );
   }
 
   async onOpen(): Promise<void> {
@@ -161,9 +173,7 @@ export class GlossaryView extends ItemView {
       return this.onEntryClick(el, e);
     }
     const s = el.createSpan({ cls: "bookspaces-glossary-sentence" });
-    s.appendChild(document.createTextNode(e.sentence.slice(0, e.hl[0])));
-    if (e.hl[1] > e.hl[0]) s.createEl("strong", { text: e.sentence.slice(e.hl[0], e.hl[1]) });
-    s.appendChild(document.createTextNode(e.sentence.slice(e.hl[1])));
+    drawSentence(s, e.sentence, e.hl);
     this.onEntryClick(el, e);
   }
 

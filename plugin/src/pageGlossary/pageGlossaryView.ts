@@ -3,6 +3,7 @@
 // (graph, PDF, image, a panel) is active; it empties only when that page is deleted.
 
 import { ItemView, Platform, debounce, type TAbstractFile, type TFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import { drawSentence } from "../glossary";
 import { loadBooks } from "../vault/books";
 import { termSourceFor, openTermOnPage } from "../termMarks";
 import { PageGlossaryModel, type PageState } from "./pageGlossaryModel";
@@ -153,9 +154,7 @@ export class PageGlossaryView extends ItemView {
     const e = item.entry;
     if (e.lone || !e.sentence) return void el.createSpan({ cls: `bookspaces-pg-text${e.lone ? " is-lone" : ""}`, text: item.text });
     const s = el.createSpan({ cls: "bookspaces-pg-text" });
-    s.appendChild(document.createTextNode(e.sentence.slice(0, e.hl[0])));
-    if (e.hl[1] > e.hl[0]) s.createEl("strong", { text: e.sentence.slice(e.hl[0], e.hl[1]) });
-    s.appendChild(document.createTextNode(e.sentence.slice(e.hl[1])));
+    drawSentence(s, e.sentence, e.hl);
   }
 
   private async openEntry(state: Ready, item: PageItem): Promise<void> {

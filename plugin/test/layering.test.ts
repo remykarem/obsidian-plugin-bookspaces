@@ -73,6 +73,19 @@ describe("layering", () => {
     expect(violations("tags", ["core", "vault", "glossary"])).toEqual([]);
   });
 
+  it("flashcards/ imports only core/, vault/ and glossary/, never panel/", () => {
+    expect(violations("flashcards", ["core", "vault", "glossary"])).toEqual([]);
+  });
+
+  it("only main.ts imports flashcards/, and only through its index", () => {
+    const hits: string[] = [];
+    for (const f of walk(src).filter((x) => !x.includes("/flashcards/"))) {
+      for (const s of specs(readFileSync(f, "utf8"))) if (/flashcards\//.test(s) && !/flashcards\/index$/.test(s)) hits.push(`${f}: ${s}`);
+      if (!f.endsWith("/main.ts") && specs(readFileSync(f, "utf8")).some((s) => /(^|\/)flashcards$/.test(s))) hits.push(`${f}: imports flashcards`);
+    }
+    expect(hits).toEqual([]);
+  });
+
   it("termMarks/ imports only core/, vault/, glossary/ and storage/, never panel/", () => {
     expect(violations("termMarks", ["core", "vault", "glossary", "storage"])).toEqual([]);
   });

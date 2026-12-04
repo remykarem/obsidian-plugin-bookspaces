@@ -403,6 +403,24 @@ A row of eight icon buttons (the seven actions, then "More actions") sits direct
 
 **Unchanged.** Glossary/Tags/Page glossary scanning, missing-link creation, Split, Convert, Refresh titles and folder seeding stay Markdown-only (no `.base` is ever seeded).
 
+## 6h. Flashcards
+
+Flashcards built from a book's Glossary: a generated, read-only view (`ItemView` type `bookspaces-flashcards`, title "Flashcards · <book title>", icon `layers`). Nothing is written to the vault and nothing is saved: no scoring, no right and wrong, no spaced repetition.
+
+**Entry point.** The Glossary tab's "•••" menu (`ItemView.onPaneMenu`; the standard items stay, "Flashcards" with the `layers` icon is added after them) opens the view for that Glossary's book in the main area, reusing an existing Flashcards leaf (as the Glossary and Tags do, via `openGeneratedView`). There is no command and no ribbon icon. The Glossary imports only the view-type string (`core/viewTypes.ts`), so `glossary/` never imports `flashcards/`.
+
+**Deck.** One card per line the Glossary page lists for the book (including terms defined through the user's definition patterns), in random order (Fisher-Yates, `Math.random`; the generator is injectable for tests), reshuffled every time the view is opened (every `setState`, also for the same book) and when Shuffle is pressed (which starts again from the first card). A term alone on its page ("(see page)") is a card too: its back has no definition, only the from line. While the glossary is still being scanned the view says "Loading…" and builds the deck when scanning is done. Afterwards the deck is stable: later glossary changes add and reorder nothing; a card whose term is no longer defined on its page (matched by page and lower-cased term, as offsets move while typing) is dropped, the view moving on to the next card, and with none left it says "This book has no glossary terms yet." (also the message for a book that never had terms). A missing book says "This book is no longer available."; a book with the glossary off says "The glossary is turned off for this book."
+
+**Card.** Front: the term only, large, bold, centred. Back: the sentence exactly as the Glossary page shows it (the term in bold, drawn by the shared `drawSentence`), then a small muted underlined "from <page title>" button that opens that page at the definition (`openGlossaryEntry` and `openFromGeneratedView`; it does not flip the card). A click or tap flips the card with a CSS 3D animation (`prefers-reduced-motion: reduce` switches without animation); the card is `role="button"`, `tabindex="0"`, `aria-label="Flip card"`, `aria-pressed`, with `aria-live="polite"` on the content; the face turned away is `aria-hidden` and its from button leaves the tab order. Moving to another card replaces the card element, so it shows its front with no animation. Long definitions scroll inside the back face.
+
+**Navigation.** Below the card: previous (`chevron-left`, "Previous card"), the counter "3 / 24", next (`chevron-right`, "Next card"); both wrap around at the ends; a "Shuffle" button (`shuffle`) below. 40 px buttons, 44 px on mobile. Keyboard, only while focus is inside the view and not in a text field, without Ctrl, Alt or Cmd: ArrowLeft and ArrowRight move; Space and Enter flip (default prevented so the page does not scroll) unless focus is on a button, which keeps its own Enter and Space. On desktop the first card takes focus when the deck is built. No swipe gestures (they would fight Obsidian's drawers).
+
+**Layout.** Centred, max width 32rem, card height `min(22rem, 60vh)` with a minimum of 14rem, theme variables only, so it follows light and dark.
+
+**State.** `getState()` holds the book root only (like Tags); a restored tab rebuilds and reshuffles the deck.
+
+**Code.** `flashcards/`: `deck.ts` (pure: `Card<T> {front, back, backBold, from, source}`, `shuffle`, `buildDeck`, `nextIndex`, `prevIndex`, `counterText`, `pruneDeck`, so other card sources can be added later), `flashcardsCards.ts` (glossary line to card), `flashcardsView.ts`, `flashcardsOpen.ts`, `index.ts`. It imports only `core/`, `vault/` and `glossary/`, never `panel/`; only `main.ts` imports it, through its index (`test/layering.test.ts`). View members are prefixed `fc` so none shadows an Obsidian View member.
+
 ## 7. Backward compatibility (uninstall-safe)
 
 Rule: **the plugin is only a view and an editor. Everything that matters is in plain files.**
