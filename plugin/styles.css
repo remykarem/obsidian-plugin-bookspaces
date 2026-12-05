@@ -338,3 +338,9 @@ body.is-mobile .bookspaces-term-icon { width: 1.1em; height: 1.1em; padding: 0.1
 .bookspaces-fc-shuffle-icon { display: inline-flex; }
 body.is-mobile .bookspaces-fc-btn, body.is-mobile .bookspaces-fc-shuffle { min-width: 44px; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .bookspaces-fc-inner { transition: none; } }
+.bookspaces-fc-quote { font-style: italic; text-align: left; }
+.bookspaces-fc-quote > :first-child { margin-top: 0; }
+.bookspaces-fc-quote > :last-child { margin-bottom: 0; }
+.bookspaces-fc-frontless .bookspaces-fc-inner { transition: none; }
+.bookspaces-fc-frontless .bookspaces-fc-back { transform: none; }
+.bookspaces-fc-frontless { cursor: default; }

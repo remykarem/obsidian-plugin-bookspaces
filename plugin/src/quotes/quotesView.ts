@@ -1,6 +1,9 @@
 // The Quotes page: a read-only view generated from the quotes in a book's pages. Nothing is written to the vault.
 
 import { Component, ItemView, MarkdownRenderer, type TAbstractFile, type ViewStateResult, type WorkspaceLeaf, debounce } from "obsidian";
+import type { Menu } from "obsidian";
+import { VIEW_TYPE_FLASHCARDS } from "../core/viewTypes";
+import { openGeneratedView } from "../glossary";
 import { filterQuotes, isLongQuote, type PageQuote } from "../core/quotes";
 import { loadBooks, type LoadedBook } from "../vault/books";
 import { isInside } from "../vault/vaultIndex";
@@ -45,6 +48,16 @@ export class QuotesView extends ItemView {
     const root = (state as { root?: unknown } | null)?.root;
     this.qtRoot = typeof root === "string" ? root : null;
     if (this.qtList) await this.qtRefresh();
+  }
+
+  /** The "•••" menu: the standard items, then Flashcards made from this book's quotes. */
+  onPaneMenu(menu: Menu, source: string): void {
+    super.onPaneMenu(menu, source);
+    const root = this.qtRoot;
+    if (root === null) return;
+    menu.addItem((item) =>
+      item.setTitle("Flashcards").setIcon("layers").onClick(() => void openGeneratedView(this.app, VIEW_TYPE_FLASHCARDS, root, { source: "quotes" })),
+    );
   }
 
   async onOpen(): Promise<void> {

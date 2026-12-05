@@ -77,8 +77,8 @@ describe("layering", () => {
     expect(violations("quotes", ["core", "vault", "glossary"])).toEqual([]);
   });
 
-  it("flashcards/ imports only core/, vault/ and glossary/, never panel/", () => {
-    expect(violations("flashcards", ["core", "vault", "glossary"])).toEqual([]);
+  it("flashcards/ imports only core/, vault/, glossary/ and quotes/ (its card sources), never panel/", () => {
+    expect(violations("flashcards", ["core", "vault", "glossary", "quotes"])).toEqual([]);
   });
 
   it("only main.ts imports flashcards/, and only through its index", () => {

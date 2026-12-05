@@ -62,11 +62,11 @@ function walk(v: FlashcardsView): string[] {
 }
 
 describe("Flashcards view", () => {
-  it("identifies itself with a plain icon string and 'Flashcards · book' as its title", async () => {
+  it("identifies itself with a plain icon string and 'Flashcards · Glossary · book' as its title", async () => {
     const v = await mountView(await vault());
     expect(v.getViewType()).toBe("bookspaces-flashcards");
     expect(v.getViewType()).toBe(VIEW_TYPE_FLASHCARDS);
-    expect(v.getDisplayText()).toBe("Flashcards · Guide");
+    expect(v.getDisplayText()).toBe("Flashcards · Glossary · Guide");
     expect(typeof v.getIcon()).toBe("string");
   });
 
@@ -318,18 +318,26 @@ describe("states", () => {
 });
 
 describe("state and restore", () => {
-  it("getState keeps the book root only; setState before or after onOpen both work", async () => {
+  it("getState keeps the book root and the source; setState before or after onOpen both work", async () => {
     const app = await vault();
     const v = await mountView(app);
-    expect(v.getState()).toEqual({ root: "Guide" });
+    expect(v.getState()).toEqual({ root: "Guide", source: "glossary" });
     const restored = await mountView(app, { root: null });
     expect(restored.contentEl.textContent).toBe("This book is no longer available.");
     await restored.setState(v.getState());
     await settle(600);
     expect(count(restored)).toBe("1 / 4");
-    expect(restored.getDisplayText()).toBe("Flashcards · Guide");
+    expect(restored.getDisplayText()).toBe("Flashcards · Glossary · Guide");
     await restored.setState(null);
-    expect(restored.getState()).toEqual({ root: null });
+    expect(restored.getState()).toEqual({ root: null, source: "glossary" });
+  });
+
+  it("a state saved before there was a source (just the root) restores as the Glossary", async () => {
+    const restored = await mountView(await vault(), { root: null });
+    await restored.setState({ root: "Guide" });
+    await settle(600);
+    expect(count(restored)).toBe("1 / 4");
+    expect(restored.getState()).toEqual({ root: "Guide", source: "glossary" });
   });
 
   it("onOpen is idempotent: calling it again leaves one card and one set of buttons", async () => {
@@ -349,7 +357,7 @@ describe("state and restore", () => {
   it("openFlashcards opens (or reuses) the view for a book, in the main area", async () => {
     const app = await vault();
     await openFlashcards(app as never, "Guide");
-    expect(app.workspace.viewStates).toEqual([{ type: "bookspaces-flashcards", state: { root: "Guide" }, active: true }]);
+    expect(app.workspace.viewStates).toEqual([{ type: "bookspaces-flashcards", state: { root: "Guide", source: "glossary" }, active: true }]);
   });
 });
 

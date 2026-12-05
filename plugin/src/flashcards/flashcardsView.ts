@@ -1,13 +1,12 @@
-// Flashcards: a read-only view that quizzes a book's Glossary, one card per term. Nothing is written or saved.
+// Flashcards: a read-only view that quizzes a book's cards (its Glossary), one per term. Nothing is written or saved.
 
-import { ItemView, Platform, debounce, setIcon, type TAbstractFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import { Component, ItemView, Platform, debounce, setIcon, type TAbstractFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { VIEW_TYPE_FLASHCARDS } from "../core/viewTypes";
-import { GlossaryModel, drawSentence, openFromGeneratedView, openGlossaryEntry, type GlossaryEntry } from "../glossary";
 import { bookLabel, loadBooks, type LoadedBook } from "../vault/books";
 import { buildDeck, counterText, nextIndex, pruneDeck, prevIndex, shuffle, type Card, type Rng } from "./deck";
-import { cardFromGlossary, glossaryCardKey } from "./flashcardsCards";
-
-type GlossaryCard = Card<GlossaryEntry>;
+import type { FlashcardSource, FlashcardSourceId } from "./flashcardsSource";
+import { glossarySource } from "./glossarySource";
+import { quotesSource } from "./quotesSource";
 
 const TYPING = "input, textarea, select, [contenteditable]";
 const CONTROLS = "button, a, " + TYPING;
@@ -17,10 +16,16 @@ export class FlashcardsView extends ItemView {
   /** The book (root folder path) whose glossary is quizzed; kept in the view state so the tab restores. */
   private fcRoot: string | null = null;
   private fcTitle = "";
-  private fcModel = new GlossaryModel(this.app);
+  private fcSources: Record<FlashcardSourceId, FlashcardSource> = { glossary: glossarySource(this.app), quotes: quotesSource(this.app) };
+  /** What the cards are made from; kept in the view state, so the tab restores. A state without it is the Glossary (older tabs). */
+  private fcSource: FlashcardSource = this.fcSources.glossary;
+  /** Owns the rendered content of the card on screen. */
+  private fcOwner: Component | null = null;
+  /** Numbers each read, so a slow one that was overtaken does not draw over a newer one. */
+  private fcSeq = 0;
   private fcBooks: LoadedBook[] = [];
   /** Null until the glossary has been scanned; then fixed (cards may drop out, none are added or moved). */
-  private fcDeck: GlossaryCard[] | null = null;
+  private fcDeck: Card[] | null = null;
   private fcPos = 0;
   private fcFlipped = false;
   private fcBodyEl!: HTMLElement;
@@ -37,18 +42,22 @@ export class FlashcardsView extends ItemView {
     return VIEW_TYPE_FLASHCARDS;
   }
   getDisplayText(): string {
-    return this.fcTitle ? `Flashcards · ${this.fcTitle}` : "Flashcards";
+    return this.fcTitle ? `Flashcards · ${this.fcSource.label} · ${this.fcTitle}` : "Flashcards";
   }
   getIcon(): string {
     return "layers";
   }
   getState(): Record<string, unknown> {
-    return { root: this.fcRoot };
+    return { root: this.fcRoot, source: this.fcSource.id };
   }
   /** Called each time the view is opened (also for the same book): the deck is built and shuffled again. */
   async setState(state: unknown, _result?: ViewStateResult): Promise<void> {
     const root = (state as { root?: unknown } | null)?.root;
     this.fcRoot = typeof root === "string" ? root : null;
+    const id = (state as { source?: unknown } | null)?.source;
+    this.fcSource = id === "quotes" ? this.fcSources.quotes : this.fcSources.glossary;
+    this.fcSeq++; // a read for the previous source must not draw
+    this.fcTitle = "";
     this.fcDeck = null;
     this.fcPos = 0;
     this.fcFlipped = false;
@@ -61,6 +70,7 @@ export class FlashcardsView extends ItemView {
 
   async onClose(): Promise<void> {
     this.fcRefreshSoon.cancel();
+    this.fcDropOwner();
     this.fcBuilt = false;
     this.fcEventsOn = false;
   }
@@ -85,9 +95,10 @@ export class FlashcardsView extends ItemView {
 
   private fcRegisterEvents(): void {
     const { vault } = this.app;
-    this.register(this.fcModel.subscribe(() => this.fcRefreshSoon()));
+    const all = Object.values(this.fcSources);
+    for (const src of all) this.register(src.subscribe(() => src === this.fcSource && this.fcRefreshSoon()));
     const on = (kind: "create" | "delete" | "modify", f: TAbstractFile) => {
-      this.fcModel.fileEvent(kind, f);
+      all.forEach((src) => src.fileEvent(kind, f));
       if (kind !== "modify") this.fcRefreshSoon();
     };
     this.registerEvent(vault.on("create", (f) => on("create", f)));
@@ -95,7 +106,13 @@ export class FlashcardsView extends ItemView {
     this.registerEvent(vault.on("modify", (f) => on("modify", f)));
     this.registerEvent(
       vault.on("rename", (f, old) => {
-        this.fcModel.fileEvent("rename", f, old);
+        all.forEach((src) => src.fileEvent("rename", f, old));
+        this.fcRefreshSoon();
+      }),
+    );
+    this.registerEvent(
+      this.app.metadataCache.on("resolved", () => {
+        all.forEach((src) => src.reset?.());
         this.fcRefreshSoon();
       }),
     );
@@ -103,28 +120,37 @@ export class FlashcardsView extends ItemView {
 
   private async fcRefresh(): Promise<void> {
     this.fcBooks = await loadBooks(this.app);
-    this.fcUpdate();
+    await this.fcUpdate();
+  }
+
+  private fcDropOwner(): void {
+    if (this.fcOwner) this.removeChild(this.fcOwner);
+    this.fcOwner = null;
   }
 
   private fcMessage(text: string): void {
+    this.fcDropOwner();
     this.fcCardHostEl = this.fcCountEl = null;
     this.fcBodyEl.empty();
     this.fcBodyEl.createDiv({ cls: "bookspaces-hint", text });
   }
 
-  /** Build the deck once scanning is done; afterwards only drop cards whose term is no longer defined on their page. */
-  private fcUpdate(): void {
+  /** Build the deck once scanning is done; afterwards only drop cards whose source (term, quote) is gone from its page. */
+  private async fcUpdate(): Promise<void> {
     const loaded = this.fcBooks.find((b) => b.root === this.fcRoot);
     if (!loaded) return this.fcMessage("This book is no longer available.");
     this.fcSetTitle(bookLabel(this.app, loaded));
-    if (!loaded.book.options.glossary) return this.fcMessage("The glossary is turned off for this book.");
-    const d = this.fcModel.data(loaded, this.fcBooks);
+    const off = this.fcSource.unavailable(loaded);
+    if (off) return this.fcMessage(off);
+    const seq = ++this.fcSeq;
+    const d = await this.fcSource.load(loaded, this.fcBooks);
+    if (seq !== this.fcSeq) return;
     if (this.fcDeck === null) {
       if (d.loading) return this.fcMessage("Loading…");
-      this.fcDeck = buildDeck(d.entries.map(cardFromGlossary), this.fcRng);
+      this.fcDeck = buildDeck(d.cards, this.fcRng);
       return this.fcDrawAll(true);
     }
-    if (!d.loading) this.fcPrune(d.entries);
+    if (!d.loading) this.fcPrune(d.cards);
   }
 
   private fcSetTitle(title: string): void {
@@ -133,10 +159,10 @@ export class FlashcardsView extends ItemView {
     (this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
   }
 
-  private fcPrune(entries: GlossaryEntry[]): void {
+  private fcPrune(cards: Card[]): void {
     if (!this.fcDeck) return;
-    const live = new Set(entries.map(glossaryCardKey));
-    const r = pruneDeck(this.fcDeck, this.fcPos, (c) => live.has(glossaryCardKey(c.source)));
+    const live = new Set(cards.map((c) => this.fcSource.key(c)));
+    const r = pruneDeck(this.fcDeck, this.fcPos, (c) => live.has(this.fcSource.key(c)));
     if (!r.changed) return;
     this.fcDeck = r.cards;
     this.fcPos = r.pos;
@@ -148,8 +174,11 @@ export class FlashcardsView extends ItemView {
   /** The whole page: the card and the buttons, or a message when there is no card. */
   private fcDrawAll(focusCard: boolean): void {
     const deck = this.fcDeck ?? [];
-    if (!deck.length) return this.fcMessage("This book has no glossary terms yet.");
+    if (!deck.length) return this.fcMessage(this.fcSource.emptyMessage);
     this.fcBodyEl.empty();
+    this.fcDropOwner();
+    this.fcOwner = new Component();
+    this.addChild(this.fcOwner);
     this.fcCardHostEl = this.fcBodyEl.createDiv({ cls: "bookspaces-fc-card-host" });
     this.fcDrawNav(this.fcBodyEl);
     this.fcShowCard(focusCard && !Platform.isPhone);
@@ -188,7 +217,7 @@ export class FlashcardsView extends ItemView {
     if (focus || hadFocus) el.focus();
   }
 
-  private fcBuildCard(host: HTMLElement, card: GlossaryCard): HTMLElement {
+  private fcBuildCard(host: HTMLElement, card: Card): HTMLElement {
     const el = host.createDiv({ cls: "bookspaces-fc-card" });
     el.setAttribute("role", "button");
     el.setAttribute("tabindex", "0");
@@ -196,21 +225,29 @@ export class FlashcardsView extends ItemView {
     el.setAttribute("aria-pressed", "false");
     const inner = el.createDiv({ cls: "bookspaces-fc-inner" });
     inner.setAttribute("aria-live", "polite");
-    const front = inner.createDiv({ cls: "bookspaces-fc-face bookspaces-fc-front" });
-    front.createDiv({ cls: "bookspaces-fc-term", text: card.front });
+    if (card.front) {
+      const front = inner.createDiv({ cls: "bookspaces-fc-face bookspaces-fc-front" });
+      front.createDiv({ cls: "bookspaces-fc-term", text: card.front });
+    } else {
+      // Nothing to ask: the card is only its answer, already showing, and a tap does nothing.
+      el.addClass("bookspaces-fc-frontless");
+      el.setAttribute("aria-label", "Card");
+      el.removeAttribute("aria-pressed");
+      el.removeAttribute("role");
+    }
     this.fcBuildBack(inner.createDiv({ cls: "bookspaces-fc-face bookspaces-fc-back" }), card);
     el.addEventListener("click", () => this.fcFlip());
     this.fcApplyFlip(el);
     return el;
   }
 
-  private fcBuildBack(back: HTMLElement, card: GlossaryCard): void {
+  private fcBuildBack(back: HTMLElement, card: Card): void {
     const text = back.createDiv({ cls: "bookspaces-fc-text" });
-    if (card.back) drawSentence(text.createSpan(), card.back, card.backBold ?? [0, 0]);
+    this.fcSource.drawBack(text, card, this.fcOwner!);
     const from = back.createEl("button", { cls: "bookspaces-fc-from", text: `from ${card.from}` });
     from.addEventListener("click", (ev) => {
       ev.stopPropagation(); // opening the page must not flip the card
-      void openGlossaryEntry(this.app, card.source, (f, st) => openFromGeneratedView(this.app, f, st));
+      this.fcSource.openFrom(this.app, card);
     });
   }
 
@@ -219,6 +256,7 @@ export class FlashcardsView extends ItemView {
   }
 
   private fcFlip(): void {
+    if (!this.fcDeck?.[this.fcPos]?.front) return; // a card without a front has no other side
     this.fcFlipped = !this.fcFlipped;
     const el = this.fcCardEl();
     if (el) this.fcApplyFlip(el);
@@ -226,7 +264,9 @@ export class FlashcardsView extends ItemView {
 
   /** Show the face the state says; the face turned away is hidden from assistive tech and its link leaves the tab order. */
   private fcApplyFlip(el: HTMLElement): void {
+    const frontless = el.hasClass("bookspaces-fc-frontless");
     const flipped = this.fcFlipped;
+    if (frontless) return el.querySelector(".bookspaces-fc-from")?.setAttribute("tabindex", "0");
     el.toggleClass("is-flipped", flipped);
     el.setAttribute("aria-pressed", String(flipped));
     el.querySelector(".bookspaces-fc-front")?.setAttribute("aria-hidden", String(flipped));

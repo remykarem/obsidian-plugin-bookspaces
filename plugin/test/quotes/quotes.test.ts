@@ -270,7 +270,7 @@ describe("shape guard (Obsidian's open() broke on a view once)", () => {
 
   it("its own fields and methods are prefixed qt or are the standard view hooks", () => {
     const v = new QuotesView(new FakeLeaf(makeVault()) as unknown as WorkspaceLeaf);
-    const hooks = ["getViewType", "getDisplayText", "getIcon", "getState", "setState", "onOpen", "onClose", "constructor"];
+    const hooks = ["getViewType", "getDisplayText", "getIcon", "getState", "setState", "onOpen", "onClose", "onPaneMenu", "constructor"];
     const own = [...Object.getOwnPropertyNames(QuotesView.prototype), ...Object.getOwnPropertyNames(v)];
     expect(own.filter((n) => !n.startsWith("qt") && !hooks.includes(n) && !BASE.includes(n))).toEqual([]);
   });

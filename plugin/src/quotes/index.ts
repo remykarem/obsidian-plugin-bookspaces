@@ -2,3 +2,5 @@
 export { QuotesView } from "./quotesView";
 export { VIEW_TYPE_QUOTES, openQuotes } from "./quotesOpen";
 export { QuotesPanel } from "./quotesPanel";
+export { QuotesModel } from "./quotesModel";
+export { openQuote } from "./quotesLocate";
