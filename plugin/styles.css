@@ -385,3 +385,21 @@ body.is-mobile .bookspaces-fc-btn, body.is-mobile .bookspaces-fc-shuffle { min-w
 .bookspaces-fc-frontless .bookspaces-fc-inner { transition: none; }
 .bookspaces-fc-frontless .bookspaces-fc-back { transform: none; }
 .bookspaces-fc-frontless { cursor: default; }
+
+/* Imported glossary (SPEC 6k) */
+.bookspaces-import-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.bookspaces-import-tabs:empty { display: none; }
+.bookspaces-import-tab { padding: 4px 12px; border-radius: 6px; background: transparent; box-shadow: none; color: var(--text-muted); cursor: pointer; }
+.bookspaces-import-tab.is-active { background: var(--background-modifier-hover); color: var(--text-normal); font-weight: var(--font-semibold); }
+body.is-mobile .bookspaces-import-tab { min-height: 44px; min-width: 44px; }
+.bookspaces-import-pages { margin-top: 2px; color: var(--text-muted); font-size: var(--font-smallest); }
+.bookspaces-import-page { color: var(--text-muted); text-decoration: underline; cursor: pointer; }
+.bookspaces-import-page:hover { color: var(--text-normal); }
+.bookspaces-import-tag { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: var(--background-modifier-hover); color: var(--text-muted); font-size: var(--font-smallest); white-space: nowrap; }
+.bookspaces-import-note { margin-bottom: 8px; color: var(--text-muted); font-size: var(--font-ui-small); }
+.bookspaces-import-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; }
+.bookspaces-import-row-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bookspaces-import-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+body.is-mobile .bookspaces-import-row { min-height: 44px; }
+body.is-mobile .bookspaces-import-btn { min-height: 44px; min-width: 44px; }
+.bookspaces-import-modal { min-width: 0; }

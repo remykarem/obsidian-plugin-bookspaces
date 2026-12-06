@@ -4,8 +4,8 @@
 
 import type { App, TAbstractFile } from "obsidian";
 import { buildMatcher, type TermMatcher } from "../core/termMatcher";
-import { GlossaryModel, indexFor, settingsFor, type GlossaryEntry } from "../glossary";
-import { loadedBooksNow } from "../vault/books";
+import { GlossaryModel, importedBooks, indexFor, mergeEntries, settingsFor, type GlossaryEntry } from "../glossary";
+import { bookLabel, loadedBooksNow } from "../vault/books";
 import { findManifests, isBookFile, owningRoot, rootOf } from "../vault/vaultIndex";
 import { termMarksFor } from "./termMarksSettings";
 
@@ -13,9 +13,9 @@ import { termMarksFor } from "./termMarksSettings";
 export interface BookTerms {
   root: string;
   matcher: TermMatcher;
-  /** The first glossary entry of a matched term (`TermMatch.key`). */
+  /** The first glossary entry of a matched term (`TermMatch.key`): this book's own when it has one, else the first imported book's. */
   entryOf(key: string): GlossaryEntry | undefined;
-  /** Every glossary entry of a matched term, in book order (more than one page means it is defined in several places). */
+  /** Every glossary entry of a matched term: this book's in book order, then each imported book's (more than one page means it is defined in several places). */
   entriesOf(key: string): GlossaryEntry[];
   /** The term keys the page at `path` defines itself (cached per page; a new BookTerms is built when the index changes). Those get no icon on that page. */
   definedOn(path: string): ReadonlySet<string>;
@@ -57,14 +57,20 @@ export class TermSource {
     const root = owningRoot(findManifests(this.app).map(rootOf), path);
     const loaded = root === null ? undefined : loadedBooksNow(this.app).find((b) => b.root === root);
     if (root === null || !loaded) return null;
-    const stamp = `${indexFor(this.app).version}|${settingsFor(this.app).compiled().key}|${this.pages}`;
+    const books = loadedBooksNow(this.app);
+    const imported = importedBooks(loaded, books).map((b) => `${b.root}|${bookLabel(this.app, b)}|${b.book.options.glossary}`).join("\u0001");
+    const stamp = `${indexFor(this.app).version}|${settingsFor(this.app).compiled().key}|${this.pages}|${imported}`;
     const have = this.built.get(root);
     if (have && have.stamp === stamp && !have.loading && have.loadedRef === loaded) return have.terms;
     return this.build(root, loaded, stamp);
   }
 
   private build(root: string, loaded: Parameters<GlossaryModel["data"]>[0], stamp: string): BookTerms | null {
-    const { entries, loading } = this.model.data(loaded, loadedBooksNow(this.app));
+    const books = loadedBooksNow(this.app);
+    const own = this.model.data(loaded, books);
+    const imported = this.model.imported(loaded, books);
+    const entries = mergeEntries(own.entries, imported.lists); // the book read comes first: its term wins the underline, tooltip and icon
+    const loading = own.loading || imported.loading;
     const all = new Map<string, GlossaryEntry[]>();
     for (const e of entries) all.set(e.term.toLowerCase(), [...(all.get(e.term.toLowerCase()) ?? []), e]);
     const matcher = buildMatcher(entries.map((e) => e.term));

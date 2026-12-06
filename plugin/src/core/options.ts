@@ -23,6 +23,8 @@ export interface Options {
   /** Show reading progress (dots, bar, mark-as-read items). Pages are still recorded as read when off. */
   progress: boolean;
   exclude: string[];
+  /** Root folder paths of the books whose glossary terms this book also uses (underlines, Glossary tab, Page glossary). Not followed further. */
+  importGlossary: string[];
   newPages: "parent" | "root" | "ask";
 }
 
@@ -117,6 +119,9 @@ export const OPTION_SCHEMA: readonly OptionSpec[] = [
   { key: "bookspaceExclude", field: "exclude", kind: "stringList", default: [],
     label: "Excluded folders", description: "Folder names to leave out of the unsorted list.",
     why: "expected a list of folder names" },
+  { key: "bookspaceImportGlossary", field: "importGlossary", kind: "stringList", default: [],
+    label: "Imported glossaries", description: "Root folders of other books whose glossary terms this book also marks. Set it from the gear menu (Import glossary from…).",
+    why: "expected a list of book folder paths" },
   { key: "bookspaceNewPages", field: "newPages", kind: "enum",
     values: ["parent", "root", "ask"], default: "parent",
     label: "New pages", description: "Where new pages are created.",

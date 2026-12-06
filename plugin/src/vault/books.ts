@@ -1,4 +1,5 @@
 import { Notice, type App, type TFile } from "obsidian";
+import { resolveImports } from "../core/importGlossary";
 import { parseBookspace, type Book } from "../core/parser";
 import { findManifests, rootOf } from "./vaultIndex";
 
@@ -11,6 +12,8 @@ export interface LoadedBook {
   book: Book;
   /** The BOOKSPACE.md text this was parsed from (rows record their exact source line for edit guards). */
   text: string;
+  /** Root folders of the books whose glossary this book imports, resolved: only known books other than itself, each once (`bookspaceImportGlossary`). */
+  imports: string[];
 }
 
 const lastLoaded = new WeakMap<App, LoadedBook[]>();
@@ -23,9 +26,15 @@ export async function loadBooks(app: App): Promise<LoadedBook[]> {
   const books = await Promise.all(
     manifests.map(async (manifest) => {
       const text = await app.vault.cachedRead(manifest);
-      return { manifest, root: rootOf(manifest), book: parseBookspace(text), text };
+      return { manifest, root: rootOf(manifest), book: parseBookspace(text), text, imports: [] as string[] };
     }),
   );
+  const roots = books.map((b) => b.root);
+  for (const b of books) {
+    const { roots: imports, warnings } = resolveImports(b.root, b.book.options.importGlossary, roots);
+    b.imports = imports;
+    b.book.warnings.push(...warnings);
+  }
   lastLoaded.set(app, books);
   return books;
 }

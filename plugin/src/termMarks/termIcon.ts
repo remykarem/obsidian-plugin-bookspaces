@@ -19,10 +19,11 @@ export function iconName(): string {
   }
 }
 
-/** The tooltip of a matched term: the first entry's text as the Glossary page shows it. */
+/** The tooltip of a matched term: the first entry's text as the Glossary page shows it, and the book it comes from when imported. */
 export function tooltipFor(terms: BookTerms, key: string): string {
   const e = terms.entryOf(key);
-  return e ? entryText(e) : "";
+  if (!e) return "";
+  return e.fromBook ? `${entryText(e)} (from ${e.fromBook.title})` : entryText(e);
 }
 
 /** The "?" icon element (a widget in the editor, a span in reading view). It holds no text. */

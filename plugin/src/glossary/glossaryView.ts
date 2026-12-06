@@ -2,13 +2,15 @@
 
 import { ItemView, type Menu, type TAbstractFile, type TFile, type ViewStateResult, type WorkspaceLeaf, debounce } from "obsidian";
 import { VIEW_TYPE_FLASHCARDS } from "../core/viewTypes";
-import { loadBooks, type LoadedBook } from "../vault/books";
+import { bookLabel, loadBooks, type LoadedBook } from "../vault/books";
+import { MANIFEST_NAME } from "../vault/vaultIndex";
 import { NO_DEFINITION_TEXT, groupByLetter, type GlossaryEntry } from "./glossary";
 import { openGlossaryEntry } from "./glossaryJump";
 import { GlossaryModel } from "./glossaryModel";
 import { drawSentence } from "./glossaryText";
 import { VIEW_TYPE_GLOSSARY, openFromGeneratedView, openGeneratedView } from "./glossaryOpen";
 import { revealEntry } from "./glossaryReveal";
+import { importedBooks, type MentionedEntry } from "./importedTerms";
 
 /** How long a jumped-to entry stays highlighted. */
 export const FLASH_MS = 2500;
@@ -18,6 +20,9 @@ export class GlossaryView extends ItemView {
   root: string | null = null;
   private model = new GlossaryModel(this.app);
   private filter = "";
+  /** The tab shown: "" is this book's own terms, else the root folder of an imported book (SPEC 6k). */
+  private activeTab = "";
+  private tabsEl!: HTMLElement;
   private listEl!: HTMLElement;
   private inputEl: HTMLInputElement | null = null;
   private books: LoadedBook[] = [];
@@ -48,6 +53,7 @@ export class GlossaryView extends ItemView {
     const term = (state as { term?: unknown } | null)?.term;
     if (typeof term === "string" && term) {
       this.pendingTerm = term.toLowerCase();
+      this.activeTab = ""; // a term to jump to is one of this book's own
       this.flashUntil = 0;
       this.filter = "";
       if (this.inputEl) this.inputEl.value = "";
@@ -70,6 +76,8 @@ export class GlossaryView extends ItemView {
     el.empty();
     el.addClass("bookspaces-glossary-view");
     const page = el.createDiv({ cls: "bookspaces-glossary-page" });
+    this.tabsEl = page.createDiv({ cls: "bookspaces-import-tabs" });
+    this.tabsEl.setAttribute("role", "tablist");
     const input = page.createEl("input", { cls: "bookspaces-glossary-filter", type: "search" });
     input.setAttribute("placeholder", "Filter glossary…");
     this.inputEl = input;
@@ -95,7 +103,7 @@ export class GlossaryView extends ItemView {
     this.register(this.model.subscribe(() => this.refreshSoon()));
     const on = (kind: "create" | "delete" | "modify", f: TAbstractFile) => {
       this.model.fileEvent(kind, f);
-      if (kind !== "modify") this.refreshSoon();
+      if (kind !== "modify" || f.name === MANIFEST_NAME) this.refreshSoon(); // a manifest edit can change the imports
     };
     this.registerEvent(vault.on("create", (f) => on("create", f)));
     this.registerEvent(vault.on("delete", (f) => on("delete", f)));
@@ -124,8 +132,11 @@ export class GlossaryView extends ItemView {
 
   private draw(): void {
     const loaded = this.current();
+    if (!loaded?.book.options.glossary) this.tabsEl.empty();
     if (!loaded) return this.message("This book is no longer available.");
     if (!loaded.book.options.glossary) return this.message("The glossary is turned off for this book.");
+    const from = this.drawTabs(loaded);
+    if (from) return this.drawImported(loaded, from);
     const d = this.model.data(loaded, this.books, this.filter);
     this.listEl.empty();
     if (d.loading) this.listEl.createDiv({ cls: "bookspaces-hint", text: "Scanning glossary…" });
@@ -137,6 +148,55 @@ export class GlossaryView extends ItemView {
       for (const e of g.entries) this.drawEntry(e);
     }
     this.focusPending(d.loading);
+  }
+
+  /** The tab strip (only when the book imports glossaries); returns the imported book shown, if the active tab is one. */
+  private drawTabs(loaded: LoadedBook): LoadedBook | null {
+    const imported = importedBooks(loaded, this.books);
+    this.tabsEl.empty();
+    if (!imported.some((b) => b.root === this.activeTab)) this.activeTab = "";
+    if (!imported.length) return null;
+    const tabs: [string, string][] = [["", "This book"], ...imported.map((b): [string, string] => [b.root, `From ${bookLabel(this.app, b)}`])];
+    for (const [root, label] of tabs) {
+      const on = root === this.activeTab;
+      const btn = this.tabsEl.createEl("button", { cls: `bookspaces-import-tab${on ? " is-active" : ""}`, text: label });
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(on));
+      btn.addEventListener("click", () => {
+        this.activeTab = root;
+        this.draw();
+      });
+    }
+    return imported.find((b) => b.root === this.activeTab) ?? null;
+  }
+
+  /** The "From <book>" tab: that book's terms mentioned in this book's pages, each with the pages mentioning it. */
+  private drawImported(loaded: LoadedBook, from: LoadedBook): void {
+    const d = this.model.importedTab(loaded, this.books, from.root, this.filter);
+    this.listEl.empty();
+    if (d.loading) this.listEl.createDiv({ cls: "bookspaces-hint", text: "Scanning glossary…" });
+    if (!d.entries.length && !d.loading) {
+      return this.message(this.filter.trim() ? "No matches." : `None of ${bookLabel(this.app, from)}'s terms appear in this book's pages.`);
+    }
+    for (const g of groupByLetter(d.entries)) {
+      this.listEl.createEl("h2", { cls: "bookspaces-glossary-letter", text: g.letter });
+      for (const e of g.entries) this.drawImportedEntry(e as MentionedEntry);
+    }
+  }
+
+  private drawImportedEntry(e: MentionedEntry): void {
+    const el = this.drawEntry(e);
+    const line = el.createDiv({ cls: "bookspaces-import-pages" });
+    line.appendChild(document.createTextNode("Appears in "));
+    e.pages.forEach((p, i) => {
+      if (i) line.appendChild(document.createTextNode(", "));
+      const a = line.createEl("a", { cls: "bookspaces-import-page", text: p.title });
+      a.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const f = this.app.vault.getAbstractFileByPath(p.path);
+        if (f) void openFromGeneratedView(this.app, f as TFile);
+      });
+    });
   }
 
   /**
@@ -160,7 +220,7 @@ export class GlossaryView extends ItemView {
     setTimeout(() => el.removeClass("is-flashed"), left);
   }
 
-  private drawEntry(e: GlossaryEntry): void {
+  private drawEntry(e: GlossaryEntry): HTMLElement {
     const el = this.listEl.createDiv({ cls: "bookspaces-glossary-entry" });
     el.setAttr("title", e.title);
     el.dataset.term = e.term.toLowerCase();
@@ -170,6 +230,7 @@ export class GlossaryView extends ItemView {
     else drawSentence(el.createSpan({ cls: "bookspaces-glossary-sentence" }), e.sentence, e.hl);
     if (e.concept) el.createSpan({ cls: "bookspaces-glossary-source", text: e.title }); // "Concepts": the line is from the concepts file
     this.onEntryClick(el, e);
+    return el;
   }
 
   private onEntryClick(el: HTMLElement, e: GlossaryEntry): void {

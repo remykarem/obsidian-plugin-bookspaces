@@ -142,10 +142,12 @@ export class PageGlossaryView extends ItemView {
   private drawItem(box: HTMLElement, item: PageItem, state: Ready): void {
     const el = box.createDiv({ cls: "bookspaces-pg-entry" });
     el.dataset.term = item.key;
+    if (item.fromRoot !== undefined) el.dataset.from = item.fromRoot;
     el.createEl("strong", { cls: "bookspaces-pg-term", text: item.term });
     el.appendChild(document.createTextNode(" — ")); // as the main Glossary lists an entry: **term** — sentence
     this.drawText(el, item);
     if (item.more) el.createSpan({ cls: "bookspaces-pg-more", text: ` +${item.more} more` });
+    if (item.from) el.createSpan({ cls: "bookspaces-import-tag", text: `from ${item.from}` }); // a term of an imported book
     el.addEventListener("click", () => void this.openEntry(state, item));
   }
 
@@ -159,7 +161,7 @@ export class PageGlossaryView extends ItemView {
 
   private async openEntry(state: Ready, item: PageItem): Promise<void> {
     if (!state.terms) return;
-    await openTermOnPage(this.app, state.terms, item.key, state.path, (f, st) => openInPlace(this.app, f, st));
+    await openTermOnPage(this.app, state.terms, item.key, state.path, (f, st) => openInPlace(this.app, f, st), item.fromRoot);
     if (Platform.isPhone) this.app.workspace.rightSplit?.collapse(); // the drawer would cover the page
   }
 }

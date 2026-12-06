@@ -19,6 +19,8 @@ import { promptThenRun, type MenuHost, type Run } from "./menuHost";
 import { buildMenu, item, showAt, type MenuEntry } from "./menuSpec";
 import { expandCollapseEntries, optionMenuEntries } from "./optionsMenu";
 import { DEFAULT_OPTIONS } from "../../core/options";
+import { bookLabel, loadedBooksNow } from "../../vault/books";
+import { ImportGlossaryModal, importChoices } from "./importGlossaryModal";
 import { MANIFEST_NAME, makeDisplayTitle, unsortedTitle } from "../../vault/vaultIndex";
 import { refreshTitles } from "../../titles/refreshActions";
 import { noteConceptItem } from "../../concepts";
@@ -49,6 +51,17 @@ const resetProgressEntries = (host: MenuHost): MenuEntry[] =>
       ]
     : [];
 
+/** "Import glossary from…": a checklist of the other books, written to this book's `bookspaceImportGlossary`. */
+const importGlossaryEntry = (host: MenuHost, loaded: LoadedBook): MenuEntry => ({
+  title: "Import glossary from…",
+  icon: "library",
+  onClick: () => {
+    const title = bookLabel(host.app, loaded);
+    const choices = importChoices(host.app, loadedBooksNow(host.app), loaded, loaded.book.options.importGlossary);
+    new ImportGlossaryModal(host.app, title, choices, (roots) => void host.setOption(loaded.manifest, { bookspaceImportGlossary: roots })).open();
+  },
+});
+
 const withRule = (es: MenuEntry[]): MenuEntry[] => (es.length ? ["separator", ...es] : []);
 
 /** The gear menu. Every choice is written to this book's BOOKSPACE.md frontmatter. */
@@ -62,6 +75,7 @@ export function openOptionsMenu(host: MenuHost, ev: MouseEvent): void {
   const writable = host.writable();
   const entries: MenuEntry[] = [
     ...optionMenuEntries(o, set),
+    ...(writable ? ["separator" as const, importGlossaryEntry(host, writable)] : []),
     ...withRule(expandCollapseEntries(o, (t) => host.setAll(t))),
     "separator",
     ...addAtEndEntries(host, loaded),

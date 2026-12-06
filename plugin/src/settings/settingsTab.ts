@@ -62,6 +62,9 @@ export class BookspacesSettingTab extends PluginSettingTab {
     el.addClass("bookspaces-settings");
     this.drawTermMarks(el);
     this.drawPageGlossary(el);
+    new Setting(el)
+      .setName("Imported glossaries")
+      .setDesc("A book can use the glossary terms of other books. This is set per book: open the book's gear menu and choose Import glossary from…");
     new Setting(el).setName("Glossary definition patterns").setHeading();
     el.createDiv({
       cls: "setting-item-description",

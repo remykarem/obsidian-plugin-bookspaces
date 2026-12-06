@@ -10,6 +10,15 @@ export interface PageTerms {
   terms: Term[];
 }
 
+/** The book a line was imported from (`bookspaceImportGlossary`). */
+export interface ImportedFrom {
+  root: string;
+  /** The book's title, as the book list shows it. */
+  title: string;
+  /** Whether that book's own Glossary option is on (its Glossary page is only there then). */
+  glossary: boolean;
+}
+
 export interface GlossaryEntry extends Term {
   path: string;
   title: string;
@@ -17,6 +26,8 @@ export interface GlossaryEntry extends Term {
   order: number;
   /** A line of the book's concepts file rather than a bold term of a page: `path` is that file. */
   concept?: boolean;
+  /** Set only on a line imported from another book; `path` is then a page of that book. */
+  fromBook?: ImportedFrom;
 }
 
 /** The book's concepts file as a source of glossary lines. */

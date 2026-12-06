@@ -10,8 +10,8 @@ const run = (raw: Record<string, unknown>) => {
 
 describe("OPTION_SCHEMA", () => {
   it("has each key and field once", () => {
-    expect(new Set(OPTION_SCHEMA.map((s) => s.key)).size).toBe(14);
-    expect(new Set(OPTION_SCHEMA.map((s) => s.field)).size).toBe(14);
+    expect(new Set(OPTION_SCHEMA.map((s) => s.key)).size).toBe(15);
+    expect(new Set(OPTION_SCHEMA.map((s) => s.field)).size).toBe(15);
   });
   it("defaults equal DEFAULT_OPTIONS", () => {
     const d: Record<string, unknown> = {};
@@ -24,19 +24,20 @@ describe("OPTION_SCHEMA", () => {
     const { o, w } = run({
       bookspaceVersion: 3, bookspaceTitle: 5, bookspaceNumbered: true, bookspaceCollapsible: true,
       bookspaceStubs: ["empty"], bookspaceUnsorted: "hide", bookspaceGlossary: false, bookspaceTags: false, bookspaceTagsDisplay: "deep", bookspaceQuotes: false, bookspaceConcepts: false, bookspaceProgress: false,
-      bookspaceExclude: ["a"], bookspaceNewPages: "ask",
+      bookspaceExclude: ["a"], bookspaceImportGlossary: ["Notes"], bookspaceNewPages: "ask",
     });
     expect(w).toEqual([]);
     expect(o).toEqual({ version: 3, title: "5", numbered: true, collapsible: true,
-      stubs: ["empty"], unsorted: "hide", glossary: false, tags: false, tagsDisplay: "deep", quotes: false, concepts: false, progress: false, exclude: ["a"], newPages: "ask" });
+      stubs: ["empty"], unsorted: "hide", glossary: false, tags: false, tagsDisplay: "deep", quotes: false, concepts: false, progress: false, exclude: ["a"], importGlossary: ["Notes"], newPages: "ask" });
   });
   it("rejects bad values with the exact warning", () => {
     const bad = { bookspaceVersion: 0, bookspaceTitle: "", bookspaceNumbered: "x", bookspaceCollapsible: 1,
-      bookspaceStubs: ["x"], bookspaceUnsorted: "no", bookspaceGlossary: "yes", bookspaceTags: "no", bookspaceTagsDisplay: "both", bookspaceQuotes: "no", bookspaceConcepts: "no", bookspaceProgress: "no", bookspaceExclude: [1],
+      bookspaceStubs: ["x"], bookspaceUnsorted: "no", bookspaceGlossary: "yes", bookspaceTags: "no", bookspaceTagsDisplay: "both", bookspaceQuotes: "no", bookspaceConcepts: "no", bookspaceProgress: "no", bookspaceExclude: [1], bookspaceImportGlossary: "Notes",
       bookspaceNewPages: "nope" };
     const { o, w } = run(bad);
     expect(o).toEqual(DEFAULT_OPTIONS);
-    expect(w).toHaveLength(14);
+    expect(w).toHaveLength(15);
+    expect(w).toContain("bookspaceImportGlossary: expected a list of book folder paths; using the default");
     expect(w).toContain("bookspaceGlossary: expected true or false; using the default");
     expect(w[0]).toBe("bookspaceVersion: expected a positive integer; using the default");
   });

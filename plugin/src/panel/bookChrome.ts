@@ -7,7 +7,7 @@ export async function setOption(
   app: App,
   books: LoadedBook[],
   manifest: TFile,
-  values: Record<string, string | number | boolean>,
+  values: Record<string, string | number | boolean | string[]>,
 ): Promise<void> {
   const loaded = books.find((b) => b.manifest.path === manifest.path);
   if (loaded && loaded.book.options.version > SUPPORTED_VERSION) {
