@@ -151,20 +151,21 @@ export async function rollbackPage(app: App, file: TFile): Promise<void> {
  * Create the page for a stub entry at the place `bookspaceNewPages` says, turn the entry into
  * a link, and return the new file. Returns null if cancelled or impossible. Nothing is created
  * unless the entry is still where the panel thinks it is, and a page that can't be linked is
- * removed again.
+ * removed again. `ask: false` skips the folder question in "ask" mode (the caller already chose the parent); `folder` fixes the folder.
  */
 export async function createPageForStub(
   app: App,
   manifest: TFile,
   root: string,
   entry: StubEntry,
+  opts: { ask?: boolean; folder?: string } = {},
 ): Promise<TFile | null> {
   const verified = await verifyEntry(app, manifest, entry);
   if (!verified) return null;
   const book = parseBookspace(verified.text);
 
-  let folderOverride: string | undefined;
-  if (book.options.newPages === "ask") {
+  let folderOverride: string | undefined = opts.folder;
+  if (book.options.newPages === "ask" && opts.ask !== false && folderOverride === undefined) {
     folderOverride = await askFolder(app, root);
     if (folderOverride === undefined) return null;
   }

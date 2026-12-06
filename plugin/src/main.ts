@@ -1,4 +1,5 @@
 import { Notice, Plugin, TFolder } from "obsidian";
+import { conceptPageDeps } from "./bookCreation/conceptPageDeps";
 import { makeBook } from "./bookCreation/makeBook";
 import { pickBook } from "./bookCreation/bookPicker";
 import { MANIFEST_NAME, findManifests, owningRoot, rootOf } from "./vault/vaultIndex";
@@ -32,7 +33,7 @@ export default class BookspacesPlugin extends Plugin {
     this.registerView(VIEW_TYPE_GLOSSARY, (leaf) => new GlossaryView(leaf));
     this.registerView(VIEW_TYPE_TAGS, (leaf) => new TagsView(leaf));
     this.registerView(VIEW_TYPE_QUOTES, (leaf) => new QuotesView(leaf));
-    this.registerView(VIEW_TYPE_CONCEPTS, (leaf) => new ConceptsView(leaf));
+    this.registerView(VIEW_TYPE_CONCEPTS, (leaf) => new ConceptsView(leaf, conceptPageDeps(this.app)));
     this.registerView(VIEW_TYPE_FLASHCARDS, (leaf) => new FlashcardsView(leaf));
     this.addRibbonIcon("book-open", "Open Bookspaces", () => void this.activateView());
     this.registerCommands();

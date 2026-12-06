@@ -34,7 +34,7 @@ async function addStub(app: App, t: PageBelowTarget, title: string): Promise<num
 }
 
 /** Take the stub back out again when its page could not be created (cancelled folder pick, failure). */
-async function dropStub(app: App, manifest: TFile, line: number, title: string): Promise<void> {
+export async function dropStub(app: App, manifest: TFile, line: number, title: string): Promise<void> {
   await applyEdit(app, manifest, line, { type: "entry", title }, (text) => removeEntry(text, line));
 }
 

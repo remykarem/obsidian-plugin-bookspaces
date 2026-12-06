@@ -9,6 +9,7 @@ import { isInside } from "../vault/vaultIndex";
 import { ConceptsModel, type ConceptRow } from "./conceptsModel";
 import { confirmDeleteConcept, openConceptDialog } from "./conceptsModal";
 import { VIEW_TYPE_CONCEPTS } from "./conceptsOpen";
+import { CREATE_PAGE_ICON, CREATE_PAGE_TITLE, createConceptPage, type ConceptPageDeps } from "./createConceptPage";
 
 // Every own field and method is prefixed `cn`: Obsidian's View has members (open, close, load, file, ...) that a clash would break.
 export class ConceptsView extends ItemView {
@@ -27,7 +28,8 @@ export class ConceptsView extends ItemView {
   private cnRendered: Component | null = null;
   private cnRefreshSoon = debounce(() => void this.cnRefresh(), 150, true);
 
-  constructor(leaf: WorkspaceLeaf) {
+  /** `cnPageDeps`: what "Create page" needs from the panel side (given by main.ts). */
+  constructor(leaf: WorkspaceLeaf, private cnPageDeps?: ConceptPageDeps) {
     super(leaf);
   }
   getViewType(): string {
@@ -163,7 +165,7 @@ export class ConceptsView extends ItemView {
     head.createEl("strong", { cls: "bookspaces-concepts-term", text: c.term });
     const more = head.createEl("button", { cls: "bookspaces-concepts-more", text: "⋯" });
     more.setAttr("aria-label", `Actions for ${c.term}`);
-    more.addEventListener("click", (e) => this.cnMenu(e, c));
+    more.addEventListener("click", (e) => this.cnMenu(e, r));
     if (c.definition) {
       const def = el.createDiv({ cls: "bookspaces-concepts-definition" });
       void MarkdownRenderer.render(this.app, c.definition, def, conceptsPath(this.cnRoot ?? ""), owner);
@@ -175,15 +177,23 @@ export class ConceptsView extends ItemView {
     }
   }
 
-  private cnMenu(e: MouseEvent, c: ConceptRow["concept"]): void {
+  private cnMenu(e: MouseEvent, r: ConceptRow): void {
+    const c = r.concept;
     const root = this.cnRoot;
     if (root === null) return;
     const menu = new Menu();
     menu.addItem((i) =>
       i.setTitle("Edit…").setIcon("pencil").onClick(() => openConceptDialog(this.app, this.cnBooks, { root, fixed: true, edit: c }, () => void this.cnRefresh())),
     );
+    menu.addItem((i) => i.setTitle(CREATE_PAGE_TITLE).setIcon(CREATE_PAGE_ICON).onClick(() => this.cnCreatePage(r)));
     menu.addItem((i) => i.setTitle("Delete").setIcon("trash").setWarning(true).onClick(() => confirmDeleteConcept(this.app, root, c, () => void this.cnRefresh())));
     menu.showAtMouseEvent(e);
   }
-}
 
+  private cnCreatePage(r: ConceptRow): void {
+    const deps = this.cnPageDeps;
+    if (!deps) return;
+    const loaded = this.cnBooks.find((b) => b.root === this.cnRoot);
+    void createConceptPage(this.app, deps, loaded, r, () => void this.cnRefresh());
+  }
+}

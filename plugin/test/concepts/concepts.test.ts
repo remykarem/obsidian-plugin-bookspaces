@@ -203,7 +203,7 @@ describe("Concepts view", () => {
     const more = g.items()[1].querySelector<HTMLElement>(".bookspaces-concepts-more")!;
     expect(more.textContent).toBe("⋯");
     click(more);
-    expect(Menu.last!.titles).toEqual(["Edit…", "Delete"]);
+    expect(Menu.last!.titles).toEqual(["Edit…", "Create page", "Delete"]);
     Menu.last!.click("Edit…");
     expect(field(".bookspaces-concepts-input").value).toBe("Alpha");
     expect(field(".bookspaces-concepts-textarea").value).toBe("first letter");

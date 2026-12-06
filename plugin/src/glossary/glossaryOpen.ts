@@ -20,9 +20,9 @@ export const openGlossary = (app: App, root: string, term?: string): Promise<voi
  * Open a page from a generated page: on a phone just navigate; on a wide screen use the most recent
  * Markdown tab so the generated page stays where it is (a new tab when there is none).
  */
-export async function openFromGeneratedView(app: App, file: TFile, eState?: Record<string, unknown>): Promise<void> {
+export async function openFromGeneratedView(app: App, file: TFile, eState?: Record<string, unknown>, state?: Record<string, unknown>): Promise<void> {
   const { workspace } = app;
   const leaf = Platform.isMobile ? workspace.getLeaf(false) : (workspace.getLeavesOfType("markdown")[0] ?? workspace.getLeaf("tab"));
-  await leaf.openFile(file, eState ? { eState } : undefined);
+  await leaf.openFile(file, eState || state ? { ...(eState ? { eState } : {}), ...(state ? { state } : {}) } : undefined);
   workspace.setActiveLeaf(leaf, { focus: true });
 }

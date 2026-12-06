@@ -172,10 +172,11 @@ class TargetPicker extends SuggestModal<PlaceTarget> {
     app: App,
     private targets: PlaceTarget[],
     resolve: (t: PlaceTarget | null) => void,
+    placeholder: string,
   ) {
     super(app);
     this.choice = choiceResolver(resolve);
-    this.setPlaceholder("Place under…");
+    this.setPlaceholder(placeholder);
   }
   getSuggestions(query: string): PlaceTarget[] {
     const q = query.trim().toLowerCase();
@@ -215,9 +216,10 @@ export function pickTarget(
   text: string,
   exclude: ReadonlySet<number> = new Set(),
   display?: DisplayTitle,
+  placeholder = "Place under…",
 ): Promise<PlaceTarget | null> {
   const targets = placeTargets(book, text, display).filter((t) => t.line === null || !exclude.has(t.line));
-  return new Promise((resolve) => new TargetPicker(app, targets, resolve).open());
+  return new Promise((resolve) => new TargetPicker(app, targets, resolve, placeholder).open());
 }
 
 // ------------------------------------------------------------------ folder picker
