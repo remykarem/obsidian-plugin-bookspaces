@@ -56,8 +56,8 @@ describe("editor marks", () => {
     expect(icon.textContent).toBe("");
   });
 
-  it("shows (see page) for a lone term", () => {
-    expect(mount("a cache\n").view.dom.querySelector(".bookspaces-term")!.getAttribute("title")).toBe("(see page)");
+  it("shows No definition yet for a lone term", () => {
+    expect(mount("a cache\n").view.dom.querySelector(".bookspaces-term")!.getAttribute("title")).toBe("No definition yet");
   });
 
   it("skips code, links, URLs, headings, bold, comments and frontmatter", () => {

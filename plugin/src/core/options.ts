@@ -18,6 +18,8 @@ export interface Options {
   tagsDisplay: "page" | "deep";
   /** Show the generated Quotes page row below Tags. */
   quotes: boolean;
+  /** Show the Concepts page row below Quotes (the terms in BOOKSPACE_CONCEPTS.md). */
+  concepts: boolean;
   /** Show reading progress (dots, bar, mark-as-read items). Pages are still recorded as read when off. */
   progress: boolean;
   exclude: string[];
@@ -104,6 +106,10 @@ export const OPTION_SCHEMA: readonly OptionSpec[] = [
     label: "Quotes", description: "List every quote (blockquote) of the book's pages in a Quotes page below tags.",
     why: "expected true or false",
     menu: { type: "toggle", title: "Show quotes" } },
+  { key: "bookspaceConcepts", field: "concepts", kind: "boolean", default: true,
+    label: "Concepts", description: "List the terms kept in BOOKSPACE_CONCEPTS.md in a Concepts page below quotes.",
+    why: "expected true or false",
+    menu: { type: "toggle", title: "Show concepts" } },
   { key: "bookspaceProgress", field: "progress", kind: "boolean", default: true,
     label: "Reading progress", description: "Show read/unread dots and a progress bar. Reading is still recorded while hidden.",
     why: "expected true or false",

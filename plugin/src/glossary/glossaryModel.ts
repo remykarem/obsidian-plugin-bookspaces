@@ -2,11 +2,12 @@
 
 import { TFile, type App, type TAbstractFile } from "obsidian";
 import type { LoadedBook } from "../vault/books";
+import { ConceptsFeed, conceptsPath } from "./glossaryConcepts";
 import { buildGlossary, filterGlossary, type GlossaryEntry } from "./glossary";
 import { indexFor } from "./glossaryIndex";
 import { settingsFor } from "./glossarySettings";
 import { referencedPaths } from "../core/model";
-import { MANIFEST_NAME, bookPages, makeResolver, pageTitle } from "../vault/vaultIndex";
+import { isBookFile, bookPages, makeResolver, pageTitle } from "../vault/vaultIndex";
 
 export interface GlossaryData {
   /** The entries, already filtered. */
@@ -29,12 +30,14 @@ export function glossaryFiles(app: App, loaded: LoadedBook, roots: string[]): TF
   }
   const seen = new Set(listed.map((f) => f.path));
   const rest = inBook.filter((f) => !seen.has(f.path)).sort((a, b) => a.path.localeCompare(b.path));
-  return [...listed, ...rest].filter((f) => f.name !== MANIFEST_NAME && !isSummary(f));
+  return [...listed, ...rest].filter((f) => !isBookFile(f.name) && !isSummary(f));
 }
 
 export class GlossaryModel {
   private memo: { sig: string; entries: GlossaryEntry[] } | null = null;
+  private pageMemo: { sig: string; entries: GlossaryEntry[] } | null = null;
   private index = indexFor(this.app);
+  private concepts = new ConceptsFeed(this.app, this.index);
 
   constructor(private app: App) {}
 
@@ -46,9 +49,23 @@ export class GlossaryModel {
 
   /** Follow a vault event. Redrawing is up to the caller. */
   fileEvent(kind: "create" | "modify" | "rename" | "delete", f: TAbstractFile, oldPath?: string): void {
+    this.concepts.fileEvent(kind, f, oldPath);
     if (kind === "rename" && oldPath) this.index.moved(oldPath, f.path);
     else if (kind === "delete") this.index.removed(f.path);
     else if (kind === "modify" && f instanceof TFile && f.extension === "md") this.index.modified(f);
+  }
+
+  /**
+   * The entries the book's pages define in bold (no concepts), whether or not the Glossary option is on: only a lookup for
+   * "which page defines this term", never a listing. Uses the same scan and extraction as `data`.
+   */
+  pageEntries(loaded: LoadedBook, books: LoadedBook[]): GlossaryEntry[] {
+    const files = glossaryFiles(this.app, loaded, books.map((b) => b.root));
+    const { terms } = this.index.collect(files);
+    const pages = files.map((f) => ({ path: f.path, title: pageTitle(this.app, f), terms: terms.get(f.path) ?? [] }));
+    const sig = `${this.index.version}\n${settingsFor(this.app).compiled().key}\n` + pages.map((p) => `${p.path}|${p.title}`).join("\n");
+    if (this.pageMemo?.sig !== sig) this.pageMemo = { sig, entries: buildGlossary(pages) };
+    return this.pageMemo.entries;
   }
 
   /** The entries of a book (starting or continuing the scan). Empty when the option is off. */
@@ -56,9 +73,10 @@ export class GlossaryModel {
     if (!loaded.book.options.glossary) return { entries: [], loading: false };
     const files = glossaryFiles(this.app, loaded, books.map((b) => b.root));
     const { terms, loading } = this.index.collect(files);
+    const concepts = this.concepts.of(loaded.root);
     const pages = files.map((f) => ({ path: f.path, title: pageTitle(this.app, f), terms: terms.get(f.path) ?? [] }));
     const sig = `${this.index.version}\n${settingsFor(this.app).compiled().key}\n` + pages.map((p) => `${p.path}|${p.title}`).join("\n");
-    if (this.memo?.sig !== sig) this.memo = { sig, entries: buildGlossary(pages) };
-    return { entries: filterGlossary(this.memo.entries, filter), loading };
+    if (this.memo?.sig !== sig) this.memo = { sig, entries: buildGlossary(pages, { path: conceptsPath(loaded.root), title: "Concepts", concepts }) };
+    return { entries: filterGlossary(this.memo.entries, filter), loading: loading || this.concepts.pending };
   }
 }

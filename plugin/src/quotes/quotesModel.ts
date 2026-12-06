@@ -4,7 +4,7 @@ import { TFile, type App, type TAbstractFile } from "obsidian";
 import type { LoadedBook } from "../vault/books";
 import { bookPageCrumbs } from "../core/tags";
 import { pageQuotes, type PageQuote } from "../core/quotes";
-import { MANIFEST_NAME, makeDisplayTitle, makeResolver, pageTitle } from "../vault/vaultIndex";
+import { isBookFile, makeDisplayTitle, makeResolver, pageTitle } from "../vault/vaultIndex";
 import { quotesIndexFor } from "./quotesIndex";
 
 export class QuotesModel {
@@ -31,7 +31,7 @@ export class QuotesModel {
     const pages = await Promise.all(
       crumbs.map(async (c) => {
         const f = this.app.vault.getAbstractFileByPath(c.path);
-        if (!(f instanceof TFile) || f.extension !== "md" || f.name === MANIFEST_NAME) return [];
+        if (!(f instanceof TFile) || f.extension !== "md" || isBookFile(f.name)) return [];
         return pageQuotes({ ...c, title: pageTitle(this.app, f) }, await this.index.quotesOf(f));
       }),
     );

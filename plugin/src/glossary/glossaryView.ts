@@ -3,14 +3,12 @@
 import { ItemView, type Menu, type TAbstractFile, type TFile, type ViewStateResult, type WorkspaceLeaf, debounce } from "obsidian";
 import { VIEW_TYPE_FLASHCARDS } from "../core/viewTypes";
 import { loadBooks, type LoadedBook } from "../vault/books";
-import { LONE_TEXT, groupByLetter, type GlossaryEntry } from "./glossary";
+import { NO_DEFINITION_TEXT, groupByLetter, type GlossaryEntry } from "./glossary";
 import { openGlossaryEntry } from "./glossaryJump";
 import { GlossaryModel } from "./glossaryModel";
 import { drawSentence } from "./glossaryText";
 import { VIEW_TYPE_GLOSSARY, openFromGeneratedView, openGeneratedView } from "./glossaryOpen";
 import { revealEntry } from "./glossaryReveal";
-
-export { LONE_TEXT };
 
 /** How long a jumped-to entry stays highlighted. */
 export const FLASH_MS = 2500;
@@ -168,12 +166,9 @@ export class GlossaryView extends ItemView {
     el.dataset.term = e.term.toLowerCase();
     el.createEl("strong", { cls: "bookspaces-glossary-term", text: e.term });
     el.appendChild(document.createTextNode(" — "));
-    if (e.lone) {
-      el.createSpan({ cls: "bookspaces-glossary-lone", text: LONE_TEXT }); // nothing but the term on the page
-      return this.onEntryClick(el, e);
-    }
-    const s = el.createSpan({ cls: "bookspaces-glossary-sentence" });
-    drawSentence(s, e.sentence, e.hl);
+    if (e.lone) el.createSpan({ cls: "bookspaces-glossary-lone", text: NO_DEFINITION_TEXT });
+    else drawSentence(el.createSpan({ cls: "bookspaces-glossary-sentence" }), e.sentence, e.hl);
+    if (e.concept) el.createSpan({ cls: "bookspaces-glossary-source", text: e.title }); // "Concepts": the line is from the concepts file
     this.onEntryClick(el, e);
   }
 

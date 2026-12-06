@@ -6,7 +6,7 @@ import type { App, TAbstractFile } from "obsidian";
 import { buildMatcher, type TermMatcher } from "../core/termMatcher";
 import { GlossaryModel, indexFor, settingsFor, type GlossaryEntry } from "../glossary";
 import { loadedBooksNow } from "../vault/books";
-import { findManifests, owningRoot, rootOf } from "../vault/vaultIndex";
+import { findManifests, isBookFile, owningRoot, rootOf } from "../vault/vaultIndex";
 import { termMarksFor } from "./termMarksSettings";
 
 /** The terms of one book. */
@@ -53,6 +53,7 @@ export class TermSource {
   /** The terms of the book owning the page at `path`; null when marks are off (unless `ignoreSetting`), the page is in no book or the book has no terms. */
   forPath(path: string, ignoreSetting = false): BookTerms | null {
     if (!ignoreSetting && !termMarksFor(this.app).enabled) return null;
+    if (isBookFile(path.split("/").pop() ?? "")) return null; // the manifest and the concepts file are not pages: nothing is marked in them
     const root = owningRoot(findManifests(this.app).map(rootOf), path);
     const loaded = root === null ? undefined : loadedBooksNow(this.app).find((b) => b.root === root);
     if (root === null || !loaded) return null;

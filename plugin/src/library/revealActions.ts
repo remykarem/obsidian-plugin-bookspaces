@@ -1,5 +1,5 @@
 import { Notice, TFile, TFolder, type App, type Plugin, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
-import { MANIFEST_NAME, findManifests, rootOf } from "../vault/vaultIndex";
+import { isBookFile, findManifests, rootOf } from "../vault/vaultIndex";
 import { revealTarget, type RevealTarget } from "./reveal";
 
 /** The only part of the Bookspaces panel view we drive (structural, so this file need not import panel/). */
@@ -45,7 +45,7 @@ async function applyTarget(activate: () => Promise<BookShower | null>, t: Reveal
 export function registerRevealInBookspace(plugin: Plugin, activate: () => Promise<BookShower | null>): void {
   const { app } = plugin;
   const targetFor = (file: TAbstractFile): RevealTarget | null => {
-    if (file instanceof TFile && file.name === MANIFEST_NAME) return null; // the manifest is not a page
+    if (file instanceof TFile && isBookFile(file.name)) return null; // the manifest is not a page
     const isFolder = file instanceof TFolder;
     const path = isFolder && file.isRoot() ? "" : file.path;
     return revealTarget(bookRoots(app), path, isFolder);

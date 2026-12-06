@@ -3,7 +3,7 @@
 import { TFile, type App, type Menu, type Plugin } from "obsidian";
 import { pagePaths } from "../core/model";
 import { loadBooks, loadedBooksNow } from "../vault/books";
-import { MANIFEST_NAME, makeResolver, owningRoot } from "../vault/vaultIndex";
+import { MANIFEST_NAME, isBookFile, makeResolver, owningRoot } from "../vault/vaultIndex";
 import { progressFor } from "../progress/progressStore";
 
 export interface NoteProgressItem {
@@ -31,7 +31,7 @@ export function noteProgressItem(app: App, path: string): NoteProgressItem | nul
 
 /** Add the item to the note's more-options menu. Other menus (explorer, tab header) are left alone. */
 export function addNoteProgressItem(app: App, menu: Menu, source: string, file: unknown): void {
-  if (source !== "more-options" || !(file instanceof TFile) || file.name === MANIFEST_NAME) return;
+  if (source !== "more-options" || !(file instanceof TFile) || isBookFile(file.name)) return;
   const it = noteProgressItem(app, file.path);
   if (!it) return;
   menu.addItem((i) => i.setTitle(it.title).setIcon("check-circle").onClick(it.toggle));

@@ -3,7 +3,7 @@
 import { TFile, type App, type TAbstractFile } from "obsidian";
 import type { LoadedBook } from "../vault/books";
 import { buildTagGroups, bookPageCrumbs, type PageTags, type TagGroup } from "../core/tags";
-import { MANIFEST_NAME, makeDisplayTitle, makeResolver, pageTitle } from "../vault/vaultIndex";
+import { isBookFile, makeDisplayTitle, makeResolver, pageTitle } from "../vault/vaultIndex";
 import { tagsIndexFor } from "./tagsIndex";
 
 export class TagsModel {
@@ -35,7 +35,7 @@ export class TagsModel {
     const out: PageTags[] = [];
     for (const c of crumbs) {
       const f = this.app.vault.getAbstractFileByPath(c.path);
-      if (!(f instanceof TFile) || f.extension !== "md" || f.name === MANIFEST_NAME) continue;
+      if (!(f instanceof TFile) || f.extension !== "md" || isBookFile(f.name)) continue;
       const tags = this.index.tagsOf(f);
       if (tags?.length) out.push({ ...c, title: pageTitle(this.app, f), tags });
     }

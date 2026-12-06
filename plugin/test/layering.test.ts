@@ -77,8 +77,16 @@ describe("layering", () => {
     expect(violations("quotes", ["core", "vault", "glossary"])).toEqual([]);
   });
 
-  it("flashcards/ imports only core/, vault/, glossary/ and quotes/ (its card sources), never panel/", () => {
-    expect(violations("flashcards", ["core", "vault", "glossary", "quotes"])).toEqual([]);
+  it("concepts/ imports only core/, vault/ and glossary/, never panel/ or flashcards/", () => {
+    expect(violations("concepts", ["core", "vault", "glossary"])).toEqual([]);
+  });
+
+  it("glossary/ reads the concepts file through core/concepts, never importing concepts/", () => {
+    expect(violations("glossary", ["core", "vault", "storage"])).toEqual([]);
+  });
+
+  it("flashcards/ imports only core/, vault/, glossary/, quotes/ and concepts/ (its card sources), never panel/", () => {
+    expect(violations("flashcards", ["core", "vault", "glossary", "quotes", "concepts"])).toEqual([]);
   });
 
   it("only main.ts imports flashcards/, and only through its index", () => {

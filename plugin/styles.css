@@ -226,6 +226,7 @@ body.is-mobile .bookspaces-glossary-filter { min-height: 44px; }
   margin: 18px 0 4px; padding-bottom: 2px; border-bottom: 1px solid var(--background-modifier-border);
 }
 .bookspaces-glossary-letter, .bookspaces-glossary-entry { scroll-margin-top: 8px; } /* room above a jumped-to heading or entry */
+.bookspaces-glossary-source { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: var(--background-modifier-hover); color: var(--text-muted); font-size: var(--font-smallest); white-space: nowrap; }
 .bookspaces-glossary-lone { color: var(--text-muted); font-style: italic; }
 .bookspaces-glossary-entry { padding: 6px 8px; border-radius: 4px; cursor: pointer; line-height: 1.5; }
 .bookspaces-glossary-entry:hover { background: var(--background-modifier-hover); }
@@ -279,6 +280,46 @@ body.is-mobile .bookspaces-quotes-more { min-height: 44px; min-width: 44px; }
 }
 .bookspaces-quotes-source:hover { color: var(--text-normal); }
 body.is-mobile .bookspaces-quotes-source { min-height: 44px; display: flex; align-items: center; }
+
+/* Concepts page (generated view of BOOKSPACE_CONCEPTS.md): a filter and an add button, then one item per concept */
+.bookspaces-concepts { display: block; } /* the panel row's wrapper; the divider rule is drawn by the first of the generated rows */
+.bookspaces-entry.is-concepts-row { cursor: pointer; }
+.bookspaces-concepts-view .bookspaces-concepts-page { max-width: 46rem; margin: 0 auto; padding: 8px 4px 48px; }
+.bookspaces-concepts-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.bookspaces-concepts-filter { flex: 1 1 auto; min-width: 0; }
+.bookspaces-concepts-add { flex: 0 0 auto; }
+body.is-mobile .bookspaces-concepts-filter, body.is-mobile .bookspaces-concepts-add { min-height: 44px; }
+.bookspaces-concepts-list { margin-top: 4px; }
+.bookspaces-concepts-item { padding: 10px 8px; border-bottom: 1px solid var(--background-modifier-border); line-height: 1.5; }
+.bookspaces-concepts-item.is-todo { border: 1px dashed var(--background-modifier-border); border-radius: 6px; margin: 6px 0; color: var(--text-muted); }
+.bookspaces-concepts-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bookspaces-concepts-term { overflow-wrap: anywhere; }
+.bookspaces-concepts-more { flex: 0 0 auto; min-width: 32px; min-height: 32px; background: transparent; box-shadow: none; }
+body.is-mobile .bookspaces-concepts-more { min-width: 44px; min-height: 44px; }
+.bookspaces-concepts-definition { overflow-wrap: anywhere; }
+.bookspaces-concepts-definition > :first-child { margin-top: 0; }
+.bookspaces-concepts-definition > :last-child { margin-bottom: 0; }
+.bookspaces-concepts-empty { font-style: italic; color: var(--text-faint); }
+.bookspaces-concepts-defined {
+  margin-top: 4px; padding: 0 8px; font-size: var(--font-smallest); color: var(--text-muted);
+  background: var(--background-modifier-hover); border-radius: 10px; box-shadow: none; height: auto;
+}
+.bookspaces-concepts-defined:hover { color: var(--text-normal); }
+body.is-mobile .bookspaces-concepts-defined { min-height: 44px; }
+/* Add / Edit concept dialog */
+.bookspaces-concepts-modal .bookspaces-concepts-field { margin-bottom: 12px; }
+.bookspaces-concepts-label { display: block; margin-bottom: 4px; font-size: var(--font-smaller); color: var(--text-muted); }
+.bookspaces-concepts-input, .bookspaces-concepts-textarea, .bookspaces-concepts-select { width: 100%; }
+.bookspaces-concepts-textarea { resize: vertical; }
+body.is-mobile .bookspaces-concepts-input, body.is-mobile .bookspaces-concepts-select { min-height: 44px; }
+.bookspaces-concepts-warning { margin-bottom: 12px; color: var(--text-warning, var(--text-error)); font-size: var(--font-smaller); }
+.bookspaces-concepts-warning.is-hidden { display: none; }
+.bookspaces-concepts-confirm { overflow-wrap: anywhere; }
+.bookspaces-concepts-actions { display: flex; justify-content: flex-end; gap: 8px; }
+body.is-mobile .bookspaces-concepts-cancel, body.is-mobile .bookspaces-concepts-submit, body.is-mobile .bookspaces-concepts-delete { min-height: 44px; min-width: 44px; }
+.bookspaces-fc-concept { text-align: left; }
+.bookspaces-fc-concept > :first-child { margin-top: 0; }
+.bookspaces-fc-concept > :last-child { margin-bottom: 0; }
 
 /* Convert note into a Bookspace dialog */
 .bookspaces-explode-level { width: 100%; min-height: 44px; }

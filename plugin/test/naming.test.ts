@@ -48,6 +48,10 @@ describe("naming", () => {
     ...walk(join(root, "src", "flashcards")),
     // quotesPanel.ts is left out: it names the shared row class "bookspaces-entry" (a CSS class, not shown text).
     ...walk(join(root, "src", "quotes")).filter((f) => !f.endsWith("quotesPanel.ts")),
+    // conceptsPanel.ts is left out for the same reason (the shared row class "bookspaces-entry").
+    ...walk(join(root, "src", "concepts")).filter((f) => !f.endsWith("conceptsPanel.ts")),
+    join(root, "src", "glossary", "glossaryConcepts.ts"),
+    join(root, "src", "core", "concepts.ts"),
   ];
   it("no 'entry'/'entries' in user-visible strings (menus, options, book creation)", () => {
     const hits: string[] = [];

@@ -1,7 +1,7 @@
 // Obsidian glue for "Split by heading" (SPEC.md, "Split by heading"). The original page is only read.
 
 import { Notice, TFile, type App, type Plugin, type TAbstractFile } from "obsidian";
-import { MANIFEST_NAME } from "../core/manifestName";
+import { MANIFEST_NAME, isBookFile } from "../core/manifestName";
 import { join, linkTo } from "../bookCreation/pageCreation";
 import { askSplitLevel } from "./splitModal";
 import { findListing, insertLinks } from "./splitManifest";
@@ -65,7 +65,7 @@ export async function splitPage(app: App, file: TFile): Promise<void> {
 
 /** Is this a page we can split: Markdown, and not a BOOKSPACE.md. */
 export const isSplittable = (f: unknown): f is TFile =>
-  f instanceof TFile && f.extension.toLowerCase() === "md" && f.name !== MANIFEST_NAME;
+  f instanceof TFile && f.extension.toLowerCase() === "md" && !isBookFile(f.name);
 
 export function registerSplit(plugin: Plugin): void {
   const { app } = plugin;

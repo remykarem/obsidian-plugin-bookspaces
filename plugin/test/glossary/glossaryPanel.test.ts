@@ -167,8 +167,8 @@ describe("Glossary page", () => {
     await app.vault.modify(file(app, "Guide/Extra.md"), "# Extra page\n\n**Lone term**\n\nAn **Apple** a day.\n");
     const g = await openView(app, "Guide");
     const e = g.entries().find((x) => x.querySelector(".bookspaces-glossary-term")!.textContent === "Lone term")!;
-    expect(e.textContent).toBe("Lone term — (see page)");
-    expect(e.querySelector(".bookspaces-glossary-lone")!.textContent).toBe("(see page)");
+    expect(e.textContent).toBe("Lone term — No definition yet");
+    expect(e.querySelector(".bookspaces-glossary-lone")!.textContent).toBe("No definition yet");
     expect(e.querySelector(".bookspaces-glossary-sentence")).toBeNull();
     const apple = g.entries().find((x) => x.querySelector(".bookspaces-glossary-term")!.textContent === "Apple")!;
     expect(apple.querySelector(".bookspaces-glossary-lone")).toBeNull();

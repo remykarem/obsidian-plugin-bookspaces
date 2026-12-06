@@ -22,6 +22,7 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
       "[x] Show glossary",
       "[x] Show tags",
       "[x] Show quotes",
+      "[x] Show concepts",
       "[x] Show reading progress",
       "---",
       "[ ] Tags display: Page title",
@@ -42,6 +43,7 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
       "[x] Show glossary",
       "[x] Show tags",
       "[x] Show quotes",
+      "[x] Show concepts",
       "[x] Show reading progress",
       "---",
       "[ ] Tags display: Page title",
@@ -66,6 +68,7 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
     click("Show glossary");
     click("Show tags");
     click("Show quotes");
+    click("Show concepts");
     click("Show reading progress");
     click("Tags display: Deep title");
     click("Ask where new pages go");
@@ -76,6 +79,7 @@ describe("gear menu generated from OPTION_SCHEMA", () => {
       { bookspaceGlossary: false },
       { bookspaceTags: false },
       { bookspaceQuotes: false },
+      { bookspaceConcepts: false },
       { bookspaceProgress: false },
       { bookspaceTagsDisplay: "deep" },
       { bookspaceNewPages: "ask" },

@@ -1,7 +1,7 @@
 // Pure planner: which vault file makes a missing link resolve (SPEC.md section 5).
 // No Obsidian imports, no Node APIs. The link text is never changed; the file is made to fit it.
 import type { Target } from "../core/parser";
-import { MANIFEST_NAME } from "../core/manifestName";
+import { CONCEPTS_NAME, MANIFEST_NAME } from "../core/manifestName";
 
 export type MissingPlan =
   | { ok: true; kind: "name"; name: string } // `[[Note]]`: folder still to be chosen by the caller
@@ -35,6 +35,7 @@ function checkFileName(name: string): string | null {
   if (!/\.md$/i.test(name)) return "only Markdown (.md) pages can be created";
   if (name.slice(0, -3).trim() === "") return "the link has no file name";
   if (name.toLowerCase() === MANIFEST_NAME.toLowerCase()) return `${MANIFEST_NAME} is not a page`;
+  if (name.toLowerCase() === CONCEPTS_NAME.toLowerCase()) return `${CONCEPTS_NAME} is not a page`;
   return null;
 }
 

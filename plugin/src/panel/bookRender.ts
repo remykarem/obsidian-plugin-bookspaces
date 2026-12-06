@@ -11,6 +11,7 @@ import { renderBanners } from "./bookChrome";
 import type { GlossaryPanel } from "../glossary";
 import type { TagsPanel } from "../tags";
 import type { QuotesPanel } from "../quotes";
+import type { ConceptsPanel } from "../concepts";
 import { renderProgressBar } from "./progressBar";
 import { applyHeaderMode, type HeaderEls } from "./viewHeader";
 
@@ -27,6 +28,7 @@ export interface BookRenderIn {
   glossary: GlossaryPanel;
   tags: TagsPanel;
   quotes: QuotesPanel;
+  concepts: ConceptsPanel;
   /** Scroll the active row into view (otherwise the old scroll position is kept). */
   scrollActive: boolean;
 }
@@ -60,11 +62,13 @@ export function renderBook(i: BookRenderIn): boolean {
   const g = i.glossary.show(loaded, i.books, state.filter);
   const t = i.tags.show(loaded, state.filter);
   const qt = i.quotes.show(loaded, state.filter);
-  const activeEl = renderList(i, rows, g.visible || t.visible || qt.visible);
+  const cn = i.concepts.show(loaded, state.filter);
+  const activeEl = renderList(i, rows, g.visible || t.visible || qt.visible || cn.visible);
   const endsInRule = rows[rows.length - 1]?.kind === "separator";
   i.glossary.render(body, loaded.root, g, !endsInRule);
   i.tags.render(body, loaded.root, t, !endsInRule && !g.visible);
   i.quotes.render(body, loaded.root, qt, !endsInRule && !g.visible && !t.visible);
+  i.concepts.render(body, loaded.root, cn, !endsInRule && !g.visible && !t.visible && !qt.visible);
   if (book.options.unsorted === "show" && !state.filter) renderUnsortedGroup(i);
 
   if (i.scrollActive && activeEl) activeEl.scrollIntoView({ block: "nearest" });

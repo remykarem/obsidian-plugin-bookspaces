@@ -104,7 +104,7 @@ describe("reading-view marks", () => {
   it("the tooltip is the first entry's text as the Glossary shows it", () => {
     const r = render("<p>a load balancer, a cache</p>");
     const titles = [...r.el.querySelectorAll(".bookspaces-term")].map((x) => x.getAttribute("title"));
-    expect(titles).toEqual(["Spreads requests.", "(see page)"]);
+    expect(titles).toEqual(["Spreads requests.", "No definition yet"]);
     expect(r.el.querySelector(".bookspaces-term-icon")!.getAttribute("title")).toBe("Spreads requests.");
   });
 

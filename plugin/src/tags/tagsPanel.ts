@@ -2,7 +2,7 @@
 
 import type { App, TAbstractFile, TFile } from "obsidian";
 import type { LoadedBook } from "../vault/books";
-import { MANIFEST_NAME, isInside } from "../vault/vaultIndex";
+import { isBookFile, isInside } from "../vault/vaultIndex";
 import { TagsModel } from "./tagsModel";
 import { openTags } from "./tagsOpen";
 import { TagsView } from "./tagsView";
@@ -33,7 +33,7 @@ export class TagsPanel {
   /** A page's metadata changed: true when that adds or removes the row of `loaded` (the book on show). */
   metaChanged(f: TFile, loaded: LoadedBook | undefined): boolean {
     this.model.invalidate(f.path);
-    if (!loaded || f.name === MANIFEST_NAME || !isInside(loaded.root, f.path)) return false;
+    if (!loaded || isBookFile(f.name) || !isInside(loaded.root, f.path)) return false;
     return this.offered.get(loaded.root) !== this.has(loaded);
   }
 

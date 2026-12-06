@@ -1,6 +1,8 @@
 // Builds the Glossary list from per-page terms: dedupe, sort, group by letter, filter. Pure.
 
+import type { Concept } from "../core/concepts";
 import type { Term } from "./glossaryExtract";
+import { cleanInline } from "./glossaryInline";
 
 export interface PageTerms {
   path: string;
@@ -13,6 +15,25 @@ export interface GlossaryEntry extends Term {
   title: string;
   /** Position of the page in the book (listed pages first, then Unsorted). */
   order: number;
+  /** A line of the book's concepts file rather than a bold term of a page: `path` is that file. */
+  concept?: boolean;
+}
+
+/** The book's concepts file as a source of glossary lines. */
+export interface ConceptSource {
+  path: string;
+  /** Shown as the source, where a page title would be. */
+  title: string;
+  concepts: Concept[];
+}
+
+/** What a concept line says as a glossary entry; a concept without a definition is a lone term. */
+function conceptEntry(c: Concept, src: ConceptSource, order: number): GlossaryEntry {
+  const sentence = cleanInline(c.definition);
+  return {
+    term: c.term, sentence, hl: [0, 0], lone: !sentence, start: c.start, end: c.end, line: c.line, ch: c.ch, sentenceStart: c.lineStart,
+    path: src.path, title: src.title, order, concept: true,
+  };
 }
 
 export interface LetterGroup {
@@ -20,11 +41,11 @@ export interface LetterGroup {
   entries: GlossaryEntry[];
 }
 
-/** Shown after a term whose sentence is only the term itself. */
-export const LONE_TEXT = "(see page)";
+/** Shown after a term that has no definition (its sentence is only the term, or a concept without one). */
+export const NO_DEFINITION_TEXT = "No definition yet";
 
 /** The text of an entry as the Glossary page shows it after the term. */
-export const entryText = (e: Pick<GlossaryEntry, "lone" | "sentence">): string => (e.lone ? LONE_TEXT : e.sentence);
+export const entryText = (e: Pick<GlossaryEntry, "lone" | "sentence">): string => (e.lone ? NO_DEFINITION_TEXT : e.sentence);
 
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
@@ -40,8 +61,8 @@ export function letterOf(term: string): string {
   return /\p{L}/u.test(first) ? first.toUpperCase() : "#";
 }
 
-/** All entries, one per (page, bold occurrence), sorted by term, then page order, then position. */
-export function buildGlossary(pages: PageTerms[]): GlossaryEntry[] {
+/** All entries, one per (page, bold occurrence), sorted by term, then page order, then position. Concepts (defined or not) follow the pages. */
+export function buildGlossary(pages: PageTerms[], concepts?: ConceptSource): GlossaryEntry[] {
   const out: GlossaryEntry[] = [];
   pages.forEach((p, order) => {
     const seen = new Set<string>();
@@ -52,6 +73,16 @@ export function buildGlossary(pages: PageTerms[]): GlossaryEntry[] {
       out.push({ ...t, path: p.path, title: p.title, order });
     }
   });
+  if (concepts) {
+    // A page that defines the term in bold wins; a concept without a definition is a bare term.
+    const taken = new Set(out.map((e) => e.term.toLowerCase()));
+    for (const c of concepts.concepts) {
+      const k = c.term.toLowerCase();
+      if (taken.has(k)) continue;
+      taken.add(k);
+      out.push(conceptEntry(c, concepts, pages.length));
+    }
+  }
   const keyed = out.map((e) => ({ e, k: sortKey(e.term) }));
   keyed.sort((a, b) => collator.compare(a.k, b.k) || a.e.order - b.e.order || a.e.start - b.e.start);
   return keyed.map((x) => x.e);

@@ -28,7 +28,7 @@ describe("groupPageTerms", () => {
     expect(g.mentioned[1]).toMatchObject({ term: "Router", more: 2 });
   });
   it("a lone term gets the placeholder", () => {
-    expect(groupPageTerms("a.md", [], ["apple"], entriesOf).mentioned[0].text).toBe("(see page)");
+    expect(groupPageTerms("a.md", [], ["apple"], entriesOf).mentioned[0].text).toBe("No definition yet");
   });
   it("drops unknown keys and handles empty input", () => {
     expect(groupPageTerms("a.md", [], ["nope"], entriesOf)).toEqual({ defined: [], mentioned: [] });

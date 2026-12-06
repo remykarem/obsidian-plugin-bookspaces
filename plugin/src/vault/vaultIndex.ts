@@ -6,8 +6,8 @@ import type { DisplayTitle, Resolver, Resolved } from "../core/model";
 import type { Target } from "../core/parser";
 import { BASE_EXT, baseTitle, databaseFolders } from "../core/databaseFolders";
 
-import { MANIFEST_NAME } from "../core/manifestName";
-export { MANIFEST_NAME };
+import { CONCEPTS_NAME, MANIFEST_NAME, isBookFile } from "../core/manifestName";
+export { CONCEPTS_NAME, MANIFEST_NAME, isBookFile };
 
 /** Folder path of a file's parent, with the vault root as "". */
 export function rootOf(file: TFile): string {
@@ -86,7 +86,7 @@ export function makeResolver(app: App, manifest: TFile): Resolver {
 }
 
 function belongsToBook(f: TFile, root: string, allRoots: string[], exclude: string[]): boolean {
-  if (f.name === MANIFEST_NAME) return false;
+  if (isBookFile(f.name)) return false;
   if (!isInside(root, f.path)) return false;
   if (owningRoot(allRoots, f.path) !== root) return false;
   const rel = root ? f.path.slice(root.length + 1) : f.path;

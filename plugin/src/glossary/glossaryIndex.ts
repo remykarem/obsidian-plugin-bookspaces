@@ -56,6 +56,12 @@ export class GlossaryIndex {
     return { terms, loading };
   }
 
+  /** Something other than a page scan changed what the glossary lists (the concepts file): bump the version and tell the listeners. */
+  touch(): void {
+    this.version++;
+    this.listeners.forEach((cb) => cb());
+  }
+
   /** A page already scanned changed: rescan it now; the panel redraws only if its terms differ. */
   modified(f: TFile): void {
     const c = this.cache.get(f.path);

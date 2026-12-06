@@ -11,7 +11,7 @@ import { createOwnPage, runEntryAction, type FlowCtx } from "./entryFlows";
 import type { MenuHost } from "./menuHost";
 import type { LoadedBook } from "../../vault/books";
 import type { EntryRow } from "../rowRenderer";
-import { MANIFEST_NAME, makeDisplayTitle } from "../../vault/vaultIndex";
+import { isBookFile, makeDisplayTitle } from "../../vault/vaultIndex";
 
 export interface EntryMenuCtx {
   host: MenuHost;
@@ -90,7 +90,7 @@ const addSection = (c: EntryMenuCtx): MenuEntry[] => [shared(c, "create"), share
 
 function linkExisting(c: EntryMenuCtx): void {
   const { host, row, manifest, line, run } = c;
-  const files = host.app.vault.getMarkdownFiles().filter((f) => f.name !== MANIFEST_NAME);
+  const files = host.app.vault.getMarkdownFiles().filter((f) => !isBookFile(f.name));
   void pickFile(host.app, files, "Link this stub to…").then((f) => {
     if (f) run((t) => linkEntry(t, line, linkTo(host.app, f, manifest, row.title)));
   });

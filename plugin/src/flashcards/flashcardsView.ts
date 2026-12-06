@@ -7,6 +7,7 @@ import { buildDeck, counterText, nextIndex, pruneDeck, prevIndex, shuffle, type 
 import type { FlashcardSource, FlashcardSourceId } from "./flashcardsSource";
 import { glossarySource } from "./glossarySource";
 import { quotesSource } from "./quotesSource";
+import { conceptsSource } from "./conceptsSource";
 
 const TYPING = "input, textarea, select, [contenteditable]";
 const CONTROLS = "button, a, " + TYPING;
@@ -16,7 +17,7 @@ export class FlashcardsView extends ItemView {
   /** The book (root folder path) whose glossary is quizzed; kept in the view state so the tab restores. */
   private fcRoot: string | null = null;
   private fcTitle = "";
-  private fcSources: Record<FlashcardSourceId, FlashcardSource> = { glossary: glossarySource(this.app), quotes: quotesSource(this.app) };
+  private fcSources: Record<FlashcardSourceId, FlashcardSource> = { glossary: glossarySource(this.app), quotes: quotesSource(this.app), concepts: conceptsSource(this.app) };
   /** What the cards are made from; kept in the view state, so the tab restores. A state without it is the Glossary (older tabs). */
   private fcSource: FlashcardSource = this.fcSources.glossary;
   /** Owns the rendered content of the card on screen. */
@@ -55,7 +56,7 @@ export class FlashcardsView extends ItemView {
     const root = (state as { root?: unknown } | null)?.root;
     this.fcRoot = typeof root === "string" ? root : null;
     const id = (state as { source?: unknown } | null)?.source;
-    this.fcSource = id === "quotes" ? this.fcSources.quotes : this.fcSources.glossary;
+    this.fcSource = id === "quotes" ? this.fcSources.quotes : id === "concepts" ? this.fcSources.concepts : this.fcSources.glossary;
     this.fcSeq++; // a read for the previous source must not draw
     this.fcTitle = "";
     this.fcDeck = null;

@@ -1,10 +1,10 @@
-// What the Flashcards view needs from a source of cards (the Glossary, the Quotes, ...). The view knows only this.
+// What the Flashcards view needs from a source of cards (the Glossary, the Quotes, the Concepts, ...). The view knows only this.
 
 import type { App, Component, TAbstractFile } from "obsidian";
 import type { LoadedBook } from "../vault/books";
 import type { Card } from "./deck";
 
-export type FlashcardSourceId = "glossary" | "quotes";
+export type FlashcardSourceId = "glossary" | "quotes" | "concepts";
 
 export interface CardsData {
   /** The source is still scanning: nothing to build a deck from yet. */

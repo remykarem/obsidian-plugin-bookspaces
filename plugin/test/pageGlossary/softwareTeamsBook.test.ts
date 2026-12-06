@@ -35,7 +35,7 @@ describe("real book repro", () => {
     await settle(1500);
     expect(v.contentEl.textContent).toContain("Mentioned in this page");
     expect(v.contentEl.textContent).toContain("Scope");
-    expect(v.contentEl.textContent).toContain("(see page)");
+    expect(v.contentEl.textContent).toContain("No definition yet");
   });
   it("never blank", async () => {
     const app = new FakeApp(files, "V");
@@ -88,7 +88,7 @@ describe("view built by Obsidian without onOpen", () => {
     placePageGlossary(plugin);
     await settle(1500);
     expect(view.contentEl.textContent).toContain("Mentioned in this page");
-    expect(view.contentEl.textContent).toContain("(see page)");
+    expect(view.contentEl.textContent).toContain("No definition yet");
   });
 
   it("layout-change and active-leaf-change draw it", async () => {
