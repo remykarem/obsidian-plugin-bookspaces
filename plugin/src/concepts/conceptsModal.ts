@@ -13,6 +13,9 @@ export interface ConceptDialog {
   fixed?: boolean;
   /** Edit this concept instead of adding one. */
   edit?: Concept;
+  /** Start with this term and definition (still editable); used by "Add to concepts" on a page. */
+  term?: string;
+  definition?: string;
 }
 
 /** The book to start with: the one that owns the active page, else the only book, else none (the dropdown asks). */
@@ -50,7 +53,7 @@ class ConceptModal extends Modal {
     const termBox = contentEl.createDiv({ cls: "bookspaces-concepts-field" });
     termBox.createEl("label", { cls: "bookspaces-concepts-label", text: "Term" });
     this.cmTerm = termBox.createEl("input", { cls: "bookspaces-concepts-input", type: "text" });
-    this.cmTerm.value = init.edit?.term ?? "";
+    this.cmTerm.value = init.edit?.term ?? init.term ?? "";
     this.cmTerm.setAttribute("placeholder", "The term");
     this.cmTerm.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" || e.isComposing) return;
@@ -62,7 +65,7 @@ class ConceptModal extends Modal {
     defBox.createEl("label", { cls: "bookspaces-concepts-label", text: "Definition (optional)" });
     this.cmDef = defBox.createEl("textarea", { cls: "bookspaces-concepts-textarea" });
     this.cmDef.rows = 4;
-    this.cmDef.value = init.edit?.definition ?? "";
+    this.cmDef.value = init.edit?.definition ?? init.definition ?? "";
     this.cmDef.setAttribute("placeholder", "What it means. Leave empty to define it later.");
 
     const bookBox = contentEl.createDiv({ cls: "bookspaces-concepts-field" });

@@ -4,3 +4,4 @@ export { VIEW_TYPE_CONCEPTS, openConcepts } from "./conceptsOpen";
 export { ConceptsPanel } from "./conceptsPanel";
 export { ConceptsModel, type ConceptRow } from "./conceptsModel";
 export { registerConceptsCommand } from "./conceptsCommand";
+export { noteConceptItem, booksOfNote, type NoteConceptItem } from "./noteConcept";

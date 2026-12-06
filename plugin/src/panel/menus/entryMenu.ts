@@ -11,6 +11,7 @@ import { createOwnPage, runEntryAction, type FlowCtx } from "./entryFlows";
 import type { MenuHost } from "./menuHost";
 import type { LoadedBook } from "../../vault/books";
 import type { EntryRow } from "../rowRenderer";
+import { noteConceptItem } from "../../concepts";
 import { isBookFile, makeDisplayTitle } from "../../vault/vaultIndex";
 
 export interface EntryMenuCtx {
@@ -28,10 +29,13 @@ function openSection(c: EntryMenuCtx): MenuEntry[] {
   const path = c.row.path;
   if (!path) return [];
   const open = item("Open", "file-text", true, () => c.host.activateEntry(c.row, c.manifest));
-  if (!c.host.showProgress() || c.row.ext) return [open, "separator"];
+  const concept = c.row.ext ? null : noteConceptItem(c.host.app, path);
+  const add = concept ? [item(concept.title, concept.icon, true, concept.run)] : [];
+  if (!c.host.showProgress() || c.row.ext) return [open, ...add, "separator"];
   const read = c.host.isRead(path);
   return [
     open,
+    ...add,
     item(read ? "Mark as unread" : "Mark as read", read ? "circle" : "check-circle", true, () => c.host.setRead(path, !read)),
     "separator",
   ];

@@ -4,6 +4,7 @@ import { TFile, type App, type Menu, type Plugin } from "obsidian";
 import { pagePaths } from "../core/model";
 import { loadBooks, loadedBooksNow } from "../vault/books";
 import { MANIFEST_NAME, isBookFile, makeResolver, owningRoot } from "../vault/vaultIndex";
+import { noteConceptItem } from "../concepts";
 import { progressFor } from "../progress/progressStore";
 
 export interface NoteProgressItem {
@@ -37,6 +38,15 @@ export function addNoteProgressItem(app: App, menu: Menu, source: string, file: 
   menu.addItem((i) => i.setTitle(it.title).setIcon("check-circle").onClick(it.toggle));
 }
 
+const CONCEPT_SOURCES = ["more-options", "file-explorer-context-menu"];
+
+/** "Add to concepts" in the note's more-options menu and the file explorer's right-click menu. */
+export function addNoteConceptItem(app: App, menu: Menu, source: string, file: unknown): void {
+  if (!CONCEPT_SOURCES.includes(source) || !(file instanceof TFile)) return;
+  const it = noteConceptItem(app, file.path);
+  if (it) menu.addItem((i) => i.setTitle(it.title).setIcon(it.icon).onClick(it.run));
+}
+
 export function registerNoteProgressMenu(plugin: Plugin): void {
   const { app } = plugin;
   const prime = () => void loadBooks(app);
@@ -49,6 +59,9 @@ export function registerNoteProgressMenu(plugin: Plugin): void {
   plugin.registerEvent(app.vault.on("delete", (f) => f.name === MANIFEST_NAME && prime()));
   plugin.registerEvent(app.vault.on("rename", prime));
   plugin.registerEvent(
-    app.workspace.on("file-menu", (menu, file, source) => addNoteProgressItem(app, menu, source, file)),
+    app.workspace.on("file-menu", (menu, file, source) => {
+      addNoteProgressItem(app, menu, source, file);
+      addNoteConceptItem(app, menu, source, file);
+    }),
   );
 }

@@ -15,6 +15,9 @@ import { QuotesModel } from "../../src/quotes";
 import { TermSource } from "../../src/termMarks/termSource";
 import { findMatches } from "../../src/core/termMatcher";
 import { loadBooks } from "../../src/vault/books";
+import { addNoteConceptItem } from "../../src/panel/noteMenu";
+import { rightClick } from "../helpers/events";
+import { lastMenu } from "../helpers/panel";
 import { click, key, type as typeInto } from "../helpers/events";
 import type { FakeApp } from "../helpers/fakeApp";
 import { makeVault } from "../helpers/fixtures";
@@ -527,5 +530,119 @@ describe("styles", () => {
     for (const c of ["more", "defined"]) expect(css).toMatch(new RegExp(`body\\.is-mobile \\.bookspaces-concepts-${c} \\{[^}]*min-height: 44px`));
     expect(css).toMatch(/body\.is-mobile \.bookspaces-concepts-filter, body\.is-mobile \.bookspaces-concepts-add \{ min-height: 44px/);
     expect(css).toMatch(/body\.is-mobile \.bookspaces-concepts-input, body\.is-mobile \.bookspaces-concepts-select \{ min-height: 44px/);
+  });
+});
+
+describe("Add to concepts (a page action)", () => {
+  async function setup() {
+    const app = await conceptVault();
+    await app.vault.modify(file(app, "Guide/Intro.md"), "---\ntags: x\n---\n# [[Big|Intro]] **idea**\n\nIt is the\nfirst paragraph.\n\nSecond.\n");
+    await loadBooks(app as never);
+    const menuFor = (path: string, source = "more-options") => {
+      const m = new Menu();
+      addNoteConceptItem(app as never, m as never, source, file(app, path));
+      return m;
+    };
+    return { app, menuFor };
+  }
+  const dialog = () => ({
+    term: field(".bookspaces-concepts-input").value,
+    def: field(".bookspaces-concepts-textarea").value,
+    book: field(".bookspaces-concepts-select").value,
+  });
+
+  it("is in the more-options and file-explorer menus, with the lightbulb icon", async () => {
+    const { menuFor } = await setup();
+    for (const src of ["more-options", "file-explorer-context-menu"]) {
+      const m = menuFor("Guide/Intro.md", src);
+      expect(m.titles).toEqual(["Add to concepts"]);
+      expect(m.find("Add to concepts").icon).toBe("lightbulb");
+    }
+    expect(menuFor("Guide/Intro.md", "tab-header").titles).toEqual([]);
+    expect(menuFor("Guide/Extra.md").titles).toEqual(["Add to concepts"]); // Unsorted page of the book
+  });
+
+  it("is absent on the book files, non-notes, and notes outside any book", async () => {
+    const { app, menuFor } = await setup();
+    expect(menuFor("Guide/BOOKSPACE.md").titles).toEqual([]);
+    expect(menuFor(CFILE).titles).toEqual([]);
+    app.vault.seed("Guide/pic.png", "x");
+    expect(menuFor("Guide/pic.png").titles).toEqual([]);
+    app.vault.seed("Elsewhere/Out.md", "# Out");
+    expect(menuFor("Elsewhere/Out.md").titles).toEqual([]);
+    expect(menuFor("Loose.md").titles).toEqual([]);
+  });
+
+  it("opens the dialog prefilled, with the only book chosen, and adds the line", async () => {
+    const { app, menuFor } = await setup();
+    menuFor("Guide/Intro.md").click("Add to concepts");
+    await settle();
+    expect(dialog()).toEqual({ term: "Intro idea", def: "It is the first paragraph.", book: "Guide" });
+    typeInto(field(".bookspaces-concepts-input"), "Intro idea!");
+    click(btn(".bookspaces-concepts-submit"));
+    await settle();
+    expect(text(app)).toMatch(/- \*\*Intro idea!\*\* — It is the first paragraph\.\n$/);
+  });
+
+  it("falls back to the file name and an empty definition", async () => {
+    const { app, menuFor } = await setup();
+    await app.vault.modify(file(app, "Guide/Extra.md"), "- only a list\n");
+    menuFor("Guide/Extra.md").click("Add to concepts");
+    await settle();
+    expect(dialog()).toEqual({ term: "Extra", def: "", book: "Guide" });
+  });
+
+  it("preselects nothing when the page is in more than one book", async () => {
+    const { app, menuFor } = await setup();
+    const nm = file(app, "Notes/BOOKSPACE.md");
+    await app.vault.modify(nm, text(app, "Notes/BOOKSPACE.md")! + "- [[Intro]]\n");
+    await loadBooks(app as never);
+    menuFor("Guide/Intro.md").click("Add to concepts");
+    await settle();
+    expect(dialog().book).toBe("");
+    expect(dialog().term).toBe("Intro idea");
+  });
+
+  it("still warns about a duplicate term and adds on the second click", async () => {
+    const { app, menuFor } = await setup();
+    await app.vault.modify(file(app, "Guide/Extra.md"), "# key\n\nA second key.\n");
+    menuFor("Guide/Extra.md").click("Add to concepts");
+    await settle();
+    expect(modal!.querySelector(".bookspaces-concepts-warning")!.textContent).toBe("Already in Guide's concepts");
+    click(btn(".bookspaces-concepts-submit"));
+    await settle();
+    expect(btn(".bookspaces-concepts-submit").textContent).toBe("Add anyway");
+    click(btn(".bookspaces-concepts-submit"));
+    await settle();
+    expect(text(app)).toMatch(/- \*\*key\*\* — A second key\.\n$/);
+  });
+
+  it("says so when the page cannot be read", async () => {
+    const { app, menuFor } = await setup();
+    app.vault.read = async () => {
+      throw new Error("gone");
+    };
+    modal = null;
+    menuFor("Guide/Intro.md").click("Add to concepts");
+    await settle();
+    expect(Notice.messages).toContain("Couldn't read Intro.md: gone");
+    expect(modal).toBeNull();
+  });
+
+  it("is in the left-nav page menu and the Unsorted menu, not for stubs", async () => {
+    const app = await conceptVault();
+    const p = await mount(app, { root: "Guide" });
+    rightClick(row(p, "Setup guide"));
+    await settle();
+    expect(lastMenu().titles.slice(0, 3)).toEqual(["Open", "Add to concepts", "Mark as read"]);
+    rightClick(row(p, "Draft idea"));
+    await settle();
+    expect(lastMenu().titles).not.toContain("Add to concepts");
+    rightClick(row(p, "Extra page"));
+    await settle();
+    expect(lastMenu().titles).toEqual(["Place under…", "Open", "Add to concepts"]);
+    lastMenu().click("Add to concepts");
+    await settle();
+    expect(dialog().term).toBe("Extra page");
   });
 });

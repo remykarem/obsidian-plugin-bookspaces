@@ -22,7 +22,7 @@ describe("entry context menu", () => {
   it("linked entry: Open, moves, adds, Make stub, inserts, Remove", async () => {
     const p = await open();
     expect(await menuOf(row(p, "Setup guide"))).toEqual([
-      "Open", "Mark as read", "Move up", "Move down", "Indent", "x Outdent", "Move to…",
+      "Open", "Add to concepts", "Mark as read", "Move up", "Move down", "Indent", "x Outdent", "Move to…",
       "Create page", "Add stub below…", "Add child stub…", "Make stub",
       "Insert separator below", "Insert part below…", "Remove from Bookspace",
     ]);
@@ -50,7 +50,7 @@ describe("entry context menu", () => {
 
   it("Unsorted page: Place under…, Open", async () => {
     const p = await open();
-    expect(await menuOf(row(p, "Extra page"))).toEqual(["Place under…", "Open"]);
+    expect(await menuOf(row(p, "Extra page"))).toEqual(["Place under…", "Open", "Add to concepts"]);
     lastMenu().click("Open");
     await settle();
     expect(p.app.workspace.opened.map((f) => f.path)).toEqual(["Guide/Extra.md"]);

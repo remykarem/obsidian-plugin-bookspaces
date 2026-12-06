@@ -21,6 +21,7 @@ import { expandCollapseEntries, optionMenuEntries } from "./optionsMenu";
 import { DEFAULT_OPTIONS } from "../../core/options";
 import { MANIFEST_NAME, makeDisplayTitle, unsortedTitle } from "../../vault/vaultIndex";
 import { refreshTitles } from "../../titles/refreshActions";
+import { noteConceptItem } from "../../concepts";
 import { entryMenuEntries, type EntryMenuCtx } from "./entryMenu";
 import { runFor } from "./entryFlows";
 import { renamePartFlow } from "../../titles/renamePartFlow";
@@ -176,10 +177,12 @@ export async function openUnsortedMenu(host: MenuHost, file: TFile, pos: Pos): P
       host.refreshSoon();
     });
   };
+  const concept = noteConceptItem(host.app, file.path);
   showAt(
     [
       { title: "Place under…", icon: "corner-down-right", onClick: placeUnder },
       { title: "Open", icon: "file-text", onClick: () => void host.openFile(file) },
+      ...(concept ? [{ title: concept.title, icon: concept.icon, onClick: concept.run }] : []),
     ],
     pos,
   );
