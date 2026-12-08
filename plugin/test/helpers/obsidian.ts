@@ -89,6 +89,9 @@ export function getAllTags(cache: any): string[] | null {
   return out.length ? out : null;
 }
 
+/** Like Obsidian's: a ctrl (or, on a Mac, cmd) click. */
+export const Keymap = { isModEvent: (e: any): boolean => !!(e?.ctrlKey || e?.metaKey) };
+
 export const normalizePath = (p: string): string => p.replace(/[\\/]+/g, "/").replace(/^\/+|\/+$/g, "");
 
 export function setIcon(el: HTMLElement, name: string): void {

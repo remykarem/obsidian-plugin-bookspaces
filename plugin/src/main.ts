@@ -22,11 +22,14 @@ import { progressFor } from "./progress/progressStore";
 import { registerNoteProgressMenu } from "./panel/noteMenu";
 import { loadTermMarks, registerTermMarks, saveTermMarks, type TermMarksSettings } from "./termMarks";
 import { markPageGlossaryUnloading, registerPageGlossary } from "./pageGlossary";
+import { registerRelated } from "./related";
+import { loadRelatedSettings, saveRelatedSettings } from "./settings/relatedData";
+import type { RelatedSettings } from "./core/relatedSettings";
 import { BookspacesSettingTab } from "./settings/settingsTab";
 
 export default class BookspacesPlugin extends Plugin {
   async onload(): Promise<void> {
-    await Promise.all([loadPluginData(this), loadTermMarks(this), loadProgress(this)]);
+    await Promise.all([loadPluginData(this), loadTermMarks(this), loadRelatedSettings(this), loadProgress(this)]);
     registerProgressEvents(this.app, (ref) => this.registerEvent(ref));
     this.addSettingTab(new BookspacesSettingTab(this.app, this));
     this.registerView(VIEW_TYPE, (leaf) => new BookspaceView(leaf));
@@ -45,12 +48,13 @@ export default class BookspacesPlugin extends Plugin {
     registerSplit(this);
     registerTermMarks(this);
     registerPageGlossary(this);
+    registerRelated(this);
     this.placePanel();
   }
 
   /** data.json changed on disk (sync, another device): take its glossary settings, term marks and progress. */
   onExternalSettingsChange(): void {
-    void Promise.all([loadPluginData(this), loadTermMarks(this), loadProgress(this)]);
+    void Promise.all([loadPluginData(this), loadTermMarks(this), loadRelatedSettings(this), loadProgress(this)]);
   }
 
   onunload(): void {
@@ -66,6 +70,11 @@ export default class BookspacesPlugin extends Plugin {
   /** Called by the settings tab: update the term marks and write data.json. */
   saveTermMarks(s: TermMarksSettings): Promise<void> {
     return saveTermMarks(this, s);
+  }
+
+  /** Called by the settings tab: update the Related pages settings and write data.json. */
+  saveRelated(s: RelatedSettings): Promise<void> {
+    return saveRelatedSettings(this, s);
   }
 
   private registerCommands(): void {

@@ -106,6 +106,21 @@ describe("layering", () => {
     expect(violations("pageGlossary", ["core", "vault", "glossary", "termMarks", "storage"])).toEqual([]);
   });
 
+  it("related/ imports only core/, vault/ and glossary/, never panel/ or termMarks/", () => {
+    expect(violations("related", ["core", "vault", "glossary"])).toEqual([]);
+  });
+
+  it("only main.ts imports related/, and only through its index", () => {
+    const hits: string[] = [];
+    for (const f of walk(src).filter((x) => !x.includes("/related/"))) {
+      for (const s of specs(readFileSync(f, "utf8"))) {
+        if (targetFolder(f, s) !== "related") continue;
+        if (!f.endsWith("/main.ts") || !/^\.\/related(\/index)?$/.test(s)) hits.push(`${f}: ${s}`);
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
   it("settings/ never imports panel/", () => {
     expect(violations("settings", ["core", "vault", "glossary", "termMarks", "pageGlossary", "storage"])).toEqual([]);
   });

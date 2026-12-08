@@ -409,3 +409,24 @@ body.is-mobile .bookspaces-import-tab { min-height: 44px; min-width: 44px; }
 body.is-mobile .bookspaces-import-row { min-height: 44px; }
 body.is-mobile .bookspaces-import-btn { min-height: 44px; min-width: 44px; }
 .bookspaces-import-modal { min-width: 0; }
+
+/* Related pages: a block at the bottom of a page of a book, in reading view and in the editor (SPEC 6m) */
+.bookspaces-related-host { margin: 32px 0 16px; clear: both; }
+.bookspaces-related { border-top: 1px solid var(--background-modifier-border); padding-top: 8px; font-size: var(--font-ui-small); }
+.bookspaces-related-head { display: flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; color: var(--text-muted); font-weight: var(--font-semibold); min-height: 28px; }
+.bookspaces-related-head:hover { color: var(--text-normal); }
+.bookspaces-related-chevron { display: inline-flex; width: 18px; height: 18px; }
+.bookspaces-related-chevron svg { width: 16px; height: 16px; }
+.bookspaces-related-title { line-height: 1.4; }
+.bookspaces-related.is-collapsed .bookspaces-related-head { opacity: 0.8; }
+.bookspaces-related-body { padding-left: 22px; }
+.bookspaces-related-note { color: var(--text-faint); padding: 4px 0; }
+.bookspaces-related-row { padding: 4px 0; line-height: 1.4; }
+.bookspaces-related-main { display: flex; align-items: baseline; gap: 8px; }
+.bookspaces-related-link { min-width: 0; color: var(--link-color); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
+.bookspaces-related-link:hover { text-decoration: underline; }
+.bookspaces-related-linked { flex-shrink: 0; white-space: nowrap; font-size: var(--font-smallest); color: var(--text-muted); border: 1px solid var(--background-modifier-border); border-radius: 8px; padding: 0 6px; }
+.bookspaces-related-score { margin-left: auto; flex-shrink: 0; white-space: nowrap; font-size: var(--font-smallest); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.bookspaces-related-shares { font-size: var(--font-smallest); color: var(--text-muted); overflow-wrap: anywhere; }
+body.is-mobile .bookspaces-related-head { min-height: 44px; }
+body.is-mobile .bookspaces-related-row { min-height: 44px; padding: 8px 0; box-sizing: border-box; }

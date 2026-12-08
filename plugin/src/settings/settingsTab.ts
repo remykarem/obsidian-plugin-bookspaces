@@ -3,13 +3,23 @@
 import { App, Plugin, PluginSettingTab, Setting, debounce } from "obsidian";
 import type { GlossarySettings } from "../glossary";
 import { settingsFor } from "../glossary";
+import {
+  DEFAULT_RELATED_PAGES,
+  DEFAULT_RELATED_TERMS,
+  MAX_RELATED_PAGES,
+  MAX_RELATED_TERMS,
+  MIN_RELATED_PAGES,
+  clampInt,
+  relatedSettingsFor,
+  type RelatedSettings,
+} from "../core/relatedSettings";
 import { termMarksFor, type TermMarksSettings } from "../termMarks";
 import { showPageGlossary } from "../pageGlossary";
 import { renderPatternRows, type PatternEditor } from "./patternRows";
 import { renderBuiltins, renderTryIt } from "./patternTry";
 
 /** The plugin, as the tab needs it: `saveGlossary` writes data.json. */
-export type SettingsHost = Plugin & { saveGlossary(g: GlossarySettings): Promise<void>; saveTermMarks(s: TermMarksSettings): Promise<void> };
+export type SettingsHost = Plugin & { saveGlossary(g: GlossarySettings): Promise<void>; saveTermMarks(s: TermMarksSettings): Promise<void>; saveRelated(s: RelatedSettings): Promise<void> };
 
 export const SAVE_DELAY_MS = 600;
 
@@ -18,6 +28,9 @@ export class BookspacesSettingTab extends PluginSettingTab {
   private tryState = { text: "" };
   private dirty = false;
   private saveSoon = debounce(() => this.flush(), SAVE_DELAY_MS, true);
+  private relatedDraft: { pages?: string; terms?: string } = {};
+  private relatedSoon = debounce(() => this.flushRelated(), SAVE_DELAY_MS, true);
+  private relatedInputs: { pages?: HTMLInputElement; terms?: HTMLInputElement } = {};
 
   constructor(app: App, private host: SettingsHost) {
     super(app, host);
@@ -32,6 +45,25 @@ export class BookspacesSettingTab extends PluginSettingTab {
   hide(): void {
     this.saveSoon.cancel();
     if (this.dirty) this.flush();
+    this.relatedSoon.cancel();
+    this.flushRelated();
+  }
+
+  /** Save what was typed in the Related pages boxes: an invalid or out-of-range number becomes the default. */
+  private flushRelated(): void {
+    const d = this.relatedDraft;
+    this.relatedDraft = {};
+    if (d.pages === undefined && d.terms === undefined) return;
+    const cur = relatedSettingsFor(this.app).get();
+    const num = (t: string) => (t.trim() === "" ? NaN : Number(t));
+    const next: RelatedSettings = {
+      score: cur.score,
+      pages: d.pages === undefined ? cur.pages : clampInt(num(d.pages), MIN_RELATED_PAGES, MAX_RELATED_PAGES, DEFAULT_RELATED_PAGES),
+      terms: d.terms === undefined ? cur.terms : clampInt(num(d.terms), 0, MAX_RELATED_TERMS, DEFAULT_RELATED_TERMS),
+    };
+    if (this.relatedInputs.pages) this.relatedInputs.pages.value = String(next.pages);
+    if (this.relatedInputs.terms) this.relatedInputs.terms.value = String(next.terms);
+    void this.host.saveRelated(next);
   }
 
   private flush(): void {
@@ -61,6 +93,7 @@ export class BookspacesSettingTab extends PluginSettingTab {
     el.empty();
     el.addClass("bookspaces-settings");
     this.drawTermMarks(el);
+    this.drawRelated(el);
     this.drawPageGlossary(el);
     new Setting(el)
       .setName("Imported glossaries")
@@ -89,6 +122,39 @@ export class BookspacesSettingTab extends PluginSettingTab {
       .addToggle((t) =>
         t.setValue(termMarksFor(this.app).enabled).onChange((v) => void this.host.saveTermMarks({ enabled: v })),
       );
+  }
+
+  private drawRelated(el: HTMLElement): void {
+    const cur = relatedSettingsFor(this.app).get();
+    const box = (setting: Setting, key: "pages" | "terms", value: number, min: number, max: number) =>
+      setting.addText((t) => {
+        t.inputEl.type = "number";
+        t.inputEl.inputMode = "numeric";
+        t.inputEl.min = String(min);
+        t.inputEl.max = String(max);
+        t.inputEl.step = "1";
+        this.relatedInputs[key] = t.inputEl;
+        t.setValue(String(value)).onChange((v) => {
+          this.relatedDraft[key] = v;
+          this.relatedSoon();
+        });
+      });
+    new Setting(el).setName("Related pages").setHeading();
+    box(
+      new Setting(el).setName("Related pages shown").setDesc(`How many related pages the block lists (${MIN_RELATED_PAGES} to ${MAX_RELATED_PAGES}). Default ${DEFAULT_RELATED_PAGES}.`),
+      "pages", cur.pages, MIN_RELATED_PAGES, MAX_RELATED_PAGES,
+    );
+    box(
+      new Setting(el)
+        .setName("Shared terms shown per page")
+        .setDesc(`How many shared terms each related page lists, rarest first (0 to ${MAX_RELATED_TERMS}). 0 shows all. Default ${DEFAULT_RELATED_TERMS}.`),
+      "terms", cur.terms, 0, MAX_RELATED_TERMS,
+    );
+    new Setting(el)
+      .setName("Show similarity score")
+      .setDesc("Show a percentage on each related page: how alike it is to the page you are reading. On by default.")
+      .addToggle((t) => t.setValue(cur.score).onChange((v) => void this.host.saveRelated({ ...relatedSettingsFor(this.app).get(), score: v })));
+    el.createDiv({ cls: "setting-item-description", text: "Related pages is switched on or off for each book, in the book's gear menu. These settings apply to every book." });
   }
 
   private drawPageGlossary(el: HTMLElement): void {

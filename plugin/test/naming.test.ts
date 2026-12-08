@@ -56,6 +56,7 @@ describe("naming", () => {
     join(root, "src", "glossary", "importedTerms.ts"),
     join(root, "src", "glossary", "importMentions.ts"),
     join(root, "src", "settings", "settingsTab.ts"),
+    ...walk(join(root, "src", "related")),
   ];
   it("no 'entry'/'entries' in user-visible strings (menus, options, book creation)", () => {
     const hits: string[] = [];

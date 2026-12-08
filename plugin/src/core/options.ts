@@ -20,6 +20,8 @@ export interface Options {
   quotes: boolean;
   /** Show the Concepts page row below Quotes (the terms in BOOKSPACE_CONCEPTS.md). */
   concepts: boolean;
+  /** Show a "Related pages" block at the bottom of each page of the book (section 6m of the spec). */
+  related: boolean;
   /** Show reading progress (dots, bar, mark-as-read items). Pages are still recorded as read when off. */
   progress: boolean;
   exclude: string[];
@@ -112,6 +114,10 @@ export const OPTION_SCHEMA: readonly OptionSpec[] = [
     label: "Concepts", description: "List the terms kept in BOOKSPACE_CONCEPTS.md in a Concepts page below quotes.",
     why: "expected true or false",
     menu: { type: "toggle", title: "Show concepts" } },
+  { key: "bookspaceRelated", field: "related", kind: "boolean", default: true,
+    label: "Related pages", description: "Show a Related pages block at the bottom of each page, listing the pages of the book that mention the same glossary terms.",
+    why: "expected true or false",
+    menu: { type: "toggle", title: "Show related pages" } },
   { key: "bookspaceProgress", field: "progress", kind: "boolean", default: true,
     label: "Reading progress", description: "Show read/unread dots and a progress bar. Reading is still recorded while hidden.",
     why: "expected true or false",
