@@ -411,8 +411,11 @@ body.is-mobile .bookspaces-import-btn { min-height: 44px; min-width: 44px; }
 .bookspaces-import-modal { min-width: 0; }
 
 /* Related pages: a block at the bottom of a page of a book, in reading view and in the editor (SPEC 6m) */
-.bookspaces-related-host { margin: 32px 0 16px; clear: both; }
-.bookspaces-related { border-top: 1px solid var(--background-modifier-border); padding-top: 8px; font-size: var(--font-ui-small); }
+/* One element carries both classes (the renderer adds `bookspaces-related` to the host). The space above the divider and the divider
+   itself are a ::before: the element's own top border could not be moved down by padding, and CodeMirror ignores a widget's margin. */
+.bookspaces-related-host { padding: 0 0 16px; clear: both; }
+.bookspaces-related-host::before { content: ""; display: block; height: calc(32px + 5 * var(--line-height-normal) * 1em); border-bottom: 1px solid var(--background-modifier-border); margin-bottom: 8px; }
+.bookspaces-related { font-size: var(--font-ui-small); }
 .bookspaces-related-head { display: flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; color: var(--text-muted); font-weight: var(--font-semibold); min-height: 28px; }
 .bookspaces-related-head:hover { color: var(--text-normal); }
 .bookspaces-related-chevron { display: inline-flex; width: 18px; height: 18px; }
