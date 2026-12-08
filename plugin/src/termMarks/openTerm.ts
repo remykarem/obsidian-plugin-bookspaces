@@ -1,7 +1,7 @@
 // What a click on a term's icon does: open the page that defines the term, at the definition.
 
 import type { App, TFile } from "obsidian";
-import { bookOf, openFromGeneratedView, openGlossary, openGlossaryEntry, type GlossaryEntry } from "../glossary";
+import { bookOf, isAlias, openFromGeneratedView, openGlossary, openGlossaryEntry, type GlossaryEntry } from "../glossary";
 import type { BookTerms } from "./termSource";
 
 type OpenFile = (file: TFile, eState?: Record<string, unknown>) => Promise<void>;
@@ -12,9 +12,15 @@ type OpenFile = (file: TFile, eState?: Record<string, unknown>) => Promise<void>
  * the term so the reader can choose. A page never shows the icon for a term it defines itself, so
  * `fromPath` is not needed to tell that case apart. Imported terms: by default the first line decides, which is
  * the reader's own book's when it defines the term; `fromRoot` picks the lines of one book instead (an imported
- * line in the Page glossary). An imported book is opened through its Glossary only when that is on, else at the first page.
+ * line in the Page glossary). An alias opens its main term. An imported book is opened through its Glossary only when that is on, else at the first page.
  */
 export function openTerm(app: App, terms: BookTerms, key: string, _fromPath: string, fromRoot?: string): Promise<void> {
+  const [head] = terms.entriesOf(key);
+  if (head && isAlias(head)) {
+    // An alias opens its main term (the main term's definition, or the Glossary at it when several pages define it).
+    const main = head.aliasOf!.toLowerCase();
+    if (main !== key && terms.entriesOf(main).some((e) => !isAlias(e))) return openTerm(app, terms, main, _fromPath, fromRoot ?? bookOf(head, terms.root));
+  }
   const all = terms.entriesOf(key);
   const root = fromRoot ?? (all[0] ? bookOf(all[0], terms.root) : terms.root);
   const entries: GlossaryEntry[] = all.filter((e) => bookOf(e, terms.root) === root);

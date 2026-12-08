@@ -4,6 +4,7 @@
 
 import { ItemView, Platform, debounce, type TAbstractFile, type TFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { drawSentence } from "../glossary";
+import { seeText } from "../core/aliasText";
 import { loadBooks } from "../vault/books";
 import { termSourceFor, openTermOnPage } from "../termMarks";
 import { PageGlossaryModel, type PageState } from "./pageGlossaryModel";
@@ -151,9 +152,15 @@ export class PageGlossaryView extends ItemView {
     el.addEventListener("click", () => void this.openEntry(state, item));
   }
 
-  /** The definition as the main Glossary draws it: a lone term's placeholder, else the sentence with the term in bold. */
+  /** The definition as the main Glossary draws it: a lone term's placeholder, else the sentence with the term in bold; a `see <form>` row says so, muted. */
   private drawText(el: HTMLElement, item: PageItem): void {
     const e = item.entry;
+    if (item.see !== undefined) {
+      const see = el.createSpan({ cls: "bookspaces-pg-text is-lone" }); // _see **form**_
+      see.appendChild(document.createTextNode(seeText("")));
+      see.createEl("strong", { text: item.see });
+      return;
+    }
     if (e.lone || !e.sentence) return void el.createSpan({ cls: `bookspaces-pg-text${e.lone ? " is-lone" : ""}`, text: item.text });
     const s = el.createSpan({ cls: "bookspaces-pg-text" });
     drawSentence(s, e.sentence, e.hl);

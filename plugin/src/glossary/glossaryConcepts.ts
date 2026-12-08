@@ -12,7 +12,7 @@ interface Cached {
 }
 
 const keyOf = (f: TFile) => `${f.stat?.mtime ?? 0}:${f.stat?.size ?? 0}`;
-const signature = (cs: Concept[]) => cs.map((c) => `${c.term}\u0001${c.definition}\u0001${c.line}`).join("\u0002");
+const signature = (cs: Concept[]) => cs.map((c) => `${c.term}\u0001${c.definition}\u0001${c.line}\u0001${c.head ?? ""}`).join("\u0002");
 
 /** The path of a book's concepts file. */
 export const conceptsPath = (root: string): string => (root ? `${root}/${CONCEPTS_NAME}` : CONCEPTS_NAME);

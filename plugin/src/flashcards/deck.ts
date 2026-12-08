@@ -7,6 +7,8 @@ export interface Card<T = unknown> {
   back: string;
   /** Part of `back` to show in bold (start, end exclusive), if any. */
   backBold?: readonly [number, number];
+  /** Other forms of the term (its aliases), shown on the back above the answer. */
+  also?: readonly string[];
   /** Where the card comes from, shown under the answer. */
   from: string;
   source: T;

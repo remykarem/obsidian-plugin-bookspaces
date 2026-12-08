@@ -1,5 +1,16 @@
-// The book's concepts file (BOOKSPACE_CONCEPTS.md): one `- **term** — definition` per line. Pure parser and serializer.
+// The book's concepts file (BOOKSPACE_CONCEPTS.md): one `- **term** — definition` per line. The term can carry aliases
+// (`- **a** / **b** — definition`, `- **a** (aka "**b**") — definition`; see termHead). Pure parser and serializer.
 // Lines that are not concepts (a heading, a note, a blank line) are left alone by every edit.
+
+import { parseHead, simpleBoldEnd } from "./termHead";
+
+/** An alias on a concept line, with the position of its own bold span (same terms as `Concept.start`). */
+export interface ConceptAlias {
+  term: string;
+  start: number;
+  end: number;
+  ch: number;
+}
 
 /** One concept line. */
 export interface Concept {
@@ -15,10 +26,15 @@ export interface Concept {
   ch: number;
   /** Offset of the start of the line. */
   lineStart: number;
+  /** Set only when the line has aliases: they, and the head as written (`**a** / **b**`), kept so an edit of the definition leaves them alone. */
+  aliases?: ConceptAlias[];
+  head?: string;
 }
 
-/** `- **term**`, then nothing, or a dash (em, en, or a hyphen with spaces around it) and the definition. `*` bullets are accepted. */
-const LINE = /^(\s*[-*]\s+)\*\*((?:(?!\*\*).)+?)\*\*\s*(?:(?:[—–]|(?<=\s)-(?=\s|$))\s*(.*))?$/;
+/** The bullet in front of a line's head; `*` bullets are accepted. */
+const BULLET = /^(\s*[-*]\s+)(?=\*\*)/;
+/** After the head: nothing, or a dash (em, en, or a hyphen with spaces around it) and the definition. */
+const AFTER = /\s*(?:(?:[—–]|(?<=\s)-(?=\s|$))\s*(.*))?$/y;
 
 const stripCr = (l: string) => l.replace(/\r$/, "");
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -33,20 +49,36 @@ export const termKey = (term: string): string => cleanTerm(term).toLowerCase();
 
 /** The concept on one line of text, or null. `lineNo`, `lineStart` fill in the position. */
 function parseLine(raw: string, lineNo: number, lineStart: number): Concept | null {
-  const m = LINE.exec(stripCr(raw));
-  if (!m) return null;
-  const term = oneLine(m[2]);
+  const line = stripCr(raw);
+  const bullet = BULLET.exec(line);
+  if (!bullet) return null;
+  const ch = bullet[1].length;
+  const mainEnd = simpleBoldEnd(line, ch);
+  if (mainEnd === null) return null;
+  const term = oneLine(line.slice(ch + 2, mainEnd - 2));
   if (!term) return null;
-  const ch = m[1].length;
-  return {
+  const head = parseHead(line, { start: ch, end: mainEnd });
+  AFTER.lastIndex = head.end;
+  const after = AFTER.exec(line);
+  if (!after) return null;
+  const concept: Concept = {
     term,
-    definition: oneLine(m[3] ?? ""),
+    definition: oneLine(after[1] ?? ""),
     line: lineNo,
     start: lineStart + ch,
-    end: lineStart + ch + m[2].length + 4,
+    end: lineStart + mainEnd,
     ch,
     lineStart,
   };
+  const aliases = head.forms.slice(1).flatMap((f): ConceptAlias[] => {
+    const t = oneLine(line.slice(f.start + 2, f.end - 2));
+    return t ? [{ term: t, start: lineStart + f.start, end: lineStart + f.end, ch: f.start }] : [];
+  });
+  if (aliases.length) {
+    concept.aliases = aliases;
+    concept.head = line.slice(ch, head.end);
+  }
+  return concept;
 }
 
 /** Every concept of the text, in file order. Duplicates are all kept. */
@@ -61,11 +93,11 @@ export function parseConcepts(text: string): Concept[] {
   return out;
 }
 
-/** The line to write: `- **term** — definition`, or `- **term**` without one. */
-export function formatConcept(term: string, definition = ""): string {
-  const t = cleanTerm(term);
+/** The line to write: `- **term** — definition`, or `- **term**` without one. `head` replaces `**term**` (a head with aliases, as stored). */
+export function formatConcept(term: string, definition = "", head?: string): string {
+  const h = head ?? `**${cleanTerm(term)}**`;
   const d = cleanDefinition(definition);
-  return d ? `- **${t}** — ${d}` : `- **${t}**`;
+  return d ? `- ${h} — ${d}` : `- ${h}`;
 }
 
 /** The first concept with this term (case-insensitive), or undefined. */
@@ -102,7 +134,10 @@ function lineIs(raw: string | undefined, line: number, expect: ConceptExpect): b
 export function replaceConceptLine(text: string, line: number, expect: ConceptExpect, term: string, definition = ""): string | null {
   const lines = text.split("\n");
   if (!lineIs(lines[line], line, expect)) return null;
-  lines[line] = formatConcept(term, definition) + (lines[line].endsWith("\r") ? "\r" : "");
+  const old = parseLine(lines[line], line, 0);
+  const keep = old?.head !== undefined && termKey(old.term) === termKey(term); // the same term keeps its aliases (its spelling may change)
+  const head = keep ? `**${cleanTerm(term)}**` + old!.head!.slice(old!.end - old!.start) : undefined;
+  lines[line] = formatConcept(term, definition, head) + (lines[line].endsWith("\r") ? "\r" : "");
   return lines.join("\n");
 }
 

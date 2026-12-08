@@ -3,6 +3,7 @@
 import type { Concept } from "../core/concepts";
 import type { Term } from "./glossaryExtract";
 import { cleanInline } from "./glossaryInline";
+import { seeText } from "../core/aliasText";
 
 export interface PageTerms {
   path: string;
@@ -38,14 +39,22 @@ export interface ConceptSource {
   concepts: Concept[];
 }
 
-/** What a concept line says as a glossary entry; a concept without a definition is a lone term. */
-function conceptEntry(c: Concept, src: ConceptSource, order: number): GlossaryEntry {
+/** What a concept line says as glossary entries: the concept (a concept without a definition is a lone term), then one entry per alias. */
+function conceptEntries(c: Concept, src: ConceptSource, order: number): GlossaryEntry[] {
   const sentence = cleanInline(c.definition);
-  return {
-    term: c.term, sentence, hl: [0, 0], lone: !sentence, start: c.start, end: c.end, line: c.line, ch: c.ch, sentenceStart: c.lineStart,
-    path: src.path, title: src.title, order, concept: true,
+  const base = { path: src.path, title: src.title, order, concept: true, sentenceStart: c.lineStart, hl: [0, 0] as [number, number] };
+  const main: GlossaryEntry = {
+    ...base, term: c.term, sentence, lone: !sentence, start: c.start, end: c.end, line: c.line, ch: c.ch,
+    ...(c.aliases ? { aliases: c.aliases.map((a) => a.term) } : {}),
   };
+  const aliases = (c.aliases ?? []).map((a): GlossaryEntry => ({
+    ...base, term: a.term, sentence: "", lone: false, start: a.start, end: a.end, line: c.line, ch: a.ch, aliasOf: c.term, mainStart: c.start,
+  }));
+  return [main, ...aliases];
 }
+
+/** An alias entry: another form of a term, which says `see <main>` where a definition would be. */
+export const isAlias = (e: Pick<GlossaryEntry, "aliasOf">): boolean => e.aliasOf !== undefined;
 
 export interface LetterGroup {
   letter: string;
@@ -56,7 +65,8 @@ export interface LetterGroup {
 export const NO_DEFINITION_TEXT = "No definition yet";
 
 /** The text of an entry as the Glossary page shows it after the term. */
-export const entryText = (e: Pick<GlossaryEntry, "lone" | "sentence">): string => (e.lone ? NO_DEFINITION_TEXT : e.sentence);
+export const entryText = (e: Pick<GlossaryEntry, "lone" | "sentence" | "aliasOf">): string =>
+  e.aliasOf !== undefined ? seeText(e.aliasOf) : e.lone ? NO_DEFINITION_TEXT : e.sentence;
 
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
@@ -91,7 +101,7 @@ export function buildGlossary(pages: PageTerms[], concepts?: ConceptSource): Glo
       const k = c.term.toLowerCase();
       if (taken.has(k)) continue;
       taken.add(k);
-      out.push(conceptEntry(c, concepts, pages.length));
+      out.push(...conceptEntries(c, concepts, pages.length));
     }
   }
   const keyed = out.map((e) => ({ e, k: sortKey(e.term) }));
@@ -110,9 +120,16 @@ export function groupByLetter(entries: GlossaryEntry[]): LetterGroup[] {
   return [...groups].map(([letter, list]) => ({ letter, entries: list }));
 }
 
-/** Entries whose term, sentence or page title contains `filter` (case-insensitive). */
+/** What a term and its aliases share (one definition of it), within one book. */
+const familyOf = (e: GlossaryEntry): string => `${e.fromBook?.root ?? ""}|${e.path}|${e.mainStart ?? e.start}`;
+
+/**
+ * Entries whose term, sentence or page title contains `filter` (case-insensitive), with the rest of their family: an alias
+ * that matches brings its main term, and a main term that matches brings its aliases.
+ */
 export function filterGlossary(entries: GlossaryEntry[], filter: string): GlossaryEntry[] {
   const f = filter.trim().toLowerCase();
   if (!f) return entries;
-  return entries.filter((e) => [e.term, e.sentence, e.title].some((x) => x.toLowerCase().includes(f)));
+  const hit = new Set(entries.filter((e) => [e.term, e.sentence, e.title].some((x) => x.toLowerCase().includes(f))).map(familyOf));
+  return entries.filter((e) => hit.has(familyOf(e)));
 }

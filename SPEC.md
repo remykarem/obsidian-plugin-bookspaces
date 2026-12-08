@@ -322,6 +322,8 @@ Inside a page of a book, the book's glossary terms are underlined (dotted) on ev
 
 **Code.** `core/termMatcher.ts`, `core/termSkip.ts` (pure); `termMarks/`: `termMarksSettings.ts`, `termMarksData.ts`, `termSource.ts`, `termIcon.ts`, `editorMarks.ts`, `readingMarks.ts`, `registerTermMarks.ts`. `termMarks/` imports only `core/`, `vault/`, `glossary/` and `storage/`, never `panel/`. **Risk:** the CodeMirror extension is tested against a real `EditorView` with the standard Markdown parser, not inside Obsidian (whose syntax node names differ); see TODO.md.
 
+Aliases (SPEC 6l): every form of a term is underlined with its own first-occurrence icon; an alias's tooltip is `<alias> — see <main>` and its icon opens the main term.
+
 ## 6e. Page glossary
 
 Note: view field names avoid Obsidian View members like `file` (a clash may stop Obsidian attaching the view); `getIcon()` is a precomputed string; the tab is checked for attachment and repaired once per session if Obsidian left a shell tab.
@@ -345,6 +347,8 @@ A right-sidebar panel (`ItemView` type `bookspaces-page-glossary`, title "Page g
 **Refresh** (150 ms debounce): active file change, vault create/modify/delete/rename, glossary index or pattern change, book manifest/option change (books are reloaded each time). `TermSource` is now shared per app (`termSourceFor`) between the marks and this panel, and `forPath(path, ignoreSetting)` lets the panel bypass the marks setting. While the index is still scanning the panel shows what is known so far and redraws as scanning finishes.
 
 **Code.** `pageGlossary/`: `pageMentions.ts`, `pageGroups.ts` (pure), `pageGlossaryModel.ts`, `pageGlossaryOpen.ts`, `pageGlossaryView.ts`, `index.ts`. It imports only `core/`, `vault/`, `glossary/` and `termMarks/`, never `panel/` (`test/layering.test.ts`).
+
+Aliases (SPEC 6l): a page that defines a term lists its aliases as `alias — see main`; for a page that mentions forms, the lead form (the main term, else the first alias in the text) shows the definition and the other forms present say `see <lead>`.
 
 ## 6f. Page action toolbar
 
@@ -428,6 +432,8 @@ Flashcards built from a book's Glossary or from its Quotes: a generated, read-on
 
 **Code.** `flashcards/`: `deck.ts` (pure: `Card<T> {front, back, backBold, from, source}`, `shuffle`, `buildDeck`, `nextIndex`, `prevIndex`, `counterText`, `pruneDeck`, so other card sources can be added later), `flashcardsSource.ts` (the source interface), `flashcardsCards.ts` (glossary line to card), `glossarySource.ts`, `quotesSource.ts`, `flashcardsView.ts`, `flashcardsOpen.ts`, `index.ts`. It imports only `core/`, `vault/`, `glossary/` and `quotes/` (its card sources), never `panel/`; only `main.ts` imports it, through its index (`test/layering.test.ts`). View members are prefixed `fc` so none shadows an Obsidian View member.
 
+Aliases (SPEC 6l): aliases get no cards; the main term's card shows `also: a, b` on its back above the definition.
+
 ## 6i. Quotes
 
 A flat list of every quote in the book's pages. It is **generated** and **read-only**: a custom view (`bookspaces-quotes`, title "Quotes", icon `quote`), not a file, so nothing is written to the vault.
@@ -468,6 +474,8 @@ A per-book list of terms kept in a plain file, `BOOKSPACE_CONCEPTS.md`, in the b
 
 **Code.** `concepts/`: `conceptsIo.ts`, `conceptsModal.ts`, `noteConcept.ts`, `conceptsModel.ts`, `conceptsPanel.ts`, `conceptsView.ts`, `conceptsCommand.ts`, `conceptsOpen.ts`, `index.ts`. It imports only `core/`, `vault/` and `glossary/`; `flashcards/` may also import it (`test/layering.test.ts`). View members are prefixed `cn`, dialog members `cm`, guarded by tests.
 
+Aliases (SPEC 6l): a concept line can carry aliases (`- **a** / **b** — def`, `- **a** (aka "**b**") — def`); the head is kept as stored by edit and Create page, and the Concepts page shows `also: b`.
+
 ## 6k. Imported glossary
 
 A book A can use the glossary terms of other books B. Option `bookspaceImportGlossary` (`importGlossary`, a list of book root folder paths, default none), validated like the other options (`core/options.ts`). Edited from the gear menu: "Import glossary from…" (icon `library`, after the option groups) opens a checklist of the **other** books (never A itself) by title (the folder name when a book has none), current imports ticked; Save writes the ticked roots to A's `BOOKSPACE.md` frontmatter through the usual option write (other frontmatter is kept; an empty list is written as empty), Cancel writes nothing. Settings, Bookspaces has a note pointing to the gear menu.
@@ -485,6 +493,33 @@ A book A can use the glossary terms of other books B. Option `bookspaceImportGlo
 **Untouched.** Flashcards, Concepts, Quotes, Tags and reading progress stay a book's own.
 
 **Code.** `core/importGlossary.ts`, `core/pageMentions.ts` (moved from `pageGlossary/`, which re-exports it); `glossary/importedTerms.ts`, `glossary/importMentions.ts`, `GlossaryModel.imported` / `importedTab`; `panel/menus/importGlossaryModal.ts`. The modal's fields are prefixed `ig` and the layering rules are unchanged (`glossary/` imports only `core/` and `vault/`).
+
+Aliases (SPEC 6l): an imported book's aliases come along with its terms.
+
+## 6l. Term aliases
+
+A term can have aliases: other forms of the same term. A **form** is a main term or any of its aliases; a **head** is the part of a line that introduces a term; the **lead form** on a page is the form that carries the definition there.
+
+**Head shapes** (pure parsing in `core/`: `termHead.ts` holds the shapes as a table, `SHAPES`, so a new shape is a new row; `termLabels.ts` the label rule; `termQuotes.ts` the quote rule; `aliasText.ts` the fixed words `see <main>`, `<alias> — see <main>`, `also: a, b`). Each form is a bold span with its own offsets.
+- `**main** — definition` (no aliases, as before); `**main** / **a1** / **a2** — definition` (slash-separated bold forms; spaces around `/` optional).
+- `**main** (aka "**a1**", "**a2**") — definition`: a parenthetical made only of an optional label and bold forms, separated by `,` or `;`. The label and the quotes are both optional, so `**main** (“**a1**”) — definition` and a bare `**SSR** (**server-side rendering**)` are alias lists; a parenthetical with any plain text in it is not. The label is `aka` or 1 to 5 ASCII letters ending in a dot (`n.`, `v.`, `adj.`, `abbr.`, `sing.`, `pl.`), and is ignored. Quotes around an alias are straight, curly or absent. The two shapes combine.
+- Mid-sentence: `A **main** (aka "**a1**") is something...` and `A **main** / **a1** is something...`; the sentence rule is unchanged, except that the alias part is left out of the shown sentence.
+- Anything else is left alone: `(see below)` or a parenthetical with plain text, a label without bold, an unclosed parenthesis, a head split over two lines. Bold outside a recognised head stays its own term. Noise (a bold span with no letter or digit) is not an alias.
+- The definition patterns (SPEC 6a, including user patterns) run on the line with the alias part blanked out (same length, so offsets hold): `**main** / **a1** — def` and `**main** (aka "**a1**"): def` get their definition from the same patterns as before.
+
+**Model.** `Term` and `GlossaryEntry` gain `aliases?: string[]` on the main entry and `aliasOf?: string` plus `mainStart?: number` on an alias entry (`isAlias`). One alias entry per alias, with its own bold span (`start`, `end`, `line`, `ch`), no sentence of its own, and `entryText` says `see <main>`. `extractTerms` (pages) and `buildGlossary` (concept lines, which `core/concepts.ts` parses with the same `parseHead`) emit them; no surface re-parses text. A main term defined on several pages keeps each definition's own alias entries, and an alias's `see` points to the main entry of its own definition (`mainStart`). Several mains may claim one alias: it is listed under each. Precedence (the underline, tooltip and icon of a spelling) lives in `mergeEntries`: the book read before imported books, within a book a term's own definition before an alias of the same spelling, then book order.
+
+**Glossary page.** A term with k aliases lists k+1 rows: `main — definition` and `alias — see main`, sorted with everything else. "see main" is a link that scrolls to and flashes the main row (no jump when that row is not listed); the rest of the alias row opens the page at the alias like any row. The filter matches a row's term, text or page title and then brings the rest of its family: typing an alias shows the alias rows and the main row, typing a main term shows its alias rows too. "From <book>" tabs list a form when that form is mentioned in this book's pages (the existing mentions rule, per form): an alias row appears if the alias is mentioned, the main row if the main is.
+
+**Term marks.** Every form is underlined with the existing matcher, and each form gets its own icon on its own first occurrence on a page. An alias's tooltip is `<alias> — see <main>` (never a definition); its icon opens the main term (the definition's page, or the Glossary at the main term when several pages define it). A page that defines a form has no icon for it (any form).
+
+**Page glossary.** "Defined in this page": `main — definition` and `alias — see main` for every alias (not hidden). "Mentioned in this page": one row per form present in the text (m forms, m rows): the lead form is the main term when it is on the page, else the alias that appears first in the text, and shows the definition; every other present form says `see <lead>`. A page that mentions only the main term has one row. Per book (an imported book's forms are a separate family, tagged "from <book>"). A click opens the term as before (an alias opens its main term).
+
+**Concepts.** `BOOKSPACE_CONCEPTS.md` lines take the same heads. A line with aliases keeps its head as stored (`Concept.head`, `Concept.aliases`): editing the definition or the spelling of the term rewrites only those, renaming the term drops the aliases (the dialog has no field for them), and "Create page" writes the stored head. The Concepts page shows `also: a, b` after the term.
+
+**Flashcards.** Aliases get no cards. The main term's card shows `also: alias 1, alias 2` (muted) on its back above the definition, in the Glossary deck and the Concepts deck.
+
+**Imports.** An imported book's aliases come with its terms: underlines, tooltips, icons, the "From <book>" tab and the Page glossary work as above.
 
 ## 7. Backward compatibility (uninstall-safe)
 

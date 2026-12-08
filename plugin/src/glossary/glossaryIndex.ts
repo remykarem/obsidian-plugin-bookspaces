@@ -14,7 +14,7 @@ export const CHUNK_FILES = 8;
 export const CHUNK_MS = 8;
 
 const keyOf = (f: TFile, patterns: string) => `${f.stat?.mtime ?? 0}:${f.stat?.size ?? 0}|${patterns}`;
-const signature = (terms: Term[]) => terms.map((t) => `${t.term}\u0001${t.sentence}`).join("\u0002");
+const signature = (terms: Term[]) => terms.map((t) => `${t.term}\u0001${t.sentence}\u0001${t.aliasOf ?? ""}\u0001${t.aliases?.join("\u0003") ?? ""}`).join("\u0002");
 const yieldToUi = () => new Promise<void>((r) => setTimeout(r, 0));
 
 export class GlossaryIndex {

@@ -4,7 +4,8 @@ import { ItemView, type Menu, type TAbstractFile, type TFile, type ViewStateResu
 import { VIEW_TYPE_FLASHCARDS } from "../core/viewTypes";
 import { bookLabel, loadBooks, type LoadedBook } from "../vault/books";
 import { MANIFEST_NAME } from "../vault/vaultIndex";
-import { NO_DEFINITION_TEXT, groupByLetter, type GlossaryEntry } from "./glossary";
+import { seeText } from "../core/aliasText";
+import { NO_DEFINITION_TEXT, groupByLetter, isAlias, type GlossaryEntry } from "./glossary";
 import { openGlossaryEntry } from "./glossaryJump";
 import { GlossaryModel } from "./glossaryModel";
 import { drawSentence } from "./glossaryText";
@@ -206,7 +207,8 @@ export class GlossaryView extends ItemView {
    */
   private focusPending(loading: boolean): void {
     if (!this.pendingTerm) return;
-    const el = [...this.listEl.querySelectorAll<HTMLElement>(".bookspaces-glossary-entry")].find((x) => x.dataset.term === this.pendingTerm);
+    const rows = [...this.listEl.querySelectorAll<HTMLElement>(".bookspaces-glossary-entry")].filter((x) => x.dataset.term === this.pendingTerm);
+    const el = rows.find((x) => !x.dataset.alias) ?? rows[0]; // a term's own row, not another term's alias of that spelling
     if (el) this.reveal(el);
     if (!loading) this.pendingTerm = null;
   }
@@ -224,13 +226,30 @@ export class GlossaryView extends ItemView {
     const el = this.listEl.createDiv({ cls: "bookspaces-glossary-entry" });
     el.setAttr("title", e.title);
     el.dataset.term = e.term.toLowerCase();
+    el.dataset.at = `${e.path}|${e.start}`;
+    if (isAlias(e)) el.dataset.alias = "1";
     el.createEl("strong", { cls: "bookspaces-glossary-term", text: e.term });
     el.appendChild(document.createTextNode(" — "));
-    if (e.lone) el.createSpan({ cls: "bookspaces-glossary-lone", text: NO_DEFINITION_TEXT });
+    if (isAlias(e)) this.drawSee(el, e);
+    else if (e.lone) el.createSpan({ cls: "bookspaces-glossary-lone", text: NO_DEFINITION_TEXT });
     else drawSentence(el.createSpan({ cls: "bookspaces-glossary-sentence" }), e.sentence, e.hl);
     if (e.concept) el.createSpan({ cls: "bookspaces-glossary-source", text: e.title }); // "Concepts": the line is from the concepts file
     this.onEntryClick(el, e);
     return el;
+  }
+
+  /** An alias row says `see <main>`; the main term is a link that jumps to its row (when that row is listed). */
+  private drawSee(el: HTMLElement, e: GlossaryEntry): void {
+    const see = el.createSpan({ cls: "bookspaces-glossary-seewrap" }); // _see **main**_
+    see.appendChild(document.createTextNode(seeText("")));
+    const link = see.createEl("a", { cls: "bookspaces-glossary-see", text: e.aliasOf });
+    link.addEventListener("click", (ev) => {
+      const main = [...this.listEl.querySelectorAll<HTMLElement>(".bookspaces-glossary-entry")].find((x) => x.dataset.at === `${e.path}|${e.mainStart}`);
+      if (!main) return; // not listed here (another tab, or filtered out): the row's own click opens the page
+      ev.stopPropagation();
+      this.flashUntil = 0;
+      this.reveal(main);
+    });
   }
 
   private onEntryClick(el: HTMLElement, e: GlossaryEntry): void {

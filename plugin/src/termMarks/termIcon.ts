@@ -1,7 +1,8 @@
 // The pieces both surfaces (editor and reading view) share: classes, tooltip text and the "?" icon.
 
 import { getIconIds, setIcon } from "obsidian";
-import { entryText } from "../glossary";
+import { aliasTip } from "../core/aliasText";
+import { entryText, isAlias } from "../glossary";
 import type { BookTerms } from "./termSource";
 
 export const TERM_CLASS = "bookspaces-term";
@@ -19,11 +20,12 @@ export function iconName(): string {
   }
 }
 
-/** The tooltip of a matched term: the first entry's text as the Glossary page shows it, and the book it comes from when imported. */
+/** The tooltip of a matched term: the first entry's text as the Glossary page shows it (`<alias> — see <main>` for an alias), and the book it comes from when imported. */
 export function tooltipFor(terms: BookTerms, key: string): string {
   const e = terms.entryOf(key);
   if (!e) return "";
-  return e.fromBook ? `${entryText(e)} (from ${e.fromBook.title})` : entryText(e);
+  const text = isAlias(e) ? aliasTip(e.term, e.aliasOf!) : entryText(e); // an alias never shows a definition of its own
+  return e.fromBook ? `${text} (from ${e.fromBook.title})` : text;
 }
 
 /** The "?" icon element (a widget in the editor, a span in reading view). It holds no text. */

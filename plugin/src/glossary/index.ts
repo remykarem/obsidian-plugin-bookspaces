@@ -6,7 +6,7 @@ export { drawSentence } from "./glossaryText";
 export { GlossaryPanel } from "./glossaryPanel";
 export { GlossaryModel } from "./glossaryModel";
 export { indexFor } from "./glossaryIndex";
-export { NO_DEFINITION_TEXT, entryText, type GlossaryEntry, type ImportedFrom } from "./glossary";
+export { NO_DEFINITION_TEXT, entryText, isAlias, type GlossaryEntry, type ImportedFrom } from "./glossary";
 export { bookOf, importedBooks, mergeEntries, type MentionedEntry } from "./importedTerms";
 export { conceptsPath } from "./glossaryConcepts";
 export { settingsFor } from "./glossarySettings";

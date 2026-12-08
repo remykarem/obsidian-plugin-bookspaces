@@ -1,5 +1,6 @@
 // The Concepts page: the terms in a book's BOOKSPACE_CONCEPTS.md, each with its definition and the page that covers it.
 
+import { alsoText } from "../core/aliasText";
 import { Component, ItemView, MarkdownRenderer, Menu, type TAbstractFile, type ViewStateResult, type WorkspaceLeaf, debounce } from "obsidian";
 import { VIEW_TYPE_FLASHCARDS } from "../core/viewTypes";
 import { filterConcepts } from "../core/concepts";
@@ -144,7 +145,7 @@ export class ConceptsView extends ItemView {
       const filtered = this.cnFilter.trim() && this.cnAll.length;
       return this.cnMessage(filtered ? "No matches." : "No concepts yet. Use the Add concept command.");
     }
-    this.cnShow(JSON.stringify(shown.map((r) => [r.concept.term, r.concept.definition, r.concept.line, r.coveredBy?.path, r.coveredBy?.title])), () => {
+    this.cnShow(JSON.stringify(shown.map((r) => [r.concept.term, r.concept.definition, r.concept.line, r.concept.head, r.coveredBy?.path, r.coveredBy?.title])), () => {
       const owner = new Component();
       this.addChild(owner);
       this.cnRendered = owner;
@@ -163,6 +164,7 @@ export class ConceptsView extends ItemView {
     if (!c.definition) el.addClass("is-todo");
     const head = el.createDiv({ cls: "bookspaces-concepts-head" });
     head.createEl("strong", { cls: "bookspaces-concepts-term", text: c.term });
+    if (c.aliases?.length) head.createSpan({ cls: "bookspaces-concepts-also", text: alsoText(c.aliases.map((a) => a.term)) });
     const more = head.createEl("button", { cls: "bookspaces-concepts-more", text: "⋯" });
     more.setAttr("aria-label", `Actions for ${c.term}`);
     more.addEventListener("click", (e) => this.cnMenu(e, r));

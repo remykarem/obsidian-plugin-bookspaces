@@ -27,8 +27,8 @@ export interface ConceptPageDeps {
   createStubPage(loaded: LoadedBook, place: PlaceChoice, title: string): Promise<TFile | null>;
 }
 
-/** The page's text: the heading, then the term and its definition ("?" without one). */
-export const conceptPageText = (term: string, definition: string): string => `# ${term}\n\n**${term}** — ${definition || "?"}\n`;
+/** The page's text: the heading, then the head as the concept line stores it (`**term**`, with its aliases if it has any) and the definition ("?" without one). */
+export const conceptPageText = (term: string, definition: string, head = `**${term}**`): string => `# ${term}\n\n${head} — ${definition || "?"}\n`;
 
 export async function createConceptPage(app: App, deps: ConceptPageDeps, loaded: LoadedBook | undefined, row: ConceptRow, done: () => void): Promise<void> {
   const book = writableBook(loaded);
@@ -46,7 +46,7 @@ export async function createConceptPage(app: App, deps: ConceptPageDeps, loaded:
   if (!place) return;
   const file = await deps.createStubPage(book, place, c.term);
   if (!file) return; // the concept stays
-  const text = conceptPageText(c.term, c.definition);
+  const text = conceptPageText(c.term, c.definition, c.head);
   try {
     await app.vault.process(file, () => text);
   } catch (e) {

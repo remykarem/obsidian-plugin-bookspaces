@@ -5,6 +5,7 @@ import { findConcept, parseConcepts, termKey, type Concept } from "../core/conce
 import { ConceptsModel } from "../concepts";
 import { conceptsPath, openAtTarget, openFromGeneratedView } from "../glossary";
 import type { Card } from "./deck";
+import { drawAlso } from "./flashcardsAlso";
 import type { FlashcardSource } from "./flashcardsSource";
 
 /** What a concept card was made from: the concept and the book it is in. */
@@ -17,6 +18,7 @@ export interface ConceptCardSource {
 export const cardFromConcept = (root: string, concept: Concept): Card<ConceptCardSource> => ({
   front: concept.term,
   back: concept.definition,
+  ...(concept.aliases?.length ? { also: concept.aliases.map((a) => a.term) } : {}),
   from: "Concepts",
   source: { root, concept },
 });
@@ -44,6 +46,7 @@ export function conceptsSource(app: App): FlashcardSource {
     key: (c) => conceptCardKey(srcOf(c)),
     drawBack(el, c, owner) {
       const s = srcOf(c);
+      drawAlso(el, c);
       if (c.back) void MarkdownRenderer.render(app, c.back, el.createDiv({ cls: "bookspaces-fc-concept" }), conceptsPath(s.root), owner);
     },
     openFrom(a, c) {
