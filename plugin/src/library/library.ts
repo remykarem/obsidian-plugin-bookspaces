@@ -47,18 +47,18 @@ export interface BookInfo {
 }
 
 /**
- * Library groups: books matching `query` (case-insensitive, every word must appear in the
+ * Library groups: books matching `query` (`pageCounts`: give each a "N pages" hint) (case-insensitive, every word must appear in the
  * title, folder or group header). Books without a parent folder come first with no header;
  * then groups by header, books by title within each. Groups with no matching books are omitted.
  */
-export function libraryGroups(books: BookInfo[], query: string, lastRoot: string | null): LibraryGroup[] {
+export function libraryGroups(books: BookInfo[], query: string, lastRoot: string | null, pageCounts = false): LibraryGroup[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const byHeader = new Map<string | null, LibraryItem[]>();
   for (const b of books) {
     const header = groupHeader(b.root);
     const hay = `${b.title}\n${b.root}\n${header ?? ""}`.toLowerCase();
     if (!words.every((w) => hay.includes(w))) continue;
-    const item = { root: b.root, title: b.title, hint: summaryHint(summarizeBook(b.book)), pinned: b.root === lastRoot };
+    const item = { root: b.root, title: b.title, hint: pageCounts ? summaryHint(summarizeBook(b.book)) : "", pinned: b.root === lastRoot };
     byHeader.set(header, [...(byHeader.get(header) ?? []), item]);
   }
   const groups = [...byHeader].map(([header, items]) => ({

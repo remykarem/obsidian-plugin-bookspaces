@@ -1,6 +1,7 @@
 import type { App } from "obsidian";
 import { bookLabel, type LoadedBook } from "../vault/books";
 import type { Pos } from "../panel/gestures/contextGesture";
+import { navSettingsFor } from "../core/navSettings";
 import { libraryGroups } from "./library";
 import { openLibraryMenu } from "../panel/menus/libraryMenu";
 import { renderLibrary } from "./libraryView";
@@ -25,7 +26,7 @@ export function renderLibraryLevel(i: LibraryLevelIn): void {
   applyHeaderMode(i.header, { title: "Bookspaces", showBack: false, showGear: false, placeholder: "Filter books…" });
   const infos = i.books.map((b) => ({ root: b.root, title: bookLabel(i.app, b), book: b.book }));
   const query = i.filter.trim();
-  const items = libraryGroups(infos, query, i.currentRoot);
+  const items = libraryGroups(infos, query, i.currentRoot, navSettingsFor(i.app).get().pageCounts);
   renderLibrary(i.body, items, !!query, i.onOpen, {
     lastScroll: i.lastScroll,
     onMenu: (root: string, pos: Pos) => openLibraryMenu(i.menuHost, root, pos, () => i.onOpen(root)),

@@ -33,7 +33,7 @@ function renderBook(list: HTMLElement, item: LibraryItem, onOpen: (root: string)
     });
     const text = row.createDiv({ cls: "bookspaces-book-text" });
     text.createDiv({ cls: "bookspaces-book-title", text: item.title });
-    text.createDiv({ cls: "bookspaces-book-hint", text: item.hint });
+    if (item.hint) text.createDiv({ cls: "bookspaces-book-hint", text: item.hint });
     if (item.pinned) {
       const pin = row.createDiv({ cls: "bookspaces-book-pin", attr: { "aria-label": "Last opened" } });
       setIcon(pin, "pin");

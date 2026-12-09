@@ -155,3 +155,5 @@ DOM-level tests mount the real `BookspaceView` on a fake Obsidian (`test/helpers
 - [x] Nav counts: the Glossary, Tags, Quotes and Concepts rows show a count in parentheses (terms, tags, quotes, concepts). Glossary/Tags are synchronous; Quotes/Concepts count in the background (`core/asyncCount.ts`) and show no count until known.
 - [ ] Verify in real Obsidian: the Quotes and Concepts counts appear shortly after opening a Bookspace and update after editing a page; the Glossary count grows while pages are still being scanned; filtering "quotes" still finds the row.
 - [ ] Verify in real Obsidian: clicking a table cell at the end of a note no longer grows the cell or shows Related pages inside it (the nested cell editor is hidden by the CSS rule `.cm-editor .cm-editor .bookspaces-related-host`), and the block still shows at the note's end.
+- [x] Navigation setting "Show number of pages" (global, default off, data.json `nav.pageCounts`): the "N pages" line under each Bookspace in the Library.
+- [ ] Verify in real Obsidian: the toggle in the plugin's settings redraws an open Bookspaces list at once; rows look right without the hint line.

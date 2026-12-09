@@ -9,6 +9,7 @@ import { refreshTitles } from "../titles/refreshActions";
 import type { MenuHost } from "./menus/menuHost";
 import type { ViewState } from "../core/model";
 import type { RowHost } from "./rowRenderer";
+import { navSettingsFor } from "../core/navSettings";
 import { GlossaryPanel } from "../glossary";
 import { TagsPanel } from "../tags";
 import { QuotesPanel } from "../quotes";
@@ -139,6 +140,7 @@ export class BookspaceView extends ItemView {
     this.restoreDeviceState();
     this.registerEvents();
     this.register(progressFor(this.app).subscribe(() => this.progressChanged()));
+    this.register(navSettingsFor(this.app).subscribe(() => this.refreshSoon()));
 
     this.cacheReady = this.app.workspace.layoutReady;
     this.followActiveFile(this.app.workspace.getActiveFile());

@@ -5,6 +5,7 @@ import { makeVault } from "../helpers/fixtures";
 import {
   bodyEl, bookTitles, closePanel, filterInput, isHidden, libraryRows, mount, q, resetWorld, rowTexts, settle, title, type Panel,
 } from "../helpers/panel";
+import { navSettingsFor } from "../../src/core/navSettings";
 import { LS_LEVEL } from "../../src/vault/deviceState";
 
 beforeEach(resetWorld);
@@ -59,12 +60,21 @@ describe("Library level", () => {
     expect(kids.indexOf("Courses")).toBeGreaterThan(kids.indexOf("Notes"));
   });
 
-  it("shows 'N pages' hints and the placeholder for the Library filter", async () => {
+  it("shows no page counts by default, and the placeholder for the Library filter", async () => {
     const p = await mount(makeVault(), { level: "library" });
-    const hints = libraryRows(p).map((r) => q(r, ".bookspaces-book-hint")!.textContent);
-    expect(hints).toEqual(["9 pages", "2 pages", "1 page"]);
+    expect(libraryRows(p).map((r) => q(r, ".bookspaces-book-hint"))).toEqual([null, null, null]);
     expect(filterInput(p).placeholder).toBe("Filter books…");
     expect(isHidden(back(p))).toBe(true);
+  });
+
+  it("shows 'N pages' under each book when the navigation setting is on, and redraws when it changes", async () => {
+    const p = await mount(makeVault(), { level: "library" });
+    navSettingsFor(p.app).set({ pageCounts: true });
+    await settle();
+    expect(libraryRows(p).map((r) => q(r, ".bookspaces-book-hint")!.textContent)).toEqual(["9 pages", "2 pages", "1 page"]);
+    navSettingsFor(p.app).set({ pageCounts: false });
+    await settle();
+    expect(libraryRows(p).map((r) => q(r, ".bookspaces-book-hint"))).toEqual([null, null, null]);
   });
 
   it("pins the last-opened book", async () => {

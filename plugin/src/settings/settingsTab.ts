@@ -1,3 +1,4 @@
+import { navSettingsFor, type NavSettings } from "../core/navSettings";
 // The plugin's settings tab: glossary term marks and the Glossary's definition patterns.
 
 import { App, Plugin, PluginSettingTab, Setting, debounce } from "obsidian";
@@ -19,7 +20,7 @@ import { renderPatternRows, type PatternEditor } from "./patternRows";
 import { renderBuiltins, renderTryIt } from "./patternTry";
 
 /** The plugin, as the tab needs it: `saveGlossary` writes data.json. */
-export type SettingsHost = Plugin & { saveGlossary(g: GlossarySettings): Promise<void>; saveTermMarks(s: TermMarksSettings): Promise<void>; saveRelated(s: RelatedSettings): Promise<void> };
+export type SettingsHost = Plugin & { saveGlossary(g: GlossarySettings): Promise<void>; saveTermMarks(s: TermMarksSettings): Promise<void>; saveRelated(s: RelatedSettings): Promise<void>; saveNav(s: NavSettings): Promise<void> };
 
 export const SAVE_DELAY_MS = 600;
 
@@ -92,6 +93,11 @@ export class BookspacesSettingTab extends PluginSettingTab {
     const el = this.containerEl;
     el.empty();
     el.addClass("bookspaces-settings");
+    new Setting(el).setName("Navigation").setHeading();
+    new Setting(el)
+      .setName("Show number of pages")
+      .setDesc("Show how many pages a Bookspace has under its name in the Bookspaces list. Off by default. Applies to every Bookspace.")
+      .addToggle((t) => t.setValue(navSettingsFor(this.app).get().pageCounts).onChange((v) => void this.host.saveNav({ pageCounts: v })));
     this.drawTermMarks(el);
     this.drawRelated(el);
     this.drawPageGlossary(el);

@@ -75,7 +75,8 @@ describe("libraryGroups", () => {
     expect(libraryGroups(books, "a2 y", null)).toHaveLength(1);
     expect(libraryGroups(books, "nope", null)).toEqual([]);
   });
-  it("includes the hint", () => {
-    expect(libraryGroups(books, "zeta", null)[0].items[0].hint).toBe("5 pages");
+  it("gives no hint by default, and the page count when asked", () => {
+    expect(libraryGroups(books, "zeta", null)[0].items[0].hint).toBe("");
+    expect(libraryGroups(books, "zeta", null, true)[0].items[0].hint).toBe("5 pages");
   });
 });
