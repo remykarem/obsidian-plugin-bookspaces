@@ -31,22 +31,30 @@ const keys = (t: NonNullable<ReturnType<TermSource["forPath"]>>, text: string) =
 
 describe("loading the import list", () => {
   it("resolves the list to known books and warns about the rest, in the manifest warnings", async () => {
-    const app = makeWorld({ aFm: "bookspaceImportGlossary: [B, A, B, Nowhere, C]" });
+    const app = makeWorld({ aFm: "bookspaceImports: [B, A, B, Nowhere, C]" });
     const books = await load(app);
     const a = books.find((b) => b.root === "A")!;
     expect(a.imports).toEqual(["B", "C"]);
     expect(a.book.warnings).toEqual([
-      'bookspaceImportGlossary: "A" is this book itself; ignored',
-      'bookspaceImportGlossary: "B" is listed twice; ignored',
-      'bookspaceImportGlossary: "Nowhere" is not a book in this vault; ignored',
+      'bookspaceImports: "A" is this book itself; ignored',
+      'bookspaceImports: "B" is listed twice; ignored',
+      'bookspaceImports: "Nowhere" is not a book in this vault; ignored',
     ]);
     expect(books.find((b) => b.root === "B")!.imports).toEqual([]);
   });
+  it("the retired key is read, merged after the new key without repeats, and warns to rename", async () => {
+    const legacy = (await load(makeWorld({ aFm: "bookspaceImportGlossary: [B]" }))).find((b) => b.root === "A")!;
+    expect(legacy.imports).toEqual(["B"]);
+    expect(legacy.book.warnings).toEqual(["bookspaceImportGlossary was renamed bookspaceImports; it still works, rename it"]);
+    const both = (await load(makeWorld({ aFm: "bookspaceImports: [C]\nbookspaceImportGlossary: [B, C]" }))).find((b) => b.root === "A")!;
+    expect(both.imports).toEqual(["C", "B"]);
+    expect(both.book.warnings).toHaveLength(1);
+  });
   it("a hand-edited invalid value warns and keeps the default", async () => {
-    const app = makeWorld({ aFm: "bookspaceImportGlossary: B" });
+    const app = makeWorld({ aFm: "bookspaceImports: B" });
     const a = (await load(app)).find((b) => b.root === "A")!;
     expect(a.imports).toEqual([]);
-    expect(a.book.warnings).toEqual(["bookspaceImportGlossary: expected a list of book folder paths; using the default"]);
+    expect(a.book.warnings).toEqual(["bookspaceImports: expected a list of book folder paths; using the default"]);
   });
 });
 
@@ -71,7 +79,7 @@ describe("term source with imports", () => {
   });
 
   it("an earlier import wins a later one", async () => {
-    const app = makeWorld({ aFm: "bookspaceImportGlossary: [C, B]", files: { "C/C1.md": "# C1\n\n**cache** — gamma cache.\n" } });
+    const app = makeWorld({ aFm: "bookspaceImports: [C, B]", files: { "C/C1.md": "# C1\n\n**cache** — gamma cache.\n" } });
     await load(app);
     const t = (await ready(app, "A/A2.md")).terms()!;
     expect(t.entriesOf("cache").map((e) => e.fromBook?.title)).toEqual([undefined, "Gamma", "Beta"]);
@@ -97,7 +105,7 @@ describe("term source with imports", () => {
   });
 
   it("A's own Glossary option off: imports show nothing", async () => {
-    const app = makeWorld({ aFm: "bookspaceImportGlossary: [B]\nbookspaceGlossary: false" });
+    const app = makeWorld({ aFm: "bookspaceImports: [B]\nbookspaceGlossary: false" });
     await load(app);
     const { terms } = await ready(app, "A/A2.md");
     expect(terms()).toBeNull();
@@ -118,7 +126,7 @@ describe("term source with imports", () => {
 
 describe("not transitive, mutual imports and cycles", () => {
   it("A and B importing each other: each gets the other's own terms once, and nothing hangs", async () => {
-    const app = makeWorld({ bFm: "bookspaceImportGlossary: [A]" });
+    const app = makeWorld({ bFm: "bookspaceImports: [A]" });
     await load(app);
     const a = (await ready(app, "A/A2.md")).terms()!;
     const b = (await ready(app, "B/B2.md")).terms()!;
@@ -130,7 +138,7 @@ describe("not transitive, mutual imports and cycles", () => {
   });
 
   it("a 3-cycle A->B->C->A: each book has only its direct import's own terms", async () => {
-    const app = makeWorld({ aFm: "bookspaceImportGlossary: [B]", bFm: "bookspaceImportGlossary: [C]", cFm: "bookspaceImportGlossary: [A]" });
+    const app = makeWorld({ aFm: "bookspaceImports: [B]", bFm: "bookspaceImports: [C]", cFm: "bookspaceImports: [A]" });
     await load(app);
     const a = (await ready(app, "A/A2.md")).terms()!;
     const b = (await ready(app, "B/B2.md")).terms()!;
@@ -143,7 +151,7 @@ describe("not transitive, mutual imports and cycles", () => {
   });
 
   it("a chain A->B->C: C's terms never reach A", async () => {
-    const app = makeWorld({ bFm: "bookspaceImportGlossary: [C]" });
+    const app = makeWorld({ bFm: "bookspaceImports: [C]" });
     await load(app);
     const a = (await ready(app, "A/A2.md")).terms()!;
     expect(keys(a, "gamma ray")).toEqual([]);
@@ -152,16 +160,16 @@ describe("not transitive, mutual imports and cycles", () => {
 
 describe("live updates", () => {
   it("changing the import list rebuilds A's terms", async () => {
-    const app = makeWorld({ aFm: "bookspaceImportGlossary: []" });
+    const app = makeWorld({ aFm: "bookspaceImports: []" });
     await load(app);
     const { src, terms } = await ready(app, "A/A2.md");
     expect(keys(terms()!, "switch")).toEqual([]);
-    await app.fileManager.processFrontMatter(file(app, "A/BOOKSPACE.md"), (fm: Record<string, unknown>) => (fm.bookspaceImportGlossary = ["B"]));
+    await app.fileManager.processFrontMatter(file(app, "A/BOOKSPACE.md"), (fm: Record<string, unknown>) => (fm.bookspaceImports = ["B"]));
     await load(app);
     src.forPath("A/A2.md");
     await settle(400);
     expect(keys(src.forPath("A/A2.md")!, "switch")).toEqual(["switch"]);
-    await app.fileManager.processFrontMatter(file(app, "A/BOOKSPACE.md"), (fm: Record<string, unknown>) => (fm.bookspaceImportGlossary = []));
+    await app.fileManager.processFrontMatter(file(app, "A/BOOKSPACE.md"), (fm: Record<string, unknown>) => (fm.bookspaceImports = []));
     await load(app);
     expect(keys(src.forPath("A/A2.md")!, "switch")).toEqual([]);
   });

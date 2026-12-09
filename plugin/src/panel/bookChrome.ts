@@ -7,7 +7,7 @@ export async function setOption(
   app: App,
   books: LoadedBook[],
   manifest: TFile,
-  values: Record<string, string | number | boolean | string[]>,
+  values: Record<string, string | number | boolean | string[] | undefined>,
 ): Promise<void> {
   const loaded = books.find((b) => b.manifest.path === manifest.path);
   if (loaded && loaded.book.options.version > SUPPORTED_VERSION) {
@@ -17,7 +17,10 @@ export async function setOption(
   try {
     await app.fileManager.processFrontMatter(manifest, (fm: Record<string, unknown>) => {
       if (fm.bookspaceVersion === undefined) fm.bookspaceVersion = 1;
-      Object.assign(fm, values);
+      for (const [k, v] of Object.entries(values)) {
+        if (v === undefined) delete fm[k]; // undefined removes the key
+        else fm[k] = v;
+      }
     });
   } catch (e) {
     new Notice(`Couldn't update ${MANIFEST_NAME}: ${e instanceof Error ? e.message : String(e)}`);

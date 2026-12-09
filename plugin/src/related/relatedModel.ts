@@ -1,13 +1,15 @@
-// Related pages of the page being shown: finds its book, asks the glossary for the book's terms, counts the book's pages
-// on demand and ranks them. The snapshot is cached until something relevant changes; nothing is started until a page of a
+// Related pages of the page being shown: finds its book, asks the glossary for the terms of the book and of each Bookspace
+// it imports, counts the pages of all of them (against that one union list) on demand and ranks them. Counts are kept per
+// book shown (a book's own counts and its counts as an importer never mix). The snapshot is cached until something relevant changes; nothing is started until a page of a
 // book with the option on is first asked for.
 
 import { TFile, getAllTags, type App, type TAbstractFile } from "obsidian";
+import { buildCorpus } from "../core/relatedCorpus";
 import { rankRelated } from "../core/related";
 import { relatedSettingsFor } from "../core/relatedSettings";
 import { buildTermList } from "../core/relatedTerms";
-import { GlossaryModel, type GlossaryEntry } from "../glossary";
-import { loadedBooksNow, type LoadedBook } from "../vault/books";
+import { GlossaryModel, importedBooks, type GlossaryEntry } from "../glossary";
+import { bookLabel, loadedBooksNow, type LoadedBook } from "../vault/books";
 import { bookPages, findManifests, isBookFile, owningRoot, pageTitle, rootOf } from "../vault/vaultIndex";
 import { BookCounts, defaultScheduler, type PageRef, type Scheduler } from "./relatedCounts";
 import type { RelatedSnapshot } from "./relatedTypes";
@@ -17,8 +19,8 @@ export const EDIT_DELAY_MS = 500;
 
 interface BookState {
   counts: BookCounts;
-  /** The glossary lines the counts' term list was built from (the glossary memoises them, so identity tells a change). */
-  entries: GlossaryEntry[] | null;
+  /** The glossary lines the counts' term list was built from: the book's own, then each imported book's (the glossary memoises each list, so identity tells a change). */
+  sources: GlossaryEntry[][] | null;
   display: ReadonlyMap<string, string>;
 }
 
@@ -113,20 +115,25 @@ export class RelatedModel {
     const root = owningRoot(findManifests(this.app).map(rootOf), path);
     const loaded = root === null ? undefined : books.find((b) => b.root === root);
     if (root === null || !loaded || !loaded.book.options.related) return { kind: "hidden" };
-    const pages = this.pagesOf(loaded, books);
-    if (!pages.some((p) => p.path === path)) return { kind: "hidden" };
-    const own = this.glossary.ownEntries(loaded, books); // starts or continues the glossary scan; the counting waits for it
-    if (own.loading) return { kind: "waiting" };
+    // The corpus: this book's pages, then each imported Bookspace's (a page listed twice stays with the first).
+    const imported = importedBooks(loaded, books);
+    const corpus = buildCorpus([loaded, ...imported].map((b) => ({ root: b.root, pages: this.pagesOf(b, books) })));
+    if (corpus.rootOf.get(path) !== root) return { kind: "hidden" };
+    // The glossaries of every book of the corpus start (or continue) scanning; the counting waits for all of them.
+    const lists = [loaded, ...imported].map((b) => this.glossary.ownEntries(b, books));
+    if (lists.some((l) => l.loading)) return { kind: "waiting" };
+    const sources = lists.map((l) => l.entries);
     const state = this.stateFor(root);
-    if (state.entries !== own.entries) {
-      const list = buildTermList(own.entries.map((e) => ({ term: e.term, aliasOf: e.aliasOf })));
-      state.counts.setTerms(list);
+    if (!state.sources || state.sources.length !== sources.length || sources.some((e, i) => e !== state.sources![i])) {
+      const list = buildTermList(sources.flat().map((e) => ({ term: e.term, aliasOf: e.aliasOf })));
+      state.counts.setTerms(list); // a list with the same terms keeps the counts
       state.display = list.display;
-      state.entries = own.entries;
+      state.sources = sources;
     }
-    state.counts.sync(pages.map((p) => ({ path: p.path, sig: sigOf(p) })));
+    state.counts.sync(corpus.pages.map((p) => ({ path: p.path, sig: sigOf(p) })));
     if (!state.counts.complete) return { kind: "indexing", ...state.counts.progress };
-    return this.rank(path, pages, state);
+    const titles = new Map([loaded, ...imported].map((b) => [b.root, bookLabel(this.app, b)]));
+    return this.rank(path, corpus.pages, corpus.rootOf, root, titles, state);
   }
 
   private pagesOf(loaded: LoadedBook, books: LoadedBook[]): TFile[] {
@@ -137,7 +144,7 @@ export class RelatedModel {
     let s = this.states.get(root);
     if (!s) {
       const counts = new BookCounts((p) => this.read(p), this.schedule, () => this.poke());
-      this.states.set(root, (s = { counts, entries: null, display: new Map() }));
+      this.states.set(root, (s = { counts, sources: null, display: new Map() }));
     }
     return s;
   }
@@ -148,11 +155,13 @@ export class RelatedModel {
     return f instanceof TFile ? this.app.vault.cachedRead(f) : "";
   }
 
-  private rank(path: string, pages: TFile[], state: BookState): RelatedSnapshot {
+  /** `rootOf`: the book each page belongs to; `titles`: book root to the title shown on a row from another book. */
+  private rank(path: string, pages: TFile[], rootOf: ReadonlyMap<string, string>, own: string, titles: ReadonlyMap<string, string>, state: BookState): RelatedSnapshot {
     const counts = new Map(pages.map((p) => [p.path, state.counts.countsOf(p.path) ?? new Map<string, number>()]));
     const links = this.app.metadataCache.resolvedLinks ?? {};
+    // Tags boost only pages of this book: pages of an imported Bookspace get no tag entry, so they never share one.
     const tags = new Map(
-      pages.map((p) => {
+      pages.filter((p) => rootOf.get(p.path) === own).map((p) => {
         const cache = this.app.metadataCache.getFileCache(p);
         return [p.path, new Set((cache ? (getAllTags(cache) ?? []) : []).map((t) => t.toLowerCase()))] as const;
       }),
@@ -168,6 +177,9 @@ export class RelatedModel {
       display: state.display,
     });
     const byPath = new Map(pages.map((p) => [p.path, p]));
-    return { kind: "ready", rows: ranked.map((r) => ({ path: r.path, title: pageTitle(this.app, byPath.get(r.path)!), shared: r.shared, linked: r.linked, score: r.score })) };
+    return { kind: "ready", rows: ranked.map((r) => {
+      const from = rootOf.get(r.path)!;
+      return { path: r.path, title: pageTitle(this.app, byPath.get(r.path)!), shared: r.shared, linked: r.linked, score: r.score, ...(from === own ? {} : { book: titles.get(from) ?? from }) };
+    }) };
   }
 }

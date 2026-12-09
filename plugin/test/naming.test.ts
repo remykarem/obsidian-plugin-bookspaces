@@ -52,7 +52,7 @@ describe("naming", () => {
     ...walk(join(root, "src", "concepts")).filter((f) => !f.endsWith("conceptsPanel.ts")),
     join(root, "src", "glossary", "glossaryConcepts.ts"),
     join(root, "src", "core", "concepts.ts"),
-    join(root, "src", "core", "importGlossary.ts"),
+    join(root, "src", "core", "importBookspaces.ts"),
     join(root, "src", "glossary", "importedTerms.ts"),
     join(root, "src", "glossary", "importMentions.ts"),
     join(root, "src", "settings", "settingsTab.ts"),

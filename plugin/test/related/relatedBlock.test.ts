@@ -40,6 +40,13 @@ describe("renderRelatedBlock", () => {
     expect(r[0].querySelector(".bookspaces-related-linked")!.textContent).toBe("linked");
     expect(r.map((x) => x.querySelector(".bookspaces-related-shares")?.textContent ?? null)).toEqual(["shares: cache, router", null]);
   });
+  it("a row from an imported Bookspace carries a muted 'from <title>' tag; a row of the book itself does not; clicking opens the page", () => {
+    const b = draw({ kind: "ready", rows: [{ ...rows[0], book: "Beta" }, rows[1]] });
+    const r = b.all(".bookspaces-related-row");
+    expect(r.map((x) => x.querySelector(".bookspaces-related-book")?.textContent ?? null)).toEqual(["from Beta", null]);
+    click(r[0].querySelector(".bookspaces-related-link")!);
+    expect(b.deps.open).toHaveBeenCalledWith("B/A.md", false);
+  });
   it("says 'No related pages yet.' under the heading when nothing passed", () => {
     const b = draw({ kind: "ready", rows: [] });
     expect(b.q(".bookspaces-related-title")).not.toBeNull();

@@ -20,7 +20,7 @@ import { buildMenu, item, showAt, type MenuEntry } from "./menuSpec";
 import { expandCollapseEntries, optionMenuEntries } from "./optionsMenu";
 import { DEFAULT_OPTIONS } from "../../core/options";
 import { bookLabel, loadedBooksNow } from "../../vault/books";
-import { ImportGlossaryModal, importChoices } from "./importGlossaryModal";
+import { ImportBookspacesModal, importChoices } from "./importBookspacesModal";
 import { MANIFEST_NAME, makeDisplayTitle, unsortedTitle } from "../../vault/vaultIndex";
 import { refreshTitles } from "../../titles/refreshActions";
 import { noteConceptItem } from "../../concepts";
@@ -51,14 +51,14 @@ const resetProgressEntries = (host: MenuHost): MenuEntry[] =>
       ]
     : [];
 
-/** "Import glossary from…": a checklist of the other books, written to this book's `bookspaceImportGlossary`. */
-const importGlossaryEntry = (host: MenuHost, loaded: LoadedBook): MenuEntry => ({
-  title: "Import glossary from…",
+/** "Import from other Bookspaces…": a checklist of the other books, written to this book's `bookspaceImports` (the retired `bookspaceImportGlossary` is removed). */
+const importBookspacesEntry = (host: MenuHost, loaded: LoadedBook): MenuEntry => ({
+  title: "Import from other Bookspaces…",
   icon: "library",
   onClick: () => {
     const title = bookLabel(host.app, loaded);
-    const choices = importChoices(host.app, loadedBooksNow(host.app), loaded, loaded.book.options.importGlossary);
-    new ImportGlossaryModal(host.app, title, choices, (roots) => void host.setOption(loaded.manifest, { bookspaceImportGlossary: roots })).open();
+    const choices = importChoices(host.app, loadedBooksNow(host.app), loaded, loaded.book.options.imports);
+    new ImportBookspacesModal(host.app, title, choices, (roots) => void host.setOption(loaded.manifest, { bookspaceImports: roots, bookspaceImportGlossary: undefined })).open();
   },
 });
 
@@ -75,7 +75,7 @@ export function openOptionsMenu(host: MenuHost, ev: MouseEvent): void {
   const writable = host.writable();
   const entries: MenuEntry[] = [
     ...optionMenuEntries(o, set),
-    ...(writable ? ["separator" as const, importGlossaryEntry(host, writable)] : []),
+    ...(writable ? ["separator" as const, importBookspacesEntry(host, writable)] : []),
     ...withRule(expandCollapseEntries(o, (t) => host.setAll(t))),
     "separator",
     ...addAtEndEntries(host, loaded),

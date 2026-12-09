@@ -9,6 +9,8 @@ export interface RelatedRow {
   linked: boolean;
   /** Cosine similarity plus the small boosts (can pass 1); shown as a percentage. */
   score: number;
+  /** Set on a page of an imported Bookspace: that Bookspace's title (the row is tagged "from <title>"). */
+  book?: string;
 }
 
 export type RelatedSnapshot =

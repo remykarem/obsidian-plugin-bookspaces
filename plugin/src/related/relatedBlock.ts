@@ -9,6 +9,7 @@ export const BLOCK_CLASS = "bookspaces-related";
 export const HEADING = "Related pages";
 export const NONE_TEXT = "No related pages yet.";
 export const WAITING_TEXT = "Indexing glossary…";
+export const fromBookText = (title: string): string => `from ${title}`;
 export const indexingText = (done: number, total: number): string => `Indexing ${done} / ${total} pages…`;
 
 export interface BlockDeps {
@@ -56,6 +57,7 @@ export function renderRelatedBlock(host: HTMLElement, snap: RelatedSnapshot, dep
         e.preventDefault();
         deps.open(r.path, true);
       });
+      if (r.book) top.createSpan({ cls: "bookspaces-related-book", text: fromBookText(r.book) });
       if (r.linked) top.createSpan({ cls: "bookspaces-related-linked", text: "linked" });
       if (deps.showScore) {
         const pct = `${scorePercent(r.score)}%`;

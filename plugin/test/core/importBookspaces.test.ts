@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeRoot, resolveImports } from "../../src/core/importGlossary";
+import { normalizeRoot, resolveImports } from "../../src/core/importBookspaces";
 
 const known = ["Guide", "Notes", "Courses/Math", ""];
 
@@ -13,12 +13,12 @@ describe("resolveImports", () => {
   it("ignores the book itself with a warning", () => {
     const r = resolveImports("Guide", ["Guide", "Notes"], known);
     expect(r.roots).toEqual(["Notes"]);
-    expect(r.warnings).toEqual(['bookspaceImportGlossary: "Guide" is this book itself; ignored']);
+    expect(r.warnings).toEqual(['bookspaceImports: "Guide" is this book itself; ignored']);
   });
   it("ignores a repeat with a warning", () => {
     const r = resolveImports("Guide", ["Notes", "Notes/"], known);
     expect(r.roots).toEqual(["Notes"]);
-    expect(r.warnings).toEqual(['bookspaceImportGlossary: "Notes/" is listed twice; ignored']);
+    expect(r.warnings).toEqual(['bookspaceImports: "Notes/" is listed twice; ignored']);
   });
   it("ignores a path that is not a known book with a warning", () => {
     const r = resolveImports("Guide", ["Nowhere", "Guide/Sub"], known);

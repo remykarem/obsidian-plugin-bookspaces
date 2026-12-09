@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkspaceLeaf } from "obsidian";
 import { GlossaryView } from "../../src/glossary/glossaryView";
 import { PageGlossaryView } from "../../src/pageGlossary/pageGlossaryView";
-import { ImportGlossaryModal } from "../../src/panel/menus/importGlossaryModal";
+import { ImportBookspacesModal } from "../../src/panel/menus/importBookspacesModal";
 import { click, type } from "../helpers/events";
 import { Modal, WorkspaceLeaf as FakeLeaf } from "../helpers/obsidian";
 import { lastMenu, mount, q, resetWorld, settle } from "../helpers/panel";
@@ -137,7 +137,7 @@ describe("Glossary page tabs", () => {
   });
 
   it("is empty-handed when A's own glossary is off, and works when B's is off", async () => {
-    const off = await glossary(makeWorld({ aFm: "bookspaceImportGlossary: [B]\nbookspaceGlossary: false" }));
+    const off = await glossary(makeWorld({ aFm: "bookspaceImports: [B]\nbookspaceGlossary: false" }));
     expect(tabs(off)).toEqual([]);
     expect(off.contentEl.textContent).toContain("turned off");
     resetWorld();
@@ -156,7 +156,7 @@ describe("Glossary page tabs", () => {
   it("member names avoid View internals", () => {
     const INTERNAL = ["open", "close", "load", "unload", "onload", "onunload", "onResize"];
     expect(Object.getOwnPropertyNames(GlossaryView.prototype).filter((n) => INTERNAL.includes(n))).toEqual([]);
-    expect(Object.getOwnPropertyNames(ImportGlossaryModal.prototype).filter((n) => INTERNAL.includes(n))).toEqual([]);
+    expect(Object.getOwnPropertyNames(ImportBookspacesModal.prototype).filter((n) => INTERNAL.includes(n))).toEqual([]);
   });
 });
 
@@ -221,14 +221,14 @@ describe("Page glossary panel", () => {
     await app.vault.modify(file(app, "B/B1.md"), "# B1\n\n**cache** — c.\n");
     await settle(800);
     expect(v.contentEl.textContent).toContain("No glossary terms");
-    await app.vault.modify(file(app, "A/BOOKSPACE.md"), manifest("Alpha", "bookspaceImportGlossary: []", ["A1", "A2"]));
+    await app.vault.modify(file(app, "A/BOOKSPACE.md"), manifest("Alpha", "bookspaceImports: []", ["A1", "A2"]));
     await load(app);
     await v.refresh();
     expect(v.contentEl.textContent).toContain("No glossary terms");
   });
 });
 
-describe("gear menu: Import glossary from…", () => {
+describe("gear menu: Import from other Bookspaces…", () => {
   const gear = async (p: Awaited<ReturnType<typeof mount>>) => {
     click(q(p.el, ".bookspaces-options-btn")!);
     await settle();
@@ -248,18 +248,18 @@ describe("gear menu: Import glossary from…", () => {
   it("opens a checklist of the other books by title, A excluded, current imports checked", async () => {
     const app = makeWorld();
     const p = await mount(app, { root: "A" });
-    (await gear(p)).click("Import glossary from…");
+    (await gear(p)).click("Import from other Bookspaces…");
     const m = modals[0];
-    expect(m.titleEl.textContent).toBe("Import glossary into Alpha");
+    expect(m.titleEl.textContent).toBe("Import Bookspaces into Alpha");
     const rows = [...m.contentEl.querySelectorAll<HTMLElement>(".bookspaces-import-row")];
     expect(rows.map((r) => r.textContent)).toEqual(["Beta", "Gamma"]);
     expect(rows.map((r) => r.querySelector("input")!.checked)).toEqual([true, false]);
   });
 
   it("Save writes the ticked book folders and keeps the other frontmatter", async () => {
-    const app = makeWorld({ aFm: "bookspaceImportGlossary: [B]\nbookspaceNumbered: true" });
+    const app = makeWorld({ aFm: "bookspaceImports: [B]\nbookspaceNumbered: true" });
     const p = await mount(app, { root: "A" });
-    (await gear(p)).click("Import glossary from…");
+    (await gear(p)).click("Import from other Bookspaces…");
     const boxes = [...modals[0].contentEl.querySelectorAll<HTMLInputElement>("input")];
     boxes[0].checked = false;
     boxes[0].dispatchEvent(new Event("change"));
@@ -268,22 +268,50 @@ describe("gear menu: Import glossary from…", () => {
     click(modals[0].contentEl.querySelector(".mod-cta")!);
     await settle();
     const text = app.vault.content("A/BOOKSPACE.md")!;
-    expect(text).toMatch(/bookspaceImportGlossary:\s*\n\s*- C\b/);
+    expect(text).toMatch(/bookspaceImports:\s*\n\s*- C\b/);
     expect(text).toContain("bookspaceNumbered: true");
     expect(text).toContain("bookspaceTitle: Alpha");
     expect(text).toContain("- [[A1]]");
     expect(modals[0].opened).toBe(false);
   });
 
+  it("Save writes bookspaceImports and removes the retired key, keeping other frontmatter", async () => {
+    const app = makeWorld({ aFm: "bookspaceImportGlossary: [B]\nbookspaceNumbered: true" });
+    const p = await mount(app, { root: "A" });
+    (await gear(p)).click("Import from other Bookspaces…");
+    const boxes = [...modals[0].contentEl.querySelectorAll<HTMLInputElement>("input")];
+    expect(boxes[0].checked).toBe(true); // the retired key is still read
+    boxes[1].checked = true;
+    boxes[1].dispatchEvent(new Event("change"));
+    click(modals[0].contentEl.querySelector(".mod-cta")!);
+    await settle();
+    const text = app.vault.content("A/BOOKSPACE.md")!;
+    expect(text).toMatch(/bookspaceImports:\s*\n\s*- B\s*\n\s*- C\b/);
+    expect(text).not.toContain("bookspaceImportGlossary");
+    expect(text).toContain("bookspaceNumbered: true");
+    const a = (await load(app)).find((b) => b.root === "A")!;
+    expect(a.imports).toEqual(["B", "C"]);
+    expect(a.book.warnings).toEqual([]);
+  });
+
+  it("the dialog describes both what is imported, and says Bookspace with a capital B", async () => {
+    const p = await mount(makeWorld(), { root: "A" });
+    (await gear(p)).click("Import from other Bookspaces…");
+    const t = modals[0].contentEl.textContent!;
+    expect(t).toContain("Related pages");
+    expect(t).toContain("glossary terms");
+    expect(t).not.toMatch(/bookspace/);
+  });
+
   it("Cancel writes nothing; unticking everything writes an empty list", async () => {
     const app = makeWorld();
     const p = await mount(app, { root: "A" });
     const before = app.vault.content("A/BOOKSPACE.md");
-    (await gear(p)).click("Import glossary from…");
+    (await gear(p)).click("Import from other Bookspaces…");
     click(modals[0].contentEl.querySelector(".bookspaces-import-btn")!);
     await settle();
     expect(app.vault.content("A/BOOKSPACE.md")).toBe(before);
-    (await gear(p)).click("Import glossary from…");
+    (await gear(p)).click("Import from other Bookspaces…");
     const box = modals[1].contentEl.querySelector("input")!;
     box.checked = false;
     box.dispatchEvent(new Event("change"));
@@ -295,8 +323,8 @@ describe("gear menu: Import glossary from…", () => {
 
   it("says so when there is no other book", async () => {
     const p = await mount(makeVault({ onlyGuide: true }), { root: "Guide" });
-    (await gear(p)).click("Import glossary from…");
+    (await gear(p)).click("Import from other Bookspaces…");
     expect(modals[0].contentEl.querySelectorAll(".bookspaces-import-row").length).toBe(0);
-    expect(modals[0].contentEl.textContent).toContain("There are no other books in this vault.");
+    expect(modals[0].contentEl.textContent).toContain("There are no other Bookspaces in this vault.");
   });
 });

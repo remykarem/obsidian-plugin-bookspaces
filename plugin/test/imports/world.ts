@@ -18,7 +18,7 @@ export const file = (app: FakeApp, p: string) => app.vault.getAbstractFileByPath
 export function makeWorld(o: WorldOpts = {}): FakeApp {
   return new FakeApp(
     {
-      "A/BOOKSPACE.md": manifest("Alpha", o.aFm ?? "bookspaceImportGlossary: [B]", ["A1", "A2"]),
+      "A/BOOKSPACE.md": manifest("Alpha", o.aFm ?? "bookspaceImports: [B]", ["A1", "A2"]),
       "A/A1.md": "# A1\n\nA **cache** is local. The router and a proxy are used here.\n",
       "A/A2.md": "# A2\n\nPlain text about the router.\n",
       "B/BOOKSPACE.md": manifest("Beta", o.bFm ?? "", ["B1", "B2"]),

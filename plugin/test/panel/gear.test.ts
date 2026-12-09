@@ -22,7 +22,7 @@ describe("gear menu", () => {
       "[x] Collapsible branches", "[x] Numbered chapters", "[x] Show unsorted pages", "[x] Show glossary", "[x] Show tags", "[x] Show quotes", "[x] Show concepts", "[x] Show related pages", "[x] Show reading progress",
       "[ ] Tags display: Page title", "[x] Tags display: Deep title",
       "[x] New pages go next to the parent", "[ ] New pages go in the book root", "[ ] Ask where new pages go",
-      "Import glossary from…",
+      "Import from other Bookspaces…",
       "Expand all", "Collapse all",
       "Add stub at end…", "Add part at end…", "Refresh titles from pages",
       "Open BOOKSPACE.md",

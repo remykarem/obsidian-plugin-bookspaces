@@ -11,7 +11,7 @@ export interface PageTerms {
   terms: Term[];
 }
 
-/** The book a line was imported from (`bookspaceImportGlossary`). */
+/** The book a line was imported from (`bookspaceImports`). */
 export interface ImportedFrom {
   root: string;
   /** The book's title, as the book list shows it. */

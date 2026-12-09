@@ -96,8 +96,8 @@ export class BookspacesSettingTab extends PluginSettingTab {
     this.drawRelated(el);
     this.drawPageGlossary(el);
     new Setting(el)
-      .setName("Imported glossaries")
-      .setDesc("A book can use the glossary terms of other books. This is set per book: open the book's gear menu and choose Import glossary from…");
+      .setName("Imported Bookspaces")
+      .setDesc("A book can use the glossary terms and pages of other Bookspaces (underlines, Glossary tabs, Related pages). This is set per book: open the book's gear menu and choose Import from other Bookspaces…");
     new Setting(el).setName("Glossary definition patterns").setHeading();
     el.createDiv({
       cls: "setting-item-description",

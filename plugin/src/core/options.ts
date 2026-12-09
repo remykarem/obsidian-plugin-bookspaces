@@ -1,5 +1,7 @@
 // Bookspaces options: one schema table drives defaults, validation, and (later) settings UI/docs.
 
+import { normalizeRoot } from "./importBookspaces";
+
 export type StubKind = "draft" | "missing" | "empty";
 
 export interface Options {
@@ -25,8 +27,8 @@ export interface Options {
   /** Show reading progress (dots, bar, mark-as-read items). Pages are still recorded as read when off. */
   progress: boolean;
   exclude: string[];
-  /** Root folder paths of the books whose glossary terms this book also uses (underlines, Glossary tab, Page glossary). Not followed further. */
-  importGlossary: string[];
+  /** Root folder paths of the Bookspaces this book imports: their glossary terms (underlines, Glossary tab, Page glossary) and their pages for Related pages. Not followed further. */
+  imports: string[];
   newPages: "parent" | "root" | "ask";
 }
 
@@ -61,6 +63,8 @@ export interface OptionSpec {
   why: string;
   /** Present when the option can be changed from the gear menu. */
   menu?: OptionMenu;
+  /** Retired keys still read (a list option only): their values are merged in and each present one warns to rename it. */
+  legacyKeys?: readonly string[];
 }
 
 export const OPTION_SCHEMA: readonly OptionSpec[] = [
@@ -125,9 +129,10 @@ export const OPTION_SCHEMA: readonly OptionSpec[] = [
   { key: "bookspaceExclude", field: "exclude", kind: "stringList", default: [],
     label: "Excluded folders", description: "Folder names to leave out of the unsorted list.",
     why: "expected a list of folder names" },
-  { key: "bookspaceImportGlossary", field: "importGlossary", kind: "stringList", default: [],
-    label: "Imported glossaries", description: "Root folders of other books whose glossary terms this book also marks. Set it from the gear menu (Import glossary from…).",
-    why: "expected a list of book folder paths" },
+  { key: "bookspaceImports", field: "imports", kind: "stringList", default: [],
+    label: "Imported Bookspaces", description: "Root folders of other Bookspaces whose glossary terms this book also marks and whose pages its Related pages also lists. Set it from the gear menu (Import from other Bookspaces…).",
+    why: "expected a list of book folder paths",
+    legacyKeys: ["bookspaceImportGlossary"] },
   { key: "bookspaceNewPages", field: "newPages", kind: "enum",
     values: ["parent", "root", "ask"], default: "parent",
     label: "New pages", description: "Where new pages are created.",
@@ -172,6 +177,14 @@ const VALIDATORS: Record<OptionKind, Validator> = {
       : NO_MATCH,
 };
 
+/** `base` then the paths of `extra` it does not hold yet (compared as book roots: stray slashes ignored). */
+function mergeLists(base: string[], extra: string[]): string[] {
+  const out = [...base];
+  const seen = new Set(out.map(normalizeRoot));
+  for (const p of extra) if (!seen.has(normalizeRoot(p))) (seen.add(normalizeRoot(p)), out.push(p));
+  return out;
+}
+
 /**
  * Validate raw frontmatter against the schema; bad values warn and keep the default.
  * Keys not in the schema (e.g. a retired `bookspaceExpand`) are ignored silently.
@@ -179,10 +192,18 @@ const VALIDATORS: Record<OptionKind, Validator> = {
 export function toOptions(raw: Record<string, unknown>, warnings: string[]): Options {
   const o = buildDefaults() as unknown as Record<string, unknown>;
   for (const spec of OPTION_SCHEMA) {
-    if (!(spec.key in raw)) continue;
-    const v = VALIDATORS[spec.kind](raw[spec.key], spec);
-    if (v === NO_MATCH) warnings.push(`${spec.key}: ${spec.why}; using the default`);
-    else o[spec.field] = v;
+    if (spec.key in raw) {
+      const v = VALIDATORS[spec.kind](raw[spec.key], spec);
+      if (v === NO_MATCH) warnings.push(`${spec.key}: ${spec.why}; using the default`);
+      else o[spec.field] = v;
+    }
+    for (const legacy of spec.legacyKeys ?? []) {
+      if (!(legacy in raw)) continue;
+      warnings.push(`${legacy} was renamed ${spec.key}; it still works, rename it`);
+      const v = VALIDATORS[spec.kind](raw[legacy], spec);
+      if (v === NO_MATCH) warnings.push(`${legacy}: ${spec.why}; using the default`);
+      else o[spec.field] = mergeLists(o[spec.field] as string[], v as string[]);
+    }
   }
   return o as unknown as Options;
 }

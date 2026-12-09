@@ -1,5 +1,5 @@
 import { Notice, type App, type TFile } from "obsidian";
-import { resolveImports } from "../core/importGlossary";
+import { resolveImports } from "../core/importBookspaces";
 import { parseBookspace, type Book } from "../core/parser";
 import { findManifests, rootOf } from "./vaultIndex";
 
@@ -12,7 +12,7 @@ export interface LoadedBook {
   book: Book;
   /** The BOOKSPACE.md text this was parsed from (rows record their exact source line for edit guards). */
   text: string;
-  /** Root folders of the books whose glossary this book imports, resolved: only known books other than itself, each once (`bookspaceImportGlossary`). */
+  /** Root folders of the Bookspaces this book imports (glossary terms and Related pages), resolved: only known books other than itself, each once (`bookspaceImports`). */
   imports: string[];
 }
 
@@ -31,7 +31,7 @@ export async function loadBooks(app: App): Promise<LoadedBook[]> {
   );
   const roots = books.map((b) => b.root);
   for (const b of books) {
-    const { roots: imports, warnings } = resolveImports(b.root, b.book.options.importGlossary, roots);
+    const { roots: imports, warnings } = resolveImports(b.root, b.book.options.imports, roots);
     b.imports = imports;
     b.book.warnings.push(...warnings);
   }

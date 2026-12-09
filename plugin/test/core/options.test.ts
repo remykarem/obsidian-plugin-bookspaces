@@ -24,22 +24,45 @@ describe("OPTION_SCHEMA", () => {
     const { o, w } = run({
       bookspaceVersion: 3, bookspaceTitle: 5, bookspaceNumbered: true, bookspaceCollapsible: true,
       bookspaceStubs: ["empty"], bookspaceUnsorted: "hide", bookspaceGlossary: false, bookspaceTags: false, bookspaceTagsDisplay: "deep", bookspaceQuotes: false, bookspaceConcepts: false, bookspaceRelated: false, bookspaceProgress: false,
-      bookspaceExclude: ["a"], bookspaceImportGlossary: ["Notes"], bookspaceNewPages: "ask",
+      bookspaceExclude: ["a"], bookspaceImports: ["Notes"], bookspaceNewPages: "ask",
     });
     expect(w).toEqual([]);
     expect(o).toEqual({ version: 3, title: "5", numbered: true, collapsible: true,
-      stubs: ["empty"], unsorted: "hide", glossary: false, tags: false, tagsDisplay: "deep", quotes: false, concepts: false, related: false, progress: false, exclude: ["a"], importGlossary: ["Notes"], newPages: "ask" });
+      stubs: ["empty"], unsorted: "hide", glossary: false, tags: false, tagsDisplay: "deep", quotes: false, concepts: false, related: false, progress: false, exclude: ["a"], imports: ["Notes"], newPages: "ask" });
   });
   it("rejects bad values with the exact warning", () => {
     const bad = { bookspaceVersion: 0, bookspaceTitle: "", bookspaceNumbered: "x", bookspaceCollapsible: 1,
-      bookspaceStubs: ["x"], bookspaceUnsorted: "no", bookspaceGlossary: "yes", bookspaceTags: "no", bookspaceTagsDisplay: "both", bookspaceQuotes: "no", bookspaceConcepts: "no", bookspaceRelated: "no", bookspaceProgress: "no", bookspaceExclude: [1], bookspaceImportGlossary: "Notes",
+      bookspaceStubs: ["x"], bookspaceUnsorted: "no", bookspaceGlossary: "yes", bookspaceTags: "no", bookspaceTagsDisplay: "both", bookspaceQuotes: "no", bookspaceConcepts: "no", bookspaceRelated: "no", bookspaceProgress: "no", bookspaceExclude: [1], bookspaceImports: "Notes",
       bookspaceNewPages: "nope" };
     const { o, w } = run(bad);
     expect(o).toEqual(DEFAULT_OPTIONS);
     expect(w).toHaveLength(16);
-    expect(w).toContain("bookspaceImportGlossary: expected a list of book folder paths; using the default");
+    expect(w).toContain("bookspaceImports: expected a list of book folder paths; using the default");
     expect(w).toContain("bookspaceGlossary: expected true or false; using the default");
     expect(w[0]).toBe("bookspaceVersion: expected a positive integer; using the default");
+  });
+  describe("bookspaceImports and its retired name bookspaceImportGlossary", () => {
+    const RENAMED = "bookspaceImportGlossary was renamed bookspaceImports; it still works, rename it";
+    it("new key alone: used, no warning", () => {
+      const { o, w } = run({ bookspaceImports: ["B", "C"] });
+      expect(o.imports).toEqual(["B", "C"]);
+      expect(w).toEqual([]);
+    });
+    it("legacy key alone: still read, with the rename warning", () => {
+      const { o, w } = run({ bookspaceImportGlossary: ["B"] });
+      expect(o.imports).toEqual(["B"]);
+      expect(w).toEqual([RENAMED]);
+    });
+    it("both: merged, new key first, no duplicates (stray slashes ignored)", () => {
+      const { o, w } = run({ bookspaceImportGlossary: ["B", "D", "C/"], bookspaceImports: ["C", "B"] });
+      expect(o.imports).toEqual(["C", "B", "D"]);
+      expect(w).toEqual([RENAMED]);
+    });
+    it("a bad legacy value warns and adds nothing", () => {
+      const { o, w } = run({ bookspaceImportGlossary: "B", bookspaceImports: ["C"] });
+      expect(o.imports).toEqual(["C"]);
+      expect(w).toEqual([RENAMED, "bookspaceImportGlossary: expected a list of book folder paths; using the default"]);
+    });
   });
   it("bookspaceGlossary defaults to true and parses booleans", () => {
     expect(run({}).o.glossary).toBe(true);

@@ -1,7 +1,7 @@
-// "Import glossary from…": a checklist of the other books; saving writes the chosen book folders to this book's frontmatter.
+// "Import from other Bookspaces…": a checklist of the other books; saving writes the chosen book folders to this book's frontmatter.
 
 import { Modal, type App } from "obsidian";
-import { normalizeRoot } from "../../core/importGlossary";
+import { normalizeRoot } from "../../core/importBookspaces";
 import { bookLabel, type LoadedBook } from "../../vault/books";
 
 export interface ImportChoice {
@@ -18,14 +18,14 @@ export function importChoices(app: App, books: LoadedBook[], self: LoadedBook, c
     .map((b) => ({ root: b.root, title: bookLabel(app, b), checked: on.has(b.root) }));
 }
 
-export class ImportGlossaryModal extends Modal {
+export class ImportBookspacesModal extends Modal {
   // Field names avoid Modal members (`app`, `scope`, ...).
   private igChoices: ImportChoice[];
 
   constructor(app: App, selfTitle: string, choices: ImportChoice[], private igSave: (roots: string[]) => void) {
     super(app);
     this.igChoices = choices.map((c) => ({ ...c }));
-    this.titleEl.setText(`Import glossary into ${selfTitle}`);
+    this.titleEl.setText(`Import Bookspaces into ${selfTitle}`);
   }
 
   onOpen(): void {
@@ -34,9 +34,9 @@ export class ImportGlossaryModal extends Modal {
     el.addClass("bookspaces-import-modal");
     el.createDiv({
       cls: "bookspaces-import-note",
-      text: "Terms of the books you tick are underlined in every page of this book and listed in its Page glossary and Glossary. Only a book's own terms are imported, not the ones it imports.",
+      text: "For each Bookspace you tick, its glossary terms are underlined in every page of this book and listed in its Page glossary and Glossary, and its pages can show up in this book's Related pages. Only a Bookspace's own terms and pages are imported, not the ones it imports.",
     });
-    if (!this.igChoices.length) el.createDiv({ cls: "bookspaces-hint", text: "There are no other books in this vault." });
+    if (!this.igChoices.length) el.createDiv({ cls: "bookspaces-hint", text: "There are no other Bookspaces in this vault." });
     for (const c of this.igChoices) {
       const row = el.createEl("label", { cls: "bookspaces-import-row" });
       const box = row.createEl("input", { type: "checkbox" });

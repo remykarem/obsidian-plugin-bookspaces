@@ -428,6 +428,7 @@ body.is-mobile .bookspaces-import-btn { min-height: 44px; min-width: 44px; }
 .bookspaces-related-main { display: flex; align-items: baseline; gap: 8px; }
 .bookspaces-related-link { min-width: 0; color: var(--link-color); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
 .bookspaces-related-link:hover { text-decoration: underline; }
+.bookspaces-related-book { flex-shrink: 0; white-space: nowrap; font-size: var(--font-smallest); color: var(--text-muted); }
 .bookspaces-related-linked { flex-shrink: 0; white-space: nowrap; font-size: var(--font-smallest); color: var(--text-muted); border: 1px solid var(--background-modifier-border); border-radius: 8px; padding: 0 6px; }
 .bookspaces-related-score { margin-left: auto; flex-shrink: 0; white-space: nowrap; font-size: var(--font-smallest); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .bookspaces-related-shares { font-size: var(--font-smallest); color: var(--text-muted); overflow-wrap: anywhere; }

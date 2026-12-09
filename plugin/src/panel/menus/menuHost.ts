@@ -28,7 +28,7 @@ export interface MenuHost {
   hasProgress(): boolean;
   /** Forget what was read in the book on show (after a confirm). */
   resetProgress(): Promise<void>;
-  setOption(manifest: TFile, values: Record<string, string | number | boolean | string[]>): Promise<void>;
+  setOption(manifest: TFile, values: Record<string, string | number | boolean | string[] | undefined>): Promise<void>;
 }
 
 export type Run = (fn: (t: string) => EditResult | null) => void;
