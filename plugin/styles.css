@@ -434,3 +434,9 @@ body.is-mobile .bookspaces-import-btn { min-height: 44px; min-width: 44px; }
 .bookspaces-related-shares { font-size: var(--font-smallest); color: var(--text-muted); overflow-wrap: anywhere; }
 body.is-mobile .bookspaces-related-head { min-height: 44px; }
 body.is-mobile .bookspaces-related-row { min-height: 44px; padding: 8px 0; box-sizing: border-box; }
+
+/* A table cell (or embed) is edited in a nested editor that loads this extension too: it gets no Related block. The
+   nested editor is not attached when the widget is built, so this is decided by CSS once it is. */
+.cm-editor .cm-editor .bookspaces-related-host {
+  display: none;
+}
