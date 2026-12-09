@@ -30,7 +30,7 @@ describe("Glossary row in the panel", () => {
     expect(kids.indexOf("bookspaces-glossary")).toBeGreaterThan(kids.indexOf("bookspaces-list"));
     expect(kids.indexOf("bookspaces-glossary")).toBeLessThan(kids.indexOf("bookspaces-unsorted"));
     const r = row(p, "Glossary");
-    expect(r.textContent).toBe("Glossary");
+    expect(r.textContent).toBe("Glossary (4)");
     expect(r.querySelector("[data-icon]")).toBeNull();
     expect([...app.device.keys()].some((k) => k.includes("glossary"))).toBe(false);
   });

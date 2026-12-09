@@ -60,11 +60,13 @@ export function rowTexts(p: Panel): string[] {
 
 export const rows = (p: Panel) => all(bodyEl(p), ".bookspaces-list > div");
 
+const titleOf = (r: HTMLElement) => r.querySelector(".bookspaces-entry-title, .bookspaces-part-title")?.textContent;
+
 /** The entry or part row with this title (in the list or the Unsorted group). */
 export function row(p: Panel, text: string): HTMLElement {
   const hit = all(bodyEl(p), ".bookspaces-entry, .bookspaces-part").find(
-    (r) => r.querySelector(".bookspaces-entry-title, .bookspaces-part-title")?.textContent === text,
-  );
+    (r) => titleOf(r) === text,
+  ) ?? all(bodyEl(p), ".bookspaces-entry.is-glossary-row").find((r) => titleOf(r)?.startsWith(`${text} (`)); // generated rows carry a count
   if (!hit) throw new Error(`No row "${text}"`);
   return hit;
 }

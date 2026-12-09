@@ -41,7 +41,7 @@ describe("Tags row in the panel", () => {
     expect(kids.indexOf("bookspaces-tags")).toBe(kids.indexOf("bookspaces-glossary") + 1);
     expect(kids.indexOf("bookspaces-tags")).toBeLessThan(kids.indexOf("bookspaces-unsorted"));
     const r = row(p, "Tags");
-    expect(r.textContent).toBe("Tags");
+    expect(r.textContent).toBe("Tags (4)");
     expect(r.classList.contains("is-glossary-row")).toBe(true);
     expect(r.querySelector("[data-icon]")).toBeNull();
     expect([...app.device.keys()].some((k) => k.includes("tags"))).toBe(false);

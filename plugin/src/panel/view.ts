@@ -47,8 +47,8 @@ export class BookspaceView extends ItemView {
   private titles = new TitleWatch(this.app);
   private glossary = new GlossaryPanel(this.app, this);
   private tags = new TagsPanel(this.app);
-  private quotes = new QuotesPanel(this.app);
-  private concepts = new ConceptsPanel(this.app);
+  private quotes = new QuotesPanel(this.app, this);
+  private concepts = new ConceptsPanel(this.app, this);
 
   private header!: HeaderEls;
   private bodyEl!: HTMLElement;
@@ -165,10 +165,10 @@ export class BookspaceView extends ItemView {
       },
       refreshSoon: () => this.refreshSoon(),
       onLeafChange: () => void this.updateToolbar(),
-      fileChanged: (kind, f, old) => (this.glossary.fileEvent(kind, f, old), this.tags.fileEvent(kind, f, old)),
+      fileChanged: (kind, f, old) => (this.glossary.fileEvent(kind, f, old), this.tags.fileEvent(kind, f, old), this.quotes.fileEvent(kind, f, old), this.concepts.fileEvent(kind, f, old)),
       tagsChanged: (f) => this.tags.metaChanged(f, this.level === "book" ? this.current() : undefined),
       titleChanged: (f) => this.titles.changed(f, this.level === "book" ? this.book.root : null),
-      onResolved: () => (this.tags.reset(), this.indexReady()),
+      onResolved: () => (this.tags.reset(), this.quotes.reset(), this.indexReady()),
     });
   }
 

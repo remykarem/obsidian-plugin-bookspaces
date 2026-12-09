@@ -55,7 +55,7 @@ describe("Quotes row in the panel", () => {
     const kids = [...bodyEl(p).children].map((c) => c.className);
     expect(kids.indexOf("bookspaces-quotes")).toBe(kids.indexOf("bookspaces-tags") + 1);
     expect(kids.indexOf("bookspaces-quotes")).toBeLessThan(kids.indexOf("bookspaces-unsorted"));
-    expect(row(p, "Quotes").textContent).toBe("Quotes");
+    expect(row(p, "Quotes").textContent).toBe("Quotes (3)");
     expect(q(p.el, ".bookspaces-quotes > .bookspaces-sep")).toBeNull();
     resetWorld();
     const alone = await mount(makeVault(), { root: "Guide" });

@@ -1,6 +1,7 @@
 // The panel's Tags row: a plain clickable row below the Glossary row that opens the Tags page.
 
 import type { App, TAbstractFile, TFile } from "obsidian";
+import { withCount } from "../core/asyncCount";
 import type { LoadedBook } from "../vault/books";
 import { isBookFile, isInside } from "../vault/vaultIndex";
 import { TagsModel } from "./tagsModel";
@@ -10,6 +11,7 @@ import { TagsView } from "./tagsView";
 export interface TagsRowState {
   visible: boolean;
   active: boolean;
+  count: number;
 }
 
 export class TagsPanel {
@@ -46,8 +48,8 @@ export class TagsPanel {
     const offered = this.has(loaded);
     this.offered.set(loaded.root, offered);
     const f = filter.trim().toLowerCase();
-    if (!offered || (f && !"tags".includes(f))) return { visible: false, active: false };
-    return { visible: true, active: this.app.workspace.getActiveViewOfType(TagsView)?.root === loaded.root };
+    if (!offered || (f && !"tags".includes(f))) return { visible: false, active: false, count: 0 };
+    return { visible: true, active: this.app.workspace.getActiveViewOfType(TagsView)?.root === loaded.root, count: this.model.groups(loaded).length };
   }
 
   /** `addSep`: draw a divider above the row (not when the Glossary row just above has one, or the book ends in a separator). */
@@ -58,7 +60,7 @@ export class TagsPanel {
     const el = wrap.createDiv({ cls: "bookspaces-entry is-glossary-row is-tags-row" });
     el.style.setProperty("--bookspaces-depth", "0");
     if (s.active) el.addClass("is-active");
-    el.createSpan({ cls: "bookspaces-entry-title", text: "Tags" });
+    el.createSpan({ cls: "bookspaces-entry-title", text: withCount("Tags", s.count) });
     el.setAttr("title", "Every page of this book, grouped by tag");
     el.addEventListener("click", () => void openTags(this.app, root));
   }

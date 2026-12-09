@@ -114,7 +114,7 @@ describe("Concepts row in the panel", () => {
     const kids = [...bodyEl(p).children].map((c) => c.className);
     expect(kids.indexOf("bookspaces-concepts")).toBe(kids.indexOf("bookspaces-quotes") + 1);
     expect(kids.indexOf("bookspaces-concepts")).toBeLessThan(kids.indexOf("bookspaces-unsorted"));
-    expect(row(p, "Concepts").textContent).toBe("Concepts");
+    expect(row(p, "Concepts").textContent).toBe("Concepts (3)");
     expect(q(p.el, ".bookspaces-concepts > .bookspaces-sep")).toBeNull();
   });
   it("draws the divider when it is the only generated row", async () => {
