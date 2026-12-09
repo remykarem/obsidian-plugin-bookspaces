@@ -94,7 +94,7 @@ export default class BookspacesPlugin extends Plugin {
       callback: onView((v) => v.refreshTitles()),
     });
     this.addCommand({ id: "open-glossary", name: "Open glossary", callback: () => void this.openGlossaryOfBook() });
-    this.addCommand({ id: "open-book", name: "Open book…", callback: () => void this.openBook() });
+    this.addCommand({ id: "open-book", name: "Open Bookspace…", callback: () => void this.openBook() });
     this.addCommand({
       id: "create-bookspace",
       name: `Create ${MANIFEST_NAME} in this note's folder`,

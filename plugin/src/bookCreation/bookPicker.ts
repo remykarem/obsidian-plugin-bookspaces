@@ -1,4 +1,4 @@
-import { FuzzySuggestModal, type App } from "obsidian";
+import { FuzzySuggestModal, type App, type FuzzyMatch } from "obsidian";
 import { bookLabel, loadBooks, type LoadedBook } from "../vault/books";
 
 class BookPicker extends FuzzySuggestModal<LoadedBook> {
@@ -8,13 +8,19 @@ class BookPicker extends FuzzySuggestModal<LoadedBook> {
     private onChoose: (root: string) => void,
   ) {
     super(app);
-    this.setPlaceholder("Open book…");
+    this.setPlaceholder("Open Bookspace…");
   }
   getItems(): LoadedBook[] {
     return this.books;
   }
   getItemText(b: LoadedBook): string {
     return `${bookLabel(this.app, b)} ${b.root}`;
+  }
+  /** The title, with the folder path under it in smaller, greyer text. */
+  renderSuggestion(match: FuzzyMatch<LoadedBook>, el: HTMLElement): void {
+    const b = match.item;
+    el.createDiv({ cls: "bookspaces-pick-title", text: bookLabel(this.app, b) });
+    el.createDiv({ cls: "bookspaces-pick-path", text: b.root });
   }
   onChooseItem(b: LoadedBook): void {
     this.onChoose(b.root);

@@ -440,3 +440,7 @@ body.is-mobile .bookspaces-related-row { min-height: 44px; padding: 8px 0; box-s
 .cm-editor .cm-editor .bookspaces-related-host {
   display: none;
 }
+
+/* "Open Bookspace…" list: the title, then the folder path small and grey */
+.bookspaces-pick-title { line-height: var(--line-height-tight); }
+.bookspaces-pick-path { font-size: var(--font-ui-smaller); color: var(--text-faint); line-height: var(--line-height-tight); }

@@ -197,7 +197,7 @@ export class BookspaceView extends ItemView {
     this.setLevel("library");
   }
 
-  /** Open a book's nav (used by the Library rows and the "Open book…" command). */
+  /** Open a book's nav (used by the Library rows and the "Open Bookspace…" command). */
   showBook(root: string, page?: string): void {
     this.book.select(root);
     this.revealPath = page ?? null;
