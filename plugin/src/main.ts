@@ -1,4 +1,4 @@
-import { Notice, Plugin, TFolder } from "obsidian";
+import { Notice, Plugin, TFile, TFolder } from "obsidian";
 import { conceptPageDeps } from "./bookCreation/conceptPageDeps";
 import { makeBook } from "./bookCreation/makeBook";
 import { pickBook } from "./bookCreation/bookPicker";
@@ -100,6 +100,7 @@ export default class BookspacesPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
         if (!(file instanceof TFolder)) return;
+        if (file.children.some((c) => c instanceof TFile && c.name === MANIFEST_NAME)) return; // already a Bookspace
         menu.addItem((item) =>
           item.setTitle("Make this a Bookspace").setIcon("book-open").onClick(() => void makeBook(this.app, file)),
         );
