@@ -157,3 +157,5 @@ DOM-level tests mount the real `BookspaceView` on a fake Obsidian (`test/helpers
 - [ ] Verify in real Obsidian: clicking a table cell at the end of a note no longer grows the cell or shows Related pages inside it (the nested cell editor is hidden by the CSS rule `.cm-editor .cm-editor .bookspaces-related-host`), and the block still shows at the note's end.
 - [x] Navigation setting "Show number of pages" (global, default off, data.json `nav.pageCounts`): the "N pages" line under each Bookspace in the Library.
 - [ ] Verify in real Obsidian: the toggle in the plugin's settings redraws an open Bookspaces list at once; rows look right without the hint line.
+- [x] Rename action (pencil, toolbar + page/stub menu): Part heading, plain stub text, or a page's file (links follow). Off for a separator and a missing-link stub.
+- [ ] Verify in real Obsidian: renaming a page from the toolbar updates links and the nav; a page whose H1 differs from its file name keeps showing the H1; a page with child pages keeps its old child folder name.

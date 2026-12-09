@@ -1,6 +1,6 @@
 // Renaming a part: rewrites only its `# heading` line (SPEC.md section 3 / 6, editing).
-import { findPart } from "./locate";
-import { load } from "./doc";
+import { findPart, locate } from "./locate";
+import { ITEM, load } from "./doc";
 
 /**
  * The title as it will be written: whitespace (including newlines) collapsed to single spaces,
@@ -24,5 +24,23 @@ export function renamePart(text: string, line: number, newTitle: string): string
   if (!found || !title || title === found.part.title) return null;
   const pieces = text.split(/(\r?\n)/); // even slots are lines, odd slots their endings
   pieces[line * 2] = `# ${title}`;
+  return pieces.join("");
+}
+
+/** The title as it will be written for a stub: whitespace collapsed to single spaces. */
+export const cleanStubTitle = (raw: string): string => raw.replace(/\s+/g, " ").trim();
+
+/**
+ * Text with the plain stub (`- Title`, no link) at `line` retitled; everything else is byte-for-byte unchanged.
+ * Null if the line is not a plain stub, the title is empty or it is the one the stub already has.
+ */
+export function renameStub(text: string, line: number, newTitle: string): string | null {
+  const loc = locate(load(text).nodes, line);
+  const title = cleanStubTitle(newTitle);
+  if (!loc || loc.entry.target || !title || title === loc.entry.title) return null;
+  const pieces = text.split(/(\r?\n)/);
+  const m = ITEM.exec(pieces[line * 2] ?? "");
+  if (!m || m[4].trim() !== loc.entry.title) return null; // not the plain `- Title` form
+  pieces[line * 2] = `${m[1]}${m[2]}${m[3]}${title}`;
   return pieces.join("");
 }

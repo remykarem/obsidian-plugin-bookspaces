@@ -90,7 +90,7 @@ function shared(c: EntryMenuCtx, id: EntryActionId, warning = false): MenuEntry 
   return item(act(c, id).label, ENTRY_ACTION_ICONS[id], act(c, id).enabled, () => runEntryAction(flowOf(c), id), warning);
 }
 
-const addSection = (c: EntryMenuCtx): MenuEntry[] => [shared(c, "create"), shared(c, "below"), shared(c, "child")];
+const addSection = (c: EntryMenuCtx): MenuEntry[] => [shared(c, "create"), shared(c, "below"), shared(c, "child"), shared(c, "rename")];
 
 function linkExisting(c: EntryMenuCtx): void {
   const { host, row, manifest, line, run } = c;

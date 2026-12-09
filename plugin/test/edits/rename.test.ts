@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renamePart } from "../../src/edits/edits";
+import { renamePart, renameStub } from "../../src/edits/edits";
 import { cleanPartTitle } from "../../src/edits/editOps/rename";
 import { moveFlip, partKeyAt } from "../../src/edits/renameKeys";
 import { parseBookspace, walkEntries } from "../../src/core/parser";
@@ -118,5 +118,28 @@ describe("saved flips on rename", () => {
   it("a title containing / or ~ does not confuse the move", () => {
     const flips = new Set(["part:A", "part:A/x~1"]);
     expect([...moveFlip(flips, "part:A", "part:Q")].sort()).toEqual(["part:A/x~1", "part:Q"]);
+  });
+});
+
+describe("renameStub", () => {
+  const T = "- intro\n- [[Linked]]\n- Plain stub\n  - nested stub\n";
+  it("retitles a plain stub, leaving other lines byte-for-byte", () => {
+    expect(renameStub(T, 2, "  Fresh \n name ")).toBe(T.replace("Plain stub", "Fresh name"));
+  });
+  it("keeps indentation, marker and CRLF", () => {
+    const t = "- a\r\n\t*   Old\r\n- b";
+    expect(renameStub(t, 1, "New")).toBe("- a\r\n\t*   New\r\n- b");
+    const u = "- top\n  + Old\n";
+    expect(renameStub(u, 1, "New")).toBe("- top\n  + New\n");
+  });
+  it("renames a nested stub too", () => {
+    expect(renameStub(T, 3, "Kid")).toBe(T.replace("nested stub", "Kid"));
+  });
+  it("is null for a linked entry, an empty title, the same title, or a bad line", () => {
+    expect(renameStub(T, 1, "X")).toBeNull();
+    expect(renameStub("- [L](./l.md)\n", 0, "X")).toBeNull();
+    expect(renameStub(T, 2, "   ")).toBeNull();
+    expect(renameStub(T, 2, " Plain   stub ")).toBeNull();
+    expect(renameStub(T, 99, "X")).toBeNull();
   });
 });

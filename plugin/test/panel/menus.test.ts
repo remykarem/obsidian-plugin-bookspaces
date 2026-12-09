@@ -23,7 +23,7 @@ describe("entry context menu", () => {
     const p = await open();
     expect(await menuOf(row(p, "Setup guide"))).toEqual([
       "Open", "Add to concepts", "Mark as read", "Move up", "Move down", "Indent", "x Outdent", "Move to…",
-      "Create page", "Add stub below…", "Add child stub…", "Make stub",
+      "Create page", "Add stub below…", "Add child stub…", "Rename…", "Make stub",
       "Insert separator below", "Insert part below…", "Remove from Bookspace",
     ]);
     expect(lastMenu().find("Remove from Bookspace").warning).toBe(true);

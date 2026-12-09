@@ -12,8 +12,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { clickAndSettle, rightClick } from "../helpers/events";
 import { GUIDE, makeVault } from "../helpers/fixtures";
-import { MarkdownView, Menu, setPlatform } from "../helpers/obsidian";
-import { filterInput, isHidden, mount, q, resetWorld, row, settle, type Panel } from "../helpers/panel";
+import { MarkdownView, Menu, Notice, setPlatform } from "../helpers/obsidian";
+import { filterInput, isHidden, mount, q, resetWorld, row, separators, settle, type Panel } from "../helpers/panel";
 import { BookspaceView } from "../../src/panel/view";
 import { GlossaryView } from "../../src/glossary";
 import { TagsView } from "../../src/tags";
@@ -25,13 +25,13 @@ beforeEach(() => {
   prompt.calls = [];
 });
 
-const IDS = ["create", "below", "child", "stub", "separator", "part", "remove", "more"];
-const LABELS = ["Create page", "Add stub below…", "Add child stub…", "Make stub", "Insert separator below", "Insert part below…", "Remove from Bookspace", "More actions"];
-const ICONS = ["file-plus", "plus", "corner-down-right", "square-dashed", "separator-horizontal", "heading", "trash-2", "more-horizontal"];
+const IDS = ["create", "below", "child", "stub", "separator", "part", "rename", "remove", "more"];
+const LABELS = ["Create page", "Add stub below…", "Add child stub…", "Make stub", "Insert separator below", "Insert part below…", "Rename…", "Remove from Bookspace", "More actions"];
+const ICONS = ["file-plus", "plus", "corner-down-right", "square-dashed", "separator-horizontal", "heading", "pencil", "trash-2", "more-horizontal"];
 /** What stays on with no current entry: the four that act at the end of the book (More actions needs a page). */
-const NO_ENTRY = [true, true, false, false, true, true, false, false];
-const ALL_OFF = Array(8).fill(false);
-const ALL_ON = Array(8).fill(true);
+const NO_ENTRY = [true, true, false, false, true, true, false, false, false];
+const ALL_OFF = Array(9).fill(false);
+const ALL_ON = Array(9).fill(true);
 const bar = (p: Panel) => q(p.el, ".bookspaces-entry-toolbar")!;
 const btn = (p: Panel, id: string) => q(bar(p), `[data-action="${id}"]`)!;
 const states = (p: Panel) => IDS.map((id) => btn(p, id).getAttribute("aria-disabled") === "false");
@@ -47,7 +47,7 @@ async function openPage(p: Panel, path: string): Promise<void> {
 const mountGuide = () => mount(makeVault(), { root: "Guide" });
 
 describe("entry action toolbar", () => {
-  it("has eight buttons in order, with tooltip, aria-label and clickable-icon styling", async () => {
+  it("has nine buttons in order, with tooltip, aria-label and clickable-icon styling", async () => {
     const p = await mountGuide();
     const buttons = Array.from(bar(p).querySelectorAll<HTMLElement>(".bookspaces-action-btn"));
     expect(buttons.map((b) => b.getAttribute("data-action"))).toEqual(IDS);
@@ -72,7 +72,7 @@ describe("entry action toolbar", () => {
     await openPage(p, "Guide/setup.md");
     expect(states(p)).toEqual(ALL_ON);
     await openPage(p, "Guide/Advanced.md"); // nested: no separator or part below it
-    expect(states(p)).toEqual([true, true, true, true, false, false, true, true]);
+    expect(states(p)).toEqual([true, true, true, true, false, false, true, true, true]);
     await openPage(p, "Guide/Extra.md"); // Unsorted: not an entry
     expect(states(p)).toEqual(NO_ENTRY);
     p.app.vault.seed("Loose.md", "# Loose"); // in no book
@@ -213,7 +213,7 @@ describe("toolbar actions edit the manifest like the menu items", () => {
   it("updates live after an edit: removing the open entry disables the toolbar", async () => {
     const p = await mountGuide();
     await openPage(p, "Guide/later.md"); // a `---` follows it, so no second separator below
-    expect(states(p)).toEqual([true, true, true, true, false, true, true, true]);
+    expect(states(p)).toEqual([true, true, true, true, false, true, true, true, true]);
     await clickAndSettle(btn(p, "remove"));
     expect(states(p)).toEqual(NO_ENTRY);
   });
@@ -381,5 +381,89 @@ describe("More actions", () => {
     const p = await mountGuide();
     await openPage(p, "Guide/setup.md");
     expect(more(p).getAttribute("aria-disabled")).toBe("false");
+  });
+});
+
+describe("Rename…", () => {
+  const sel = async (p: Panel, el: HTMLElement) => { await clickAndSettle(el); };
+
+  it("a selected plain stub: the dialog rewrites just that line of BOOKSPACE.md", async () => {
+    const p = await mountGuide();
+    const before = manifest(p);
+    await sel(p, row(p, "Draft idea"));
+    prompt.next = "Better idea";
+    await clickAndSettle(btn(p, "rename"));
+    expect(prompt.calls[0].slice(1)).toEqual(["Rename stub", "Title", "Draft idea"]);
+    expect(manifest(p)).toBe(before.replace("- Draft idea\n", "- Better idea\n"));
+  });
+
+  it("a cancelled dialog changes nothing", async () => {
+    const p = await mountGuide();
+    const before = manifest(p);
+    await sel(p, row(p, "Draft idea"));
+    await clickAndSettle(btn(p, "rename"));
+    expect(manifest(p)).toBe(before);
+  });
+
+  it("a page: renames the file in its folder, keeping the extension; links follow", async () => {
+    const p = await mountGuide();
+    await openPage(p, "Guide/setup.md");
+    prompt.next = "Install: guide";
+    await clickAndSettle(btn(p, "rename"));
+    expect(prompt.calls[0].slice(1)).toEqual(["Rename page", "File name", "setup"]);
+    expect(p.app.vault.getAbstractFileByPath("Guide/setup.md")).toBeNull();
+    expect(p.app.vault.getAbstractFileByPath("Guide/Install guide.md")).not.toBeNull();
+    expect(manifest(p)).toContain("(./Install guide.md)");
+    expect(manifest(p)).not.toContain("setup.md");
+    expect(states(p)).toEqual(ALL_ON);
+  });
+
+  it("a wikilinked page is renamed and its link follows", async () => {
+    const p = await mountGuide();
+    await openPage(p, "Guide/After.md");
+    prompt.next = "Afterwards";
+    await clickAndSettle(btn(p, "rename"));
+    expect(p.app.vault.getAbstractFileByPath("Guide/Afterwards.md")).not.toBeNull();
+    expect(manifest(p)).toContain("[[Afterwards]]");
+  });
+
+  it("a name already taken shows a Notice and renames nothing", async () => {
+    const p = await mountGuide();
+    await openPage(p, "Guide/setup.md");
+    const before = manifest(p);
+    prompt.next = "later";
+    await clickAndSettle(btn(p, "rename"));
+    expect(Notice.messages).toContain('A file named "later" already exists in that folder.');
+    expect(p.app.vault.getAbstractFileByPath("Guide/setup.md")).not.toBeNull();
+    expect(manifest(p)).toBe(before);
+  });
+
+  it("the same name does nothing", async () => {
+    const p = await mountGuide();
+    await openPage(p, "Guide/setup.md");
+    prompt.next = "setup";
+    await clickAndSettle(btn(p, "rename"));
+    expect(p.app.vault.getAbstractFileByPath("Guide/setup.md")).not.toBeNull();
+    expect(Notice.messages).toEqual([]);
+  });
+
+  it("a selected Part renames its heading", async () => {
+    const p = await mountGuide();
+    await sel(p, row(p, "Part One"));
+    prompt.next = "Chapter";
+    await clickAndSettle(btn(p, "rename"));
+    expect(manifest(p)).toContain("# Chapter\n");
+  });
+
+  it("is disabled on a separator and a missing-link stub, and does nothing", async () => {
+    const p = await mountGuide();
+    const before = manifest(p);
+    await sel(p, separators(p)[0]);
+    expect(btn(p, "rename").getAttribute("aria-disabled")).toBe("true");
+    await clickAndSettle(btn(p, "rename"));
+    await sel(p, row(p, "Ghost"));
+    expect(btn(p, "rename").getAttribute("aria-disabled")).toBe("true");
+    expect(prompt.calls).toHaveLength(0);
+    expect(manifest(p)).toBe(before);
   });
 });

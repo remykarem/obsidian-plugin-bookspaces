@@ -11,20 +11,20 @@ const rowFor = (needle: string, stub: EntryRow["stub"] = null): EntryRow =>
   ({ kind: "entry", line: lines.findIndex((l) => l.includes(needle)), stub }) as EntryRow;
 const enabled = (row: EntryRow) => Object.fromEntries(entryActions(row, text).map((a) => [a.id, a.enabled]));
 
-const IDS = ["create", "below", "child", "stub", "separator", "part", "remove"];
+const IDS = ["create", "below", "child", "stub", "separator", "part", "rename", "remove"];
 
 describe("entryActions", () => {
-  it("lists seven actions in toolbar order with the menu labels", () => {
+  it("lists eight actions in toolbar order with the menu labels", () => {
     const a = entryActions(rowFor("[Setup guide]"), text);
     expect(a.map((x) => x.id)).toEqual(IDS);
     expect(a.map((x) => x.label)).toEqual(Object.values(ENTRY_ACTION_LABELS));
     expect(a.map((x) => x.label)).toEqual([
-      "Create page", "Add stub below…", "Add child stub…", "Make stub", "Insert separator below", "Insert part below…", "Remove from Bookspace",
+      "Create page", "Add stub below…", "Add child stub…", "Make stub", "Insert separator below", "Insert part below…", "Rename…", "Remove from Bookspace",
     ]);
   });
 
   it("a linked top-level entry allows everything", () => {
-    expect(enabled(rowFor("[Setup guide]"))).toEqual(Object.fromEntries(IDS.map((id) => [id, true])));
+    expect(enabled({ ...rowFor("[Setup guide]"), path: "Guide/setup.md" } as EntryRow)).toEqual(Object.fromEntries(IDS.map((id) => [id, true])));
   });
 
   it("a nested entry cannot take a separator or part below it", () => {
@@ -54,7 +54,7 @@ describe("entryActions", () => {
 describe("entryActions without a current entry", () => {
   const none = (t: string, writable = true) => Object.fromEntries(entryActions(null, t, writable).map((a) => [a.id, a.enabled]));
   const ALWAYS = { create: true, below: true, separator: true, part: true };
-  const NEEDS_ENTRY = { child: false, stub: false, remove: false };
+  const NEEDS_ENTRY = { child: false, stub: false, rename: false, remove: false };
 
   it("create, add below, separator and part stay on; child, stub and remove go off", () => {
     expect(none(text)).toEqual({ ...ALWAYS, ...NEEDS_ENTRY });
@@ -64,19 +64,19 @@ describe("entryActions without a current entry", () => {
     expect(none("---\nbookspaceVersion: 1\n---\n")).toEqual({ ...ALWAYS, ...NEEDS_ENTRY });
   });
 
-  it("a read-only book disables all seven, with or without an entry", () => {
-    expect(Object.values(none(text, false))).toEqual(Array(7).fill(false));
+  it("a read-only book disables all eight, with or without an entry", () => {
+    expect(Object.values(none(text, false))).toEqual(Array(8).fill(false));
     expect(entryActions(rowFor("[Setup guide]"), text, false).every((a) => !a.enabled)).toBe(true);
   });
 });
 
 describe("fixed icons", () => {
-  const ALLOWED = ["file-plus", "plus", "corner-down-right", "square-dashed", "separator-horizontal", "heading", "trash-2"];
+  const ALLOWED = ["file-plus", "plus", "corner-down-right", "square-dashed", "separator-horizontal", "heading", "pencil", "trash-2"];
 
   it("each action has exactly one icon id, from the fixed list", () => {
     expect(Object.keys(ENTRY_ACTION_ICONS)).toEqual(IDS);
     expect(Object.values(ENTRY_ACTION_ICONS)).toEqual(ALLOWED);
-    expect(new Set(Object.values(ENTRY_ACTION_ICONS)).size).toBe(7);
+    expect(new Set(Object.values(ENTRY_ACTION_ICONS)).size).toBe(8);
   });
 
   it("no per-device fallback logic remains in the toolbar or the action list", () => {
@@ -95,21 +95,21 @@ describe("entryActions for each kind of current row", () => {
   const label = (row: never, id: string) => entryActions(row, text).find((a) => a.id === id)!.label;
 
   it("a stub: everything a page has, Make stub off only for a draft stub", () => {
-    expect(on(rowFor("Draft idea", "draft") as never)).toEqual(["create", "below", "child", "separator", "part", "remove"]);
+    expect(on(rowFor("Draft idea", "draft") as never)).toEqual(["create", "below", "child", "separator", "part", "rename", "remove"]);
     expect(label(rowFor("Draft idea", "draft") as never, "remove")).toBe("Remove from Bookspace");
   });
 
   it("a part followed by a separator: no separator below, a part is allowed; no child, no Make stub", () => {
     const row = partRow("Part One"); // `---` follows its items
-    expect(on(row)).toEqual(["create", "below", "part", "remove"]);
+    expect(on(row)).toEqual(["create", "below", "part", "rename", "remove"]);
     expect(label(row, "remove")).toBe("Remove heading");
   });
 
   it("a part followed by a part, and the last part, take a separator and a part", () => {
     const t = "# A\n\n- a\n\n# B\n\n- b\n";
     const ids = (n: number) => entryActions({ kind: "part", line: n, title: "x" } as never, t).filter((a) => a.enabled).map((a) => a.id);
-    expect(ids(0)).toEqual(["create", "below", "separator", "part", "remove"]);
-    expect(ids(4)).toEqual(["create", "below", "separator", "part", "remove"]);
+    expect(ids(0)).toEqual(["create", "below", "separator", "part", "rename", "remove"]);
+    expect(ids(4)).toEqual(["create", "below", "separator", "part", "rename", "remove"]);
   });
 
   it("a separator: never another separator; a part, a stub, a page; Remove separator; no child, no Make stub", () => {
@@ -118,16 +118,28 @@ describe("entryActions for each kind of current row", () => {
     expect(label(row, "remove")).toBe("Remove separator");
   });
 
-  it("only the Remove label changes by kind; the other labels and all icons stay", () => {
+  it("only the Remove label changes by kind; Rename says part on a part; the other labels and all icons stay", () => {
     for (const row of [partRow("Part One"), sepRow()]) {
       const a = entryActions(row, text);
-      expect(a.filter((x) => x.id !== "remove").map((x) => x.label)).toEqual(Object.values(ENTRY_ACTION_LABELS).slice(0, 6));
+      expect(a.filter((x) => x.id !== "remove" && x.id !== "rename").map((x) => x.label)).toEqual(Object.values(ENTRY_ACTION_LABELS).slice(0, 6));
     }
   });
 
   it("a stale line (not a part or separator in the text) disables the inserts", () => {
     const gone = { kind: "part", line: 9999, title: "x" } as never;
-    expect(on(gone)).toEqual(["create", "below", "remove"]);
+    expect(on(gone)).toEqual(["create", "below", "rename", "remove"]);
+  });
+
+  it("rename: on for a part, a plain stub and a page; off for a separator, a missing link and no row", () => {
+    const r = (row: never) => entryActions(row, text).find((a) => a.id === "rename")!;
+    expect(r(partRow("Part One")).enabled).toBe(true);
+    expect(r(partRow("Part One")).label).toBe("Rename part…");
+    expect(r(rowFor("Draft idea", "draft") as never).enabled).toBe(true);
+    expect(r({ ...rowFor("[Setup guide]"), path: "Guide/setup.md" } as never).enabled).toBe(true);
+    expect(r({ ...rowFor("[Setup guide]"), path: "Guide/setup.md" } as never).label).toBe("Rename…");
+    expect(r(sepRow()).enabled).toBe(false);
+    expect(r(rowFor("[Ghost]", "missing") as never).enabled).toBe(false);
+    expect(entryActions(null, text).find((a) => a.id === "rename")!.enabled).toBe(false);
   });
 
   it("a read-only book disables all for a part and a separator", () => {

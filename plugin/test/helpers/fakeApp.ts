@@ -259,6 +259,17 @@ export class FakeApp {
     this.metadataCache = new FakeMetadataCache(this.vault);
     for (const [p, c] of Object.entries(files)) this.vault.seed(p, c);
     this.fileManager = {
+      /** Rename and rewrite links to the file in every Markdown file, as Obsidian does. */
+      renameFile: async (f: TFile, to: string) => {
+        const oldBase = f.basename, oldName = f.name;
+        await this.vault.rename(f, to);
+        for (const m of this.vault.getMarkdownFiles()) {
+          const t = this.vault.content(m.path);
+          if (t === null || t === undefined) continue;
+          const next = t.split(`[[${oldBase}]]`).join(`[[${f.basename}]]`).split(`(./${oldName})`).join(`(./${f.name})`);
+          if (next !== t) await this.vault.modify(m, next);
+        }
+      },
       processFrontMatter: (f: TFile, fn: (fm: Record<string, unknown>) => void) => this.processFrontMatter(f, fn),
       generateMarkdownLink: (f: TFile, _src: string, _sub?: string, alias?: string) =>
         this.markdownLinks

@@ -14,6 +14,7 @@ import {
 } from "../../edits/edits";
 import { applyEdit } from "../../edits/guardedWrite";
 import type { LoadedBook } from "../../vault/books";
+import { renameRowFlow } from "../../titles/renameRowFlow";
 import { expectOf, isStubRow, type CurrentRow } from "../selection";
 import type { EntryActionId } from "./entryActions";
 import { promptThenRun, type MenuHost, type Run } from "./menuHost";
@@ -96,6 +97,8 @@ export function runEntryAction(c: FlowCtx, id: EntryActionId): void {
       return run((t) => (row ? separatorBelow(row, t) : appendSeparator(t)));
     case "part":
       return insertPartFlow(c, run);
+    case "rename":
+      return void renameRowFlow(c);
     case "remove":
       if (row) run((t) => (row.kind === "entry" ? removeEntry(t, row.line) : removeStructural(t, row.line)));
   }
