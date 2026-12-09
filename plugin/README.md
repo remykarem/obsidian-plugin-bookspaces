@@ -65,13 +65,15 @@ This copies `main.js`, `manifest.json` and `styles.css` to `<vault>/.obsidian/pl
 
 ## Titles
 
+Parts are written as H2 headings (`## Part`). Older books that use `# Part` still work; new Parts then match the book's own style.
+
 A page made from a stub has one title: its file name, exactly as you typed it (only characters that can't be in file names or wikilinks are dropped; a name already taken gets ` 2`, ` 3`). The new file is empty, with no `# Title` line; add a heading or `title` property later if you want a different display title.
 
 A bare `[[Note]]` page stays bare in `BOOKSPACE.md` and the nav shows that page's current title (its `title` property, first heading or file name), updating as you retitle the page. The plugin never writes `[[Note|Alias]]`. "Refresh titles from pages" (gear menu, empty-space menu or the command) makes the pages the source of truth: it turns older aliased wikilinks into bare ones (`[[a/Note#Intro|X]]` becomes `[[a/Note#Intro]]`; links that don't resolve keep their alias) and refreshes `[Title](page.md)` text. It asks before changing anything, and runs by itself right after "Make this a Bookspace" imports from SUMMARY.md.
 
 ## Page action toolbar
 
-Above the filter box, eight icons act on the current row (the last, More actions, opens that row's whole right-click menu and is greyed out with no current row). The current row is the part, separator or stub you last tapped (tap a part's title, not its chevron, which collapses it; a tapped row is highlighted), else the page you have open; tapping a page opens it and clears the selection: Create page, Add stub below, Add child stub, Make stub, Insert separator below, Insert part below, Remove from Bookspace. Each of the first seven does what the same item in the page's right-click menu does. "Below" means after the page and all its children: a new `---` or `# Part` goes after that whole branch (so the pages after it leave the part above, or join the new part). Create page asks for a title, makes an empty page named after it (in the folder `bookspaceNewPages` says, never overwriting) and adds and opens it. Create page, Add stub below, Insert separator below and Insert part below always work: with no current page (empty book, a page outside the book, a Glossary or Tags tab) they add at the end of the book. The other three are greyed out then, and everything is greyed out in a read-only book. On a selected stub, Create page makes that stub's own page. On a selected part, Create page and Add stub below add the first item under its heading, and Insert separator below and Insert part below go after the whole part; on a selected separator they go right after it (a separator takes no separator below it), and Remove becomes Remove heading or Remove separator. A nested page cannot take a separator or part below it, and a page already followed by a `---` cannot take another.
+Above the filter box, eight icons act on the current row (the last, More actions, opens that row's whole right-click menu and is greyed out with no current row). The current row is the part, separator or stub you last tapped (tap a part's title, not its chevron, which collapses it; a tapped row is highlighted), else the page you have open; tapping a page opens it and clears the selection: Create page, Add stub below, Add child stub, Make stub, Insert separator below, Insert part below, Remove from Bookspace. Each of the first seven does what the same item in the page's right-click menu does. "Below" means after the page and all its children: a new `---` or Part heading goes after that whole branch (so the pages after it leave the part above, or join the new part). Create page asks for a title, makes an empty page named after it (in the folder `bookspaceNewPages` says, never overwriting) and adds and opens it. Create page, Add stub below, Insert separator below and Insert part below always work: with no current page (empty book, a page outside the book, a Glossary or Tags tab) they add at the end of the book. The other three are greyed out then, and everything is greyed out in a read-only book. On a selected stub, Create page makes that stub's own page. On a selected part, Create page and Add stub below add the first item under its heading, and Insert separator below and Insert part below go after the whole part; on a selected separator they go right after it (a separator takes no separator below it), and Remove becomes Remove heading or Remove separator. A nested page cannot take a separator or part below it, and a page already followed by a `---` cannot take another.
 
 ## Database folders and file badges
 
@@ -81,7 +83,7 @@ If the book lists a page and also lists the `.base` of the database folder the p
 
 ## Behaviour notes
 
-- A part's scope ends at the first `---` (or the next `# Part`). Pages after a separator are top-level: they don't collapse, number or move with the part above.
+- A part's scope ends at the first `---` (or the next Part heading). Pages after a separator are top-level: they don't collapse, number or move with the part above.
 - A new page uses the page's title as its file name and starts empty (no `# Title` line).
 - A bare `[[Note]]` shows the page's live title and follows it when the page is retitled.
 
@@ -99,10 +101,10 @@ npm run dev         # rebuilds main.js on change
 
 Start a book from any folder: right-click it (long-press on mobile) and choose **Make this a Bookspace**, or run **Create BOOKSPACE.md in this note's folder**. Pick *From the folder structure*, *From SUMMARY.md* (mdBook; offered when the folder has one) or *Start empty*. Nothing existing is modified. The one-off script `../scripts/summary_to_bookspace.py` still works for batch conversion.
 
-**Renaming parts:** "Rename part…" in a part's menu rewrites just its `# heading` line (typed `#` and extra spaces are dropped; empty or unchanged titles are refused). Pages and folders are not renamed, and a part you collapsed by hand stays collapsed.
+**Renaming parts:** "Rename part…" in a part's menu rewrites just its heading line, keeping its level (typed `#` and extra spaces are dropped; empty or unchanged titles are refused). Pages and folders are not renamed, and a part you collapsed by hand stays collapsed.
 
-**Moving parts:** a `# Part` heading moves with its own pages, up to the first `---` or the next part (separators and the pages after them stay put). Drag it (desktop, or hold then drag on touch) onto another part heading (lands before it) or empty space (the end), or use "Move up" / "Move down" in its menu.
+**Moving parts:** a Part heading moves with its own pages, up to the first `---` or the next part (separators and the pages after them stay put). Drag it (desktop, or hold then drag on touch) onto another part heading (lands before it) or empty space (the end), or use "Move up" / "Move down" in its menu.
 
-**What a part contains:** its pages up to the first `---` or the next `# Part`. Pages after a `---` with no new part are top-level: collapsing the part above never hides them, and numbering counts them as chapters. Delete the `---` to put them back in the part.
+**What a part contains:** its pages up to the first `---` or the next Part heading. Pages after a `---` with no new part are top-level: collapsing the part above never hides them, and numbering counts them as chapters. Delete the `---` to put them back in the part.
 
 **Moving separators:** a `---` row moves alone, by dragging it (desktop, or hold then drag on touch) onto a top-level page or part heading, or with "Move up" / "Move down" in its menu.

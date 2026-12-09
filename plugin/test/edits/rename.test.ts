@@ -43,7 +43,7 @@ describe("renamePart", () => {
     }
   });
   it("refuses a line inside a fence, a comment, frontmatter, or that is not a part", () => {
-    const t = "---\n# fm\n---\n```\n# fenced\n```\n<!--\n# c\n-->\n- e\n## deeper\n# P\n";
+    const t = "---\n# fm\n---\n```\n# fenced\n```\n<!--\n# c\n-->\n- e\n### deeper\n# P\n";
     for (const line of [1, 4, 7, 9, 10, 99, -1]) expect(renamePart(t, line, "X")).toBeNull();
     expect(renamePart(t, 11, "X")).toBe(t.replace("# P", "# X"));
   });

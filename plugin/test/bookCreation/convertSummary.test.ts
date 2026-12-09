@@ -34,10 +34,10 @@ describe("convertSummary rules", () => {
   });
   it("keeps parts, separators and blank lines", () => {
     const src = "# Summary\n\n- [A](./a.md)\n\n---\n\n# Part\n\n- [B](./b.md)\n";
-    expect(body(src)).toBe("- [A](./a.md)\n\n---\n\n# Part\n\n- [B](./b.md)\n");
+    expect(body(src)).toBe("- [A](./a.md)\n\n---\n\n## Part\n\n- [B](./b.md)\n");
   });
   it("only drops the first # Summary, and only before any content", () => {
-    expect(body("# Part\n# Summary\n")).toBe("# Part\n# Summary\n");
+    expect(body("# Part\n# Summary\n")).toBe("## Part\n## Summary\n");
   });
   it("keeps tabs, mixed indents and nesting", () => {
     const src = "- [A](./a.md)\n\t- [B](./b.md)\n\t\t- [C]()\n  - [D](./d.md)\n";

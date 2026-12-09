@@ -214,7 +214,7 @@ function itemLine(i: Item, link: LinkWriter): string {
 function blockLines(b: Block, link: LinkWriter): string[] {
   const lines = b.items.map((i) => itemLine(i, link));
   if (b.part === null) return lines;
-  return lines.length ? [`# ${b.part}`, "", ...lines] : [`# ${b.part}`];
+  return lines.length ? [`## ${b.part}`, "", ...lines] : [`## ${b.part}`];
 }
 
 /** The text of BOOKSPACE.md, with `link` writing each page's link. */

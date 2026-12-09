@@ -1,6 +1,6 @@
 // Inserting separators and parts.
 import type { Node } from "../../core/parser";
-import { clean, load, type Doc, type EditResult } from "./doc";
+import { clean, load, partMark, type Doc, type EditResult } from "./doc";
 import { insertLine } from "./padding";
 
 function insertStructural(
@@ -34,7 +34,7 @@ export function insertSeparator(text: string, beforeLine: number): EditResult | 
 export function insertPart(text: string, title: string, beforeLine: number): EditResult | null {
   const t = clean(title);
   if (!t) return null;
-  return insertStructural(text, beforeLine, `# ${t}`, "part");
+  return insertStructural(text, beforeLine, `${partMark(load(text))} ${t}`, "part");
 }
 
 /** The line to insert before to land after the whole subtree of the top-level entry at `line`, and what follows. */

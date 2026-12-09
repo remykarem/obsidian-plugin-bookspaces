@@ -50,7 +50,7 @@ describe("dialog", () => {
     expect(counts()).toBe("2 pages, 0 stubs, 2 folders");
     choose(3);
     expect(counts()).toBe("5 pages, 0 stubs, 4 folders");
-    expect(preview()).toBe("# Heading 1\n\n- [[Heading 1.1]]\n  - [[Heading 1.1.2]]\n  - [[Heading 1.1.3]]\n- [[Heading 1.2]]\n  - [[Heading 1.2.1]]");
+    expect(preview()).toBe("## Heading 1\n\n- [[Heading 1.1]]\n  - [[Heading 1.1.2]]\n  - [[Heading 1.1.3]]\n- [[Heading 1.2]]\n  - [[Heading 1.2.1]]");
     click(button("Cancel"));
     await pending.done;
     expect(app.vault.getFiles().map((f) => f.path)).toEqual(["Notes/Doc.md"]);
@@ -75,7 +75,7 @@ describe("creating the book", () => {
     click(button("OK"));
     await pending.done;
     expect(app.vault.content("Doc/BOOKSPACE.md")).toBe(
-      "---\nbookspaceVersion: 1\n---\n\n# Heading 1\n\n- [[Heading 1.1]]\n- [[Heading 1.2]]\n",
+      "---\nbookspaceVersion: 1\n---\n\n## Heading 1\n\n- [[Heading 1.1]]\n- [[Heading 1.2]]\n",
     );
     expect(app.vault.content("Doc/Heading 1/Heading 1.1.md")).toBe("hello\n");
     expect(app.vault.content("Doc/Heading 1/Heading 1.2.md")).toBe("world\n");

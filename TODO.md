@@ -159,3 +159,5 @@ DOM-level tests mount the real `BookspaceView` on a fake Obsidian (`test/helpers
 - [ ] Verify in real Obsidian: the toggle in the plugin's settings redraws an open Bookspaces list at once; rows look right without the hint line.
 - [x] Rename action (pencil, toolbar + page/stub menu): Part heading, plain stub text, or a page's file (links follow). Off for a separator and a missing-link stub.
 - [ ] Verify in real Obsidian: renaming a page from the toolbar updates links and the nav; a page whose H1 differs from its file name keeps showing the H1; a page with child pages keeps its old child folder name.
+- [x] Part headings are H2 (`## Part`) by default; `# Part` still read and kept. Existing BOOKSPACE.md files in Personal and test-vault migrated to H2.
+- [ ] Verify in real Obsidian (desktop and phone): migrated books show the same Parts; "Insert part" in an H1 book writes `#`; the phone has the new plugin build BEFORE the synced manifests arrive (an old build does not read `##`).

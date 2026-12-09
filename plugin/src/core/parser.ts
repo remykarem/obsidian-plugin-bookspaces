@@ -41,7 +41,8 @@ export interface Book {
 // ----------------------------------------------------------------- body rules
 
 const SEPARATOR = /^-{3,}\s*$/;
-const PART = /^#[ \t]+(.+?)\s*$/;
+// A Part is an H2 (`## Title`, what the plugin writes) or an H1 (`# Title`, the mdBook way, still read and kept as it is).
+const PART = /^#{1,2}[ \t]+(.+?)\s*$/;
 const ITEM = /^([ \t]*)[-*+][ \t]+(.*?)\s*$/;
 const WIKILINK = /^\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]$/;
 // Path may contain one level of balanced parentheses, e.g. ./a_(b).md

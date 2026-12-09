@@ -74,7 +74,7 @@ describe("insertPartBelow", () => {
 
 describe("append at the end of the book", () => {
   it("adds a part or a separator after the last line, padded", () => {
-    expect(appendPart("- a\n", "P")!.text).toBe("- a\n\n# P\n");
+    expect(appendPart("- a\n", "P")!.text).toBe("- a\n\n## P\n");
     expect(appendSeparator("- a\n")!.text).toBe("- a\n\n---\n");
   });
 

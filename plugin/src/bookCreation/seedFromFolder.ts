@@ -105,7 +105,7 @@ function groupLines(dir: Dir, depth: number, ctx: Ctx): string[] {
 function partLines(dir: Dir, ctx: Ctx): string[] {
   const index = findIndex(dir);
   const first = index ? [`- ${linkFor(index, ctx.root, ctx.counts)}`] : [];
-  return [`# ${dir.name.replace(/[\r\n]/g, " ")}`, "", ...first, ...entryLines(dir, 0, ctx, index)];
+  return [`## ${dir.name.replace(/[\r\n]/g, " ")}`, "", ...first, ...entryLines(dir, 0, ctx, index)];
 }
 
 /** `paths`: vault-relative paths of every file that may be in the book (non-notes are ignored). */

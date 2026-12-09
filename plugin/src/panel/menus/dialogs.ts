@@ -203,7 +203,7 @@ export function placeTargets(book: Book, text: string, display?: DisplayTitle): 
     e.children.forEach((c) => visit(c, depth + 1));
   };
   for (const n of book.nodes) {
-    if (n.type === "part") out.push({ label: `# ${n.title}`, line: n.line, type: "part", title: n.title, raw: lines[n.line] });
+    if (n.type === "part") out.push({ label: `${/^#+/.exec(lines[n.line])?.[0] ?? "##"} ${n.title}`, line: n.line, type: "part", title: n.title, raw: lines[n.line] });
     else if (n.type === "entry") visit(n, 0);
   }
   return out;

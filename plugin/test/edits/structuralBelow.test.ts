@@ -104,7 +104,7 @@ describe("after a separator", () => {
   it("a separator at the end of the book: the stub follows it, with its own bullet style", () => {
     const t = "* a\n\n---\n";
     expect(addEntryBelowSeparator(t, "N", 2)!.text).toBe("* a\n\n---\n\n* N\n");
-    expect(insertPartBelowSeparator(t, "P", 2)!.text).toBe("* a\n\n---\n\n# P\n");
+    expect(insertPartBelowSeparator(t, "P", 2)!.text).toBe("* a\n\n---\n\n## P\n");
   });
 
   it("a separator followed by a part: the stub goes between them", () => {

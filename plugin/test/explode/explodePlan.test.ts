@@ -42,7 +42,7 @@ describe("the user's examples", () => {
       { path: "Note/Heading 1/Heading 1.2.md", title: "Heading 1.2", content: "world\n" },
     ]);
     expect(p.manifestPath).toBe("Note/BOOKSPACE.md");
-    expect(bookspaceText(p)).toBe(`${H}# Heading 1\n\n- [[Heading 1.1]]\n- [[Heading 1.2]]\n`);
+    expect(bookspaceText(p)).toBe(`${H}## Heading 1\n\n- [[Heading 1.1]]\n- [[Heading 1.2]]\n`);
     expect(planSummary(p)).toBe("2 pages, 0 stubs, 2 folders");
   });
 
@@ -57,7 +57,7 @@ describe("the user's examples", () => {
       ["Note/Heading 1/Heading 1.2/Heading 1.2.1.md", "haii\n"],
     ]);
     expect(bookspaceText(p)).toBe(
-      `${H}# Heading 1\n\n- [[Heading 1.1]]\n  - [[Heading 1.1.2]]\n  - [[Heading 1.1.3]]\n- [[Heading 1.2]]\n  - [[Heading 1.2.1]]\n`,
+      `${H}## Heading 1\n\n- [[Heading 1.1]]\n  - [[Heading 1.1.2]]\n  - [[Heading 1.1.3]]\n- [[Heading 1.2]]\n  - [[Heading 1.2.1]]\n`,
     );
   });
 
@@ -74,27 +74,27 @@ describe("stubs, intro text and preamble", () => {
     const p = plan("# P\n\n## Group\n\n### Kid\n\nx\n\n## Empty\n", 3);
     expect(paths(p)).toEqual(["Note/P/Group/Kid.md"]);
     expect(p.folders).toEqual(["Note", "Note/P", "Note/P/Group"]);
-    expect(bookspaceText(p)).toBe(`${H}# P\n\n- Group\n  - [[Kid]]\n- Empty\n`);
+    expect(bookspaceText(p)).toBe(`${H}## P\n\n- Group\n  - [[Kid]]\n- Empty\n`);
     expect(p.stubs).toBe(2);
   });
 
   it("text under a Part heading becomes the first page of the Part, named after it", () => {
     const p = plan("# Part\n\nintro\n\n## Sub\n\nbody\n", 2);
     expect(paths(p)).toEqual(["Note/Part/Part.md", "Note/Part/Sub.md"]);
-    expect(bookspaceText(p)).toBe(`${H}# Part\n\n- [[Part]]\n- [[Sub]]\n`);
+    expect(bookspaceText(p)).toBe(`${H}## Part\n\n- [[Part]]\n- [[Sub]]\n`);
   });
 
   it("text before any heading is a note named after the original, listed first", () => {
     const p = plan("preface\n\n# Part\n\n## Sub\n\nbody\n", 2, "My note");
     expect(paths(p)).toEqual(["My note/My note.md", "My note/Part/Sub.md"]);
-    expect(bookspaceText(p)).toBe(`${H}- [[My note]]\n\n# Part\n\n- [[Sub]]\n`);
+    expect(bookspaceText(p)).toBe(`${H}- [[My note]]\n\n## Part\n\n- [[Sub]]\n`);
   });
 
   it("blank preamble and blank intro make no page; a Part with nothing keeps its heading but no folder", () => {
     const p = plan("\n\n# A\n\n## S\n\nx\n\n# B\n", 2);
     expect(paths(p)).toEqual(["Note/A/S.md"]);
     expect(p.folders).toEqual(["Note", "Note/A"]);
-    expect(bookspaceText(p)).toBe(`${H}# A\n\n- [[S]]\n\n# B\n`);
+    expect(bookspaceText(p)).toBe(`${H}## A\n\n- [[S]]\n\n## B\n`);
   });
 
   it("lists, tables, code, quotes and images count as content", () => {
@@ -108,23 +108,23 @@ describe("structure", () => {
   it("makes a folder per Part, each with its own entries", () => {
     const p = plan("# One\n\n## a\n\nx\n\n# Two\n\n## b\n\ny\n", 2);
     expect(paths(p)).toEqual(["Note/One/a.md", "Note/Two/b.md"]);
-    expect(bookspaceText(p)).toBe(`${H}# One\n\n- [[a]]\n\n# Two\n\n- [[b]]\n`);
+    expect(bookspaceText(p)).toBe(`${H}## One\n\n- [[a]]\n\n## Two\n\n- [[b]]\n`);
   });
 
   it("puts headings above the first Part before it, at the top level", () => {
     const p = plan("## Early\n\ne\n\n# Part\n\n## Sub\n\ns\n", 2);
     expect(paths(p)).toEqual(["Note/Early.md", "Note/Part/Sub.md"]);
-    expect(bookspaceText(p)).toBe(`${H}- [[Early]]\n\n# Part\n\n- [[Sub]]\n`);
+    expect(bookspaceText(p)).toBe(`${H}- [[Early]]\n\n## Part\n\n- [[Sub]]\n`);
   });
 
   it("uses the shallowest level as the Part level when there is no H1", () => {
     const p = plan("## Part\n\n### Sub\n\nx\n", 3);
-    expect(bookspaceText(p)).toBe(`${H}# Part\n\n- [[Sub]]\n`);
+    expect(bookspaceText(p)).toBe(`${H}## Part\n\n- [[Sub]]\n`);
   });
 
   it("nests a skipped level under the nearest shallower heading", () => {
     const p = plan("# P\n\n## A\n\na\n\n#### Deep\n\nd\n\n## B\n\nb\n", 4);
-    expect(bookspaceText(p)).toBe(`${H}# P\n\n- [[A]]\n  - [[Deep]]\n- [[B]]\n`);
+    expect(bookspaceText(p)).toBe(`${H}## P\n\n- [[A]]\n  - [[Deep]]\n- [[B]]\n`);
     expect(paths(p)).toEqual(["Note/P/A.md", "Note/P/A/Deep.md", "Note/P/B.md"]);
   });
 
@@ -179,7 +179,7 @@ describe("rendering", () => {
   it("writes whatever link style it is given", () => {
     const p = plan(EX1, 2);
     const md = renderBookspace(p, (path, title) => `[${title}](./${path.slice(5).split("/").map(encodeURIComponent).join("/")})`);
-    expect(md).toBe(`${H}# Heading 1\n\n- [Heading 1.1](./Heading%201/Heading%201.1.md)\n- [Heading 1.2](./Heading%201/Heading%201.2.md)\n`);
+    expect(md).toBe(`${H}## Heading 1\n\n- [Heading 1.1](./Heading%201/Heading%201.1.md)\n- [Heading 1.2](./Heading%201/Heading%201.2.md)\n`);
   });
 
   it("qualifies a wikilink when the name exists elsewhere in the vault", () => {

@@ -292,7 +292,7 @@ describe("insertSeparator / insertPart", () => {
   });
   it("appends at end of file and refuses frontmatter", () => {
     expect(ok(insertSeparator("- a\n", 99)).text).toBe("- a\n\n---\n");
-    expect(ok(insertPart("- a", "T", 1)).text).toBe("- a\n\n# T");
+    expect(ok(insertPart("- a", "T", 1)).text).toBe("- a\n\n## T");
     expect(insertSeparator(DOC, 1)).toBeNull();
     expect(insertPart(DOC, " ", 5)).toBeNull();
   });

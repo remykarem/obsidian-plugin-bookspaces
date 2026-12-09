@@ -75,13 +75,15 @@ bookspaceTitle: Cybersecurity Book
 | Thing | Syntax | Shown as |
 |---|---|---|
 | Book options | YAML frontmatter at the very top (section 5) | Not shown |
-| Part | `# Title` | Non-clickable heading |
+| Part | `## Title` (an H2; the older `# Title` H1 is still read) | Non-clickable heading |
 | Separator | `---` on its own line | Horizontal rule |
 | Page | `- [[Note]]`, `- [[Note\|Title]]`, or `- [Title](./path.md)` | Clickable page |
 | **Stub** | `- Title` (plain text, no link) | Greyed page |
 | Nesting | Indent under the parent | Child page |
 
 Items before the first part are ordinary top-level pages.
+
+**Part headings are H2.** The plugin writes a Part as `## Title` (an H1 is an anti-pattern in Markdown, even though mdBook uses it): new Parts, Make this a Bookspace, Explode, and the SUMMARY.md conversion (`# Part` becomes `## Part`). The parser reads `#` and `##` alike, so a book that still uses H1 (or mixes them) works unchanged. Edits keep a book's own style: "Insert part" writes the mark of the first Part the book already has (`#` or `##`; `##` when it has none), and "Rename part" keeps the heading's level. Deeper headings (`###`) are not Parts. Code: `PART` in `parser.ts` and `editOps/doc.ts`, `partMark`.
 
 **What a part contains.** A part's scope is its heading plus the pages after it, **up to the first `---` separator or the next `# Part`, whichever comes first**. Pages after a separator that has no new `# Part` heading after it belong to no part: they are top-level pages, like the items before the first part. They are never hidden when the part above is collapsed, never numbered under it, never moved with it, and a part's "end" (Move to…, Add stub at end of part, drop-as-child) is just before its first separator. A part with no separator still owns everything up to the next part; two parts back to back are two empty-or-short scopes. Separators are never hidden by collapsing. Inserting a `---` in the middle of a part splits it (the later pages leave the part); removing the `---` between a part and the pages after it merges them into the part again. Files are unchanged on disk, only the reading changed: books that relied on pages after a `---` belonging to the part above now show those pages at top level, and deleting that `---` restores the old grouping. Code: `partScope.ts` (`partScopeEnd`).
 

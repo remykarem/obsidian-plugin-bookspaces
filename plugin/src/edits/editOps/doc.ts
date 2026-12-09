@@ -9,7 +9,30 @@ export interface EditResult {
 
 export const ITEM = /^([ \t]*)([-*+])([ \t]+)(.*)$/;
 export const SEP = /^-{3,}\s*$/;
-export const PART = /^#[ \t]+/;
+export const PART = /^#{1,2}[ \t]+/;
+
+/** What new Part headings are written with. */
+export const DEFAULT_PART_MARK = "##";
+
+/** The heading mark a book already uses for its Parts (`#` or `##`), so a new Part matches; `##` when it has none yet. */
+export function partMark(d: Doc): string {
+  let fence = false;
+  let comment = false;
+  for (let i = d.body; i < d.lines.length; i++) {
+    const l = d.lines[i];
+    if (comment) {
+      comment = !l.includes("-->");
+      continue;
+    }
+    if (/^\s*(```|~~~)/.test(l)) fence = !fence;
+    else if (!fence && l.trim().startsWith("<!--")) comment = !l.includes("-->");
+    else if (!fence) {
+      const m = /^(#{1,2})[ \t]+\S/.exec(l);
+      if (m) return m[1];
+    }
+  }
+  return DEFAULT_PART_MARK;
+}
 
 export interface Doc {
   lines: string[];

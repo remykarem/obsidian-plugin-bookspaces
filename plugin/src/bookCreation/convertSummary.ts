@@ -121,9 +121,15 @@ function handleLine(line: string, st: State): void {
     st.dropped = true;
     return;
   }
-  if (SEPARATOR.test(line) || PART.test(line)) {
+  if (SEPARATOR.test(line)) {
     st.seen = true;
     st.out.push(line);
+    return;
+  }
+  const part = PART.exec(line);
+  if (part) {
+    st.seen = true;
+    st.out.push(`## ${part[1]}`); // an mdBook `# Part` becomes an H2
     return;
   }
   const item = line.match(ITEM);

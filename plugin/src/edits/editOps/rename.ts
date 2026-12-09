@@ -1,6 +1,6 @@
 // Renaming a part: rewrites only its `# heading` line (SPEC.md section 3 / 6, editing).
 import { findPart, locate } from "./locate";
-import { ITEM, load } from "./doc";
+import { DEFAULT_PART_MARK, ITEM, load } from "./doc";
 
 /**
  * The title as it will be written: whitespace (including newlines) collapsed to single spaces,
@@ -23,7 +23,7 @@ export function renamePart(text: string, line: number, newTitle: string): string
   const title = cleanPartTitle(newTitle);
   if (!found || !title || title === found.part.title) return null;
   const pieces = text.split(/(\r?\n)/); // even slots are lines, odd slots their endings
-  pieces[line * 2] = `# ${title}`;
+  pieces[line * 2] = `${/^#{1,2}/.exec(pieces[line * 2])?.[0] ?? DEFAULT_PART_MARK} ${title}`; // keeps the heading level it has
   return pieces.join("");
 }
 

@@ -51,21 +51,21 @@ describe("seedFromFolder", () => {
   });
   it("subfolders become parts after root notes, one blank line between", () => {
     const t = seed(["a.md", "Zed/z.md", "Alpha/a1.md", "Alpha/a2.md"]);
-    expect(t).toBe(H("Book") + "- [[a]]\n\n# Alpha\n\n- [[a1]]\n- [[a2]]\n\n# Zed\n\n- [[z]]\n");
+    expect(t).toBe(H("Book") + "- [[a]]\n\n## Alpha\n\n- [[a1]]\n- [[a2]]\n\n## Zed\n\n- [[z]]\n");
     const book = parseBookspace(t);
     expect(book.nodes.filter((n) => n.type === "part").map((n) => (n as { title: string }).title)).toEqual(["Alpha", "Zed"]);
     check(t, 4);
   });
   it("only subfolders: no leading blank block", () => {
-    expect(seed(["P/a.md"])).toBe(H("Book") + "# P\n\n- [[a]]\n");
+    expect(seed(["P/a.md"])).toBe(H("Book") + "## P\n\n- [[a]]\n");
   });
   it("numeric folder order", () => {
     const t = seed(["10 x/a.md", "2 y/b.md"]);
-    expect(t.indexOf("# 2 y")).toBeLessThan(t.indexOf("# 10 x"));
+    expect(t.indexOf("## 2 y")).toBeLessThan(t.indexOf("## 10 x"));
   });
   it("deeper folder with an index note nests under it", () => {
     const t = seed(["P/intro.md", "P/Group/Group.md", "P/Group/b.md", "P/Group/c.md"]);
-    expect(t).toBe(H("Book") + "# P\n\n- [[intro]]\n- [[Group]]\n  - [[b]]\n  - [[c]]\n");
+    expect(t).toBe(H("Book") + "## P\n\n- [[intro]]\n- [[Group]]\n  - [[b]]\n  - [[c]]\n");
     const e = entries(t);
     expect(e[1].children.map((c) => c.title)).toEqual(["b", "c"]);
     check(t, 4);
@@ -77,26 +77,26 @@ describe("seedFromFolder", () => {
   });
   it("deeper folder without an index note becomes a plain group entry", () => {
     const t = seed(["P/Group/b.md", "P/Group/Sub/c.md"]);
-    expect(t).toBe(H("Book") + "# P\n\n- Group\n  - [[b]]\n  - Sub\n    - [[c]]\n");
+    expect(t).toBe(H("Book") + "## P\n\n- Group\n  - [[b]]\n  - Sub\n    - [[c]]\n");
     const e = entries(t);
     expect(e[0].target).toBeNull();
     check(t, 4);
   });
   it("a part's own index note goes first", () => {
     const t = seed(["P/a.md", "P/P.md"]);
-    expect(t).toBe(H("Book") + "# P\n\n- [[P]]\n- [[a]]\n");
+    expect(t).toBe(H("Book") + "## P\n\n- [[P]]\n- [[a]]\n");
   });
   it("folders with no notes are skipped; a folder with only deeper notes still counts", () => {
     expect(seed(["Empty/pic.png", "A/.hid/x.md"])).toBe(H("Book"));
-    expect(seed(["A/B/c.md"])).toBe(H("Book") + "# A\n\n- B\n  - [[c]]\n");
+    expect(seed(["A/B/c.md"])).toBe(H("Book") + "## A\n\n- B\n  - [[c]]\n");
   });
   it("skips sub-books (folders with their own BOOKSPACE.md)", () => {
     const t = seed(["Other/BOOKSPACE.md", "Other/x.md", "Keep/y.md", "Keep/Inner/BOOKSPACE.md", "Keep/Inner/z.md"]);
-    expect(t).toBe(H("Book") + "# Keep\n\n- [[y]]\n");
+    expect(t).toBe(H("Book") + "## Keep\n\n- [[y]]\n");
   });
   it("works for a book root inside the vault; ignores files outside it", () => {
     const t = seed(["Other/x.md", "Lib/Book/a.md", "Lib/Book/Sub/b.md", "Lib/Bookish/c.md"], "Lib/Book");
-    expect(t).toBe(H("Book") + "- [[a]]\n\n# Sub\n\n- [[b]]\n");
+    expect(t).toBe(H("Book") + "- [[a]]\n\n## Sub\n\n- [[b]]\n");
   });
   it("unicode, spaces and parentheses stay in wikilinks", () => {
     const t = seed(["Café/日本語 notes.md", "Café/Idea (v2).md", "naïve – dash.md"]);
