@@ -178,7 +178,7 @@ describe("in the book", () => {
 
 describe("progress", () => {
   const body = "- [[Intro]]\n- [[Sociology concepts Base.base]]\n- [[paper.pdf]]\n";
-  const withPdf = () => vault(body, "", { "Soc/paper.pdf": "" });
+  const withPdf = () => vault(body, "bookspaceProgress: true\n", { "Soc/paper.pdf": "" });
   const pct = (p: Panel) => q(p.el, ".bookspaces-progress-text")?.textContent;
 
   it("non-Markdown rows keep an empty dot slot, no dot, and do not count", async () => {

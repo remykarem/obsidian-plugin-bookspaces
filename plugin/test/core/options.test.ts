@@ -84,8 +84,9 @@ describe("OPTION_SCHEMA", () => {
     expect(run({ bookspaceConcepts: false }).o.concepts).toBe(false);
     expect(run({ bookspaceConcepts: "false" }).w).toEqual(["bookspaceConcepts: expected true or false; using the default"]);
   });
-  it("bookspaceProgress defaults to true and parses booleans", () => {
-    expect(run({}).o.progress).toBe(true);
+  it("bookspaceProgress defaults to false and parses booleans", () => {
+    expect(run({}).o.progress).toBe(false);
+    expect(run({ bookspaceProgress: true }).o.progress).toBe(true);
     expect(run({ bookspaceProgress: false }).o.progress).toBe(false);
     expect(run({ bookspaceProgress: "false" }).w).toEqual(["bookspaceProgress: expected true or false; using the default"]);
   });

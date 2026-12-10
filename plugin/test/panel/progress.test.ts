@@ -228,6 +228,30 @@ describe("following the vault and data.json", () => {
   });
 });
 
+describe("bookspaceProgress default", () => {
+  const withKey = async (key: string) => {
+    const app = makeVault();
+    const f = app.vault.getAbstractFileByPath("Guide/BOOKSPACE.md") as TFile;
+    await app.vault.modify(f, (await app.vault.read(f)).replace(/^bookspaceProgress:.*\n/m, key));
+    return mount(app, { root: "Guide" });
+  };
+
+  it("a book with no bookspaceProgress key shows no dots, no bar and no Mark as read item", async () => {
+    const p = await withKey("");
+    expect(p.el.querySelector(".bookspaces-dot")).toBeNull();
+    expect(p.el.querySelector(".bookspaces-progress")).toBeNull();
+    const m = await menu(p, "Setup guide");
+    expect(m.titles.some((x) => /Mark as (un)?read/.test(x))).toBe(false);
+  });
+
+  it("bookspaceProgress: true shows the dots, the bar and Mark as read", async () => {
+    const p = await withKey("bookspaceProgress: true\n");
+    expect(p.el.querySelector(".bookspaces-dot")).not.toBeNull();
+    expect(p.el.querySelector(".bookspaces-progress")).not.toBeNull();
+    expect((await menu(p, "Setup guide")).titles).toContain("Mark as read");
+  });
+});
+
 describe("bookspaceProgress off", () => {
   const off = () => mount(makeVault({ guideFm: "bookspaceProgress: false" }), { root: "Guide" });
 

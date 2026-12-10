@@ -90,7 +90,7 @@ describe("fixed icons", () => {
 describe("entryActions for each kind of current row", () => {
   const line = (needle: string) => lines.findIndex((l) => l === needle);
   const partRow = (title: string) => ({ kind: "part", line: line(`# ${title}`), title }) as never;
-  const sepRow = (n = 0) => ({ kind: "separator", line: lines.map((l, i) => (l === "---" && i > 5 ? i : -1)).filter((i) => i >= 0)[n] }) as never;
+  const sepRow = (n = 0) => ({ kind: "separator", line: lines.map((l, i) => (l === "---" && i > lines.indexOf("---", 1) ? i : -1)).filter((i) => i >= 0)[n] }) as never;
   const on = (row: never) => entryActions(row, text).filter((a) => a.enabled).map((a) => a.id);
   const label = (row: never, id: string) => entryActions(row, text).find((a) => a.id === id)!.label;
 

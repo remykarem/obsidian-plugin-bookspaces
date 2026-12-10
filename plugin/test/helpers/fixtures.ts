@@ -37,6 +37,8 @@ const guideBody = `
 `;
 
 export function guideManifest(fm = "bookspaceNumbered: true\nbookspaceCollapsible: true"): string {
+  // Reading progress is off by default; the fixture book turns it on unless a test says otherwise.
+  if (!/^bookspaceProgress:/m.test(fm)) fm += "\nbookspaceProgress: true";
   return `---\nbookspaceVersion: 1\nbookspaceTitle: "Guide"\n${fm}\n---\n${guideBody}`;
 }
 

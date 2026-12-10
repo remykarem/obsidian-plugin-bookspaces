@@ -122,7 +122,7 @@ export const OPTION_SCHEMA: readonly OptionSpec[] = [
     label: "Related pages", description: "Show a Related pages block at the bottom of each page, listing the pages of the book that mention the same glossary terms.",
     why: "expected true or false",
     menu: { type: "toggle", title: "Show related pages" } },
-  { key: "bookspaceProgress", field: "progress", kind: "boolean", default: true,
+  { key: "bookspaceProgress", field: "progress", kind: "boolean", default: false,
     label: "Reading progress", description: "Show read/unread dots and a progress bar. Reading is still recorded while hidden.",
     why: "expected true or false",
     menu: { type: "toggle", title: "Show reading progress" } },

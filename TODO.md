@@ -162,3 +162,5 @@ DOM-level tests mount the real `BookspaceView` on a fake Obsidian (`test/helpers
 - [x] Part headings are H2 (`## Part`) by default; `# Part` still read and kept. Existing BOOKSPACE.md files in Personal and test-vault migrated to H2.
 - [ ] Verify in real Obsidian (desktop and phone): migrated books show the same Parts; "Insert part" in an H1 book writes `#`; the phone has the new plugin build BEFORE the synced manifests arrive (an old build does not read `##`).
 - [ ] Verify in real Obsidian: the "Open Bookspace…" command lists each Bookspace by title with its folder path small and grey below, typing still matches title and path, and it looks right on a phone.
+- [x] Reading progress is off by default (`bookspaceProgress` default false). Migration: the 11 books in Personal that had no key got `bookspaceProgress: false` (33 already had it); test-vault left as it was.
+- [ ] Verify in real Obsidian: a new Bookspace shows no dots/bar; "Show reading progress" in the gear menu turns them on and the stored reading history is still there.
