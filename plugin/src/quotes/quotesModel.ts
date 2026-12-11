@@ -6,6 +6,10 @@ import { bookPageCrumbs } from "../core/tags";
 import { pageQuotes, type PageQuote } from "../core/quotes";
 import { isBookFile, makeDisplayTitle, makeResolver, pageTitle } from "../vault/vaultIndex";
 import { quotesIndexFor } from "./quotesIndex";
+import { quotesInboxPath, readInboxQuotes } from "./quotesInboxIo";
+
+/** The grey line of an inbox quote. */
+export const INBOX_SOURCE = "Inbox";
 
 export class QuotesModel {
   private index = quotesIndexFor(this.app);
@@ -23,7 +27,7 @@ export class QuotesModel {
     this.index.clear();
   }
 
-  /** The book's quotes in book order, then in page order. Empty when the option is off. */
+  /** The book's quotes in book order, then in page order, then the inbox's in file order. Empty when the option is off. */
   async quotes(loaded: LoadedBook): Promise<PageQuote[]> {
     if (!loaded.book.options.quotes) return [];
     const { manifest, book } = loaded;
@@ -35,6 +39,9 @@ export class QuotesModel {
         return pageQuotes({ ...c, title: pageTitle(this.app, f) }, await this.index.quotesOf(f));
       }),
     );
-    return pages.flat();
+    const inbox = (await readInboxQuotes(this.app, loaded.root)).map(
+      (q): PageQuote => ({ ...q, path: quotesInboxPath(loaded.root), origin: "inbox", source: INBOX_SOURCE }),
+    );
+    return [...pages.flat(), ...inbox];
   }
 }

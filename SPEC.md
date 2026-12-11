@@ -451,6 +451,28 @@ A flat list of every quote in the book's pages. It is **generated** and **read-o
 
 **Click the source line.** The page opens as for the Glossary (most recent Markdown tab, or the current leaf on a phone) at the quote's line (`eState: { line, match }`); in an editing view the whole quote is selected and scrolled to the centre (focus is not taken on a phone), in a reading view `setEphemeralState` gets the same match. The quote is looked up again in the editor buffer (same text, the one nearest its old line); a quote that is gone just opens the page at its old line. The source line is also reachable with the keyboard (`role="link"`, Enter).
 
+**Inbox (stages A and B built: format, storage, display, Add / Edit / Delete and tag filter; the rest is planned).** A Bookspace may keep **loose quotes** (not yet in a page) in `BOOKSPACE_QUOTES.md` in the book root, next to `BOOKSPACE.md`. Like the manifest and the concepts file it is not a page (`isBookFile`): never Unsorted, never a source of quotes-from-pages, glossary terms, Related pages or tags. It is created on first save and written only by the plugin (never hand-edited). Entry format, blocks separated by one blank line:
+
+```
+Comment. #tag1 #tag2 #category/tag3
+> quote line 1
+> quote line 2
+>
+> — Surah 2:255
+```
+
+The line directly above the `>` run is the **comment** (none: just the `>` lines); `#tags` in it (`#word`, `#a/b`, at least one non-digit, not in inline code, not a heading marker) are the quote's **tags** (shown with their `#` in the comment, also exposed without it; case kept, de-duplicated case-insensitively). A **final** quote paragraph of one line starting `— ` (em dash and a space) is the **reference**. This reference rule also applies to quotes in pages: `text` no longer contains that paragraph, it is `reference` (the Quotes page and the Flashcards back show it muted under the quote as `— ref`); tags are read from a page quote's comment the same way. The Quotes filter also matches the reference and the tags. The parser (`core/quotesInbox.ts`) is tolerant: text it cannot read is ignored and kept byte for byte on edits (CRLF safe); fenced code is skipped. Edits (`appendQuote`, `replaceQuote`, `removeQuote`) find a block by its line and exact raw text and return null when it no longer matches (guarded, like the Concepts edits). The inbox quotes follow the page quotes in the Quotes page, the nav count and the Quotes flashcards, with source "Inbox" (`origin: "inbox"`); a click on that source opens the inbox file at the quote. The view, count and flashcards refresh when the file changes. Code: `core/quoteTags.ts`, `core/quotesInbox.ts`, `quotes/quotesInboxIo.ts` (find/create/guarded write), `QuotesModel`.
+
+**Add / Edit dialog** (`quotes/quotesModal.ts`). Fields: Quote (multi-line, required; Enter is a new line, Ctrl/Cmd+Enter saves; the writer never types `>`, and pasted text whose every line starts with `>` loses one level of markers first), Comment (one line, optional), Tags (one line, optional; separated by spaces or commas, `#` optional, nested `a/b` allowed; normalised to unique tags and written at the end of the comment line), Reference (one line, optional; a typed leading dash is dropped, the block gets `> — ref`) and a Bookspace selector, shown only when the dialog was not opened for one book. An empty quote shows a message and writes nothing. Buttons: Save, Cancel and (Add only) "Save and add another", which keeps the Bookspace, clears the fields and refocuses Quote. A save shows the Notice "Added to <Bookspace title> Quotes". Writes go through `addInboxQuote` / `editInboxQuote` (guarded). Edit is prefilled from the block: the comment without its tags, the tags as `#a #b/c`.
+
+**Commands.** "Add quote…" (command palette, no editor needed) and "Add selection to Quotes" (editor command, only with a non-empty selection; also in the editor's right-click menu, `editor-menu`, when text is selected; it pre-fills Quote). Both start on the Bookspace of the active page, else the last one shown, else the only one (only Bookspaces with Quotes on are offered). The Quotes page bar has an "Add quote…" button (the Bookspace is fixed). Ids: `add-quote`, `add-selection-to-quotes`.
+
+**Row menu.** Each row has a "⋯" button. An inbox quote offers "Edit…" (the dialog, prefilled) and "Delete" (a confirmation, like Concepts); both are guarded and, when the block changed since the list was drawn, show the same Notice as Concepts and write nothing. A page quote offers only "Open page" (no edit in this stage).
+
+**Tag chips.** A row shows its comment without the `#tags`, and the tags as small buttons under it (inbox and page quotes alike). A tap toggles the tag as a filter: several chips mean the quote must have all of them; a tag also matches its nested ones (`category` matches `category/tag3`; case ignored). Active filters are listed above the list, each with an x, and "Clear all". The text filter applies on top of them (comment with tags, quote, reference, source).
+
+Planned, not built yet: **Move to page**, **Create page** from an inbox quote, the review order, and a tag-filtered Flashcards deck. Editing and deleting a page quote is not planned for the inbox stage.
+
 **Menu.** The Quotes tab's "•••" menu (`onPaneMenu`) adds "Flashcards" (`layers`) after the standard items; it opens the Flashcards view for the book with the quotes as cards (section 6h).
 
 **Live.** A per-page cache (`quotesIndex.ts`) reads a page's text once and drops that page on modify, rename and delete; everything is dropped on `resolved`. The view redraws (debounced, 150 ms) when a page of the book changes, so one edit reads one page; it skips the redraw when the list is identical, and keeps the typed filter.

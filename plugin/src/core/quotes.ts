@@ -1,13 +1,18 @@
 // The Quotes page's data: the blockquotes of a page text, each with the paragraph above it as its comment. Pure.
 
 import { crumbText, type PageCrumb } from "./tags";
+import { tagsOf } from "./quoteTags";
 
 /** One quote of a page. */
 export interface Quote {
   /** The paragraph directly above the quote; empty when there is none. */
   comment: string;
-  /** The quote without its `>` markers (one marker and one following space per line), as Markdown. */
+  /** The quote without its `>` markers (one marker and one following space per line), as Markdown. A final `— ...` paragraph is not in it: it is `reference`. */
   text: string;
+  /** The text of a final `— ` paragraph (without the dash); absent when the quote has none. */
+  reference?: string;
+  /** The `#tags` of the comment, without the `#`; absent when there are none. */
+  tags?: string[];
   /** 0-based line of the quote's first `>` line. */
   line: number;
   /** Offsets in the page text: the start of the first `>` line (its indent excluded) and the end of the last one. */
@@ -18,6 +23,10 @@ export interface Quote {
 /** A quote with the page it is on and where that page sits in the book. */
 export interface PageQuote extends Quote {
   path: string;
+  /** Where the quote lives: a page of the book, or the book's quotes inbox. */
+  origin: "page" | "inbox";
+  /** Inbox quotes: the block exactly as written, so an edit or delete can check it is unchanged. */
+  raw?: string;
   /** The grey line: the part, the ancestor pages, then the page (`Part › Parent › Page`). */
   source: string;
 }
@@ -57,6 +66,22 @@ function commentFor(lines: string[], s: number): string {
   if (s === 0) return "";
   if (!isBlank(lines[s - 1])) return paragraphAt(lines, s - 1);
   return paragraphAt(lines, s - 2);
+}
+
+const REFERENCE = /^—[ \t]+(\S.*)$/;
+
+/** Split a quote body into its text and its reference: a last paragraph of one line starting `— ` (when something precedes it). */
+export function splitReference(body: string): { text: string; reference?: string } {
+  const lines = body.split("\n");
+  let k = lines.length - 1;
+  while (k >= 0 && isBlank(lines[k])) k--;
+  let from = k;
+  while (from > 0 && !isBlank(lines[from - 1])) from--;
+  if (k < 0 || from !== k || from === 0) return { text: body };
+  const m = REFERENCE.exec(lines[k].trim());
+  if (!m) return { text: body };
+  const text = lines.slice(0, from).join("\n").replace(/\n+$/, "").replace(/\s+$/, "");
+  return text.trim() ? { text, reference: m[1].trim() } : { text: body };
 }
 
 /** `>` markers off: the first marker of each line and one space after it. A nested `>>` keeps its inner marker. */
@@ -109,7 +134,13 @@ function quoteOf(lines: string[], starts: number[], i: number, j: number): Quote
   const body = lines.slice(i, j + 1).map(strip).join("\n").replace(/^\n+|\n+$/g, "");
   if (!body.trim()) return null;
   const indent = lines[i].length - lines[i].trimStart().length;
-  return { comment: commentFor(lines, i), text: body, line: i, start: starts[i] + indent, end: starts[j] + lines[j].length };
+  const comment = commentFor(lines, i);
+  const { text, reference } = splitReference(body);
+  const tags = tagsOf(comment);
+  const q: Quote = { comment, text, line: i, start: starts[i] + indent, end: starts[j] + lines[j].length };
+  if (reference !== undefined) q.reference = reference;
+  if (tags.length) q.tags = tags;
+  return q;
 }
 
 /** A quote that is worth folding: several lines, or long. */
@@ -118,14 +149,23 @@ export const isLongQuote = (text: string): boolean => text.split("\n").length > 
 /** The quotes of a page as list items: the page's crumbs and title become the source line. */
 export function pageQuotes(page: PageCrumb & { title: string }, quotes: readonly Quote[]): PageQuote[] {
   const source = crumbText([...page.crumbs, page.title]);
-  return quotes.map((q) => ({ ...q, path: page.path, source }));
+  return quotes.map((q) => ({ ...q, path: page.path, origin: "page" as const, source }));
 }
 
-/** Items whose comment, quote text or source contains `query` (case-insensitive); all of them for a blank query. */
-export function filterQuotes<T extends Pick<PageQuote, "comment" | "text" | "source">>(items: readonly T[], query: string): T[] {
+/** What the Quotes filter searches in: comment, text, reference, tags (with `#`) and source. */
+export const quoteSearchText = (x: Pick<PageQuote, "comment" | "text" | "source" | "reference" | "tags">): string[] => [
+  x.comment,
+  x.text,
+  x.source,
+  x.reference ?? "",
+  ...(x.tags ?? []).map((t) => `#${t}`),
+];
+
+/** Items whose comment, quote text, reference, tags or source contains `query` (case-insensitive); all of them for a blank query. */
+export function filterQuotes<T extends Pick<PageQuote, "comment" | "text" | "source" | "reference" | "tags">>(items: readonly T[], query: string): T[] {
   const q = query.trim().toLowerCase();
   if (!q) return [...items];
-  return items.filter((x) => [x.comment, x.text, x.source].some((s) => s.toLowerCase().includes(q)));
+  return items.filter((x) => quoteSearchText(x).some((s) => s.toLowerCase().includes(q)));
 }
 
 /** Where `quote` is in `text` now: the same quote text (the one nearest its old line), else null when it is gone. */

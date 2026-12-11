@@ -9,7 +9,7 @@ import { registerSplit } from "./split";
 import { GlossaryView } from "./glossary";
 import { VIEW_TYPE_GLOSSARY, openGlossary } from "./glossary";
 import { TagsView, VIEW_TYPE_TAGS } from "./tags";
-import { QuotesView, VIEW_TYPE_QUOTES } from "./quotes";
+import { QuotesView, VIEW_TYPE_QUOTES, registerQuotesCommands } from "./quotes";
 import { ConceptsView, VIEW_TYPE_CONCEPTS, registerConceptsCommand } from "./concepts";
 import { FlashcardsView, VIEW_TYPE_FLASHCARDS } from "./flashcards";
 import { loadLastRoot } from "./vault/deviceState";
@@ -43,6 +43,7 @@ export default class BookspacesPlugin extends Plugin {
     this.addRibbonIcon("book-open", "Open Bookspaces", () => void this.activateView());
     this.registerCommands();
     registerConceptsCommand(this);
+    registerQuotesCommands(this);
     registerRevealInBookspace(this, () => this.activateView());
     this.registerFolderMenu();
     registerNoteProgressMenu(this);

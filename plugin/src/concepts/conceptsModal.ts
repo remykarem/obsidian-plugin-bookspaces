@@ -1,7 +1,7 @@
 // The Add concept / Edit concept dialog, and the delete confirmation. Plain controls with 44 px targets on a phone; nothing needs hover.
 
 import { Modal, type App } from "obsidian";
-import { bookLabel, writableBook, type LoadedBook } from "../vault/books";
+import { bookLabel, byName, defaultRoot, writableBook, type LoadedBook } from "../vault/books";
 import { cleanDefinition, cleanTerm, findConcept, parseConcepts, type Concept } from "../core/concepts";
 import { CONCEPTS_NAME } from "../core/manifestName";
 import { addConceptTo, editConceptIn, deleteConceptIn, readConceptsText } from "./conceptsIo";
@@ -18,16 +18,7 @@ export interface ConceptDialog {
   definition?: string;
 }
 
-/** The book to start with: the one that owns the active page, else the only book, else none (the dropdown asks). */
-export function defaultRoot(books: LoadedBook[], active: string | null): string | null {
-  const owner = active === null ? null : books.filter((b) => b.root === "" || active.startsWith(b.root + "/")).sort((a, b) => b.root.length - a.root.length)[0];
-  if (owner) return owner.root;
-  return books.length === 1 ? books[0].root : null;
-}
-
-/** Books by name, for the dropdown. */
-export const byName = (app: App, books: LoadedBook[]): LoadedBook[] =>
-  [...books].sort((a, b) => bookLabel(app, a).localeCompare(bookLabel(app, b)) || a.root.localeCompare(b.root));
+export { defaultRoot };
 
 // Every own member is prefixed `cm`: Obsidian's Modal has members (open, close, scope, app, ...) that a clash would break.
 class ConceptModal extends Modal {

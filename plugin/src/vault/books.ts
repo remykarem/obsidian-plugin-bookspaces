@@ -56,3 +56,14 @@ export function writableBook(loaded: LoadedBook | undefined): LoadedBook | null 
 export function bookLabel(app: App, b: LoadedBook): string {
   return b.book.options.title ?? (b.root ? b.root.split("/").pop()! : app.vault.getName());
 }
+
+/** The book to start a dialog on: the one that owns the active page, else the only book, else none (the dropdown asks). */
+export function defaultRoot(books: LoadedBook[], active: string | null): string | null {
+  const owner = active === null ? null : books.filter((b) => b.root === "" || active.startsWith(b.root + "/")).sort((a, b) => b.root.length - a.root.length)[0];
+  if (owner) return owner.root;
+  return books.length === 1 ? books[0].root : null;
+}
+
+/** Books by name, for a dropdown. */
+export const byName = (app: App, books: LoadedBook[]): LoadedBook[] =>
+  [...books].sort((a, b) => bookLabel(app, a).localeCompare(bookLabel(app, b)) || a.root.localeCompare(b.root));

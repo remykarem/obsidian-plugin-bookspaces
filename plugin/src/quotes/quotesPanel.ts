@@ -1,6 +1,7 @@
 // The panel's Quotes row: a plain clickable row below the Tags row that opens the Quotes page.
 
 import type { App, TAbstractFile } from "obsidian";
+import { QUOTES_NAME } from "../core/manifestName";
 import { AsyncCount, withCount } from "../core/asyncCount";
 import { QuotesModel } from "./quotesModel";
 import type { LoadedBook } from "../vault/books";
@@ -17,7 +18,7 @@ export class QuotesPanel {
   private model: QuotesModel;
   private counts: AsyncCount;
 
-  constructor(private app: App, host: { refreshSoon(): void }) {
+  constructor(private app: App, private host: { refreshSoon(): void }) {
     this.model = new QuotesModel(app);
     this.counts = new AsyncCount(() => host.refreshSoon());
   }
@@ -25,6 +26,7 @@ export class QuotesPanel {
   fileEvent(kind: "create" | "modify" | "rename" | "delete", f: TAbstractFile, oldPath?: string): void {
     this.model.fileEvent(kind, f, oldPath);
     this.counts.invalidateAll(); // any page may hold quotes
+    if (f.name === QUOTES_NAME) this.host.refreshSoon(); // the inbox changed: the count in the row
   }
 
   reset(): void {

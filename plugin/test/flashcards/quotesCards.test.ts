@@ -52,7 +52,7 @@ function goTo(v: FlashcardsView, text: string): void {
 }
 
 describe("cardFromQuote", () => {
-  const q: PageQuote = { comment: "  Why  ", text: "a\nb", line: 3, start: 0, end: 1, path: "G/P.md", source: "Part › P" };
+  const q: PageQuote = { comment: "  Why  ", text: "a\nb", line: 3, start: 0, end: 1, path: "G/P.md", origin: "page", source: "Part › P" };
   it("front is the trimmed comment, back the quote, from its breadcrumb", () => {
     expect(cardFromQuote(q)).toEqual({ front: "Why", back: "a\nb", from: "Part › P", source: q });
   });

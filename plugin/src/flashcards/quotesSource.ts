@@ -1,6 +1,7 @@
 // The Quotes page as a source of flashcards: one card per quote, the same quotes the Quotes page shows.
 
 import { MarkdownRenderer, type App } from "obsidian";
+import { isBookFile } from "../core/manifestName";
 import type { PageQuote } from "../core/quotes";
 import { QuotesModel, openQuote } from "../quotes";
 import type { Card } from "./deck";
@@ -23,7 +24,7 @@ export function quotesSource(app: App): FlashcardSource {
     unavailable: (loaded) => (loaded.book.options.quotes ? null : "Quotes are turned off for this book."),
     fileEvent(kind, f, old) {
       model.fileEvent(kind, f, old);
-      if (kind === "modify") listeners.forEach((cb) => cb()); // the Quotes model has no change signal of its own
+      if (kind === "modify" || isBookFile(f.name)) listeners.forEach((cb) => cb()); // the Quotes model has no change signal of its own
     },
     reset: () => model.reset(),
     subscribe(cb) {
@@ -37,6 +38,7 @@ export function quotesSource(app: App): FlashcardSource {
     drawBack(el, c, owner) {
       const q = quoteOf(c);
       void MarkdownRenderer.render(app, q.text, el.createDiv({ cls: "bookspaces-fc-quote" }), q.path, owner);
+      if (q.reference) el.createDiv({ cls: "bookspaces-fc-quote-ref", text: `— ${q.reference}` });
     },
     openFrom: (a, c) => void openQuote(a, quoteOf(c).path, quoteOf(c)),
   };

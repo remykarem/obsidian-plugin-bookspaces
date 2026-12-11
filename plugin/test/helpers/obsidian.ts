@@ -361,6 +361,9 @@ export class FakeEditor {
   focused = false;
   constructor(public text: string) {}
   getValue(): string { return this.text; }
+  /** What `getSelection` returns; tests set it. */
+  selected = "";
+  getSelection(): string { return this.selected; }
   offsetToPos(o: number): { line: number; ch: number } {
     const before = this.text.slice(0, o).split("\n");
     return { line: before.length - 1, ch: before[before.length - 1].length };
