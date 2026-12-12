@@ -10,8 +10,8 @@ const run = (raw: Record<string, unknown>) => {
 
 describe("OPTION_SCHEMA", () => {
   it("has each key and field once", () => {
-    expect(new Set(OPTION_SCHEMA.map((s) => s.key)).size).toBe(16);
-    expect(new Set(OPTION_SCHEMA.map((s) => s.field)).size).toBe(16);
+    expect(new Set(OPTION_SCHEMA.map((s) => s.key)).size).toBe(17);
+    expect(new Set(OPTION_SCHEMA.map((s) => s.field)).size).toBe(17);
   });
   it("defaults equal DEFAULT_OPTIONS", () => {
     const d: Record<string, unknown> = {};
@@ -23,12 +23,12 @@ describe("OPTION_SCHEMA", () => {
   it("accepts valid values of every kind", () => {
     const { o, w } = run({
       bookspaceVersion: 3, bookspaceTitle: 5, bookspaceNumbered: true, bookspaceCollapsible: true,
-      bookspaceStubs: ["empty"], bookspaceUnsorted: "hide", bookspaceGlossary: false, bookspaceTags: false, bookspaceTagsDisplay: "deep", bookspaceQuotes: false, bookspaceConcepts: false, bookspaceRelated: false, bookspaceProgress: false,
+      bookspaceStubs: ["empty"], bookspaceUnsorted: "hide", bookspaceGlossary: false, bookspaceTags: false, bookspaceTagsDisplay: "deep", bookspaceQuotes: false, bookspaceConcepts: false, bookspaceRelated: false, bookspaceRelations: false, bookspaceProgress: false,
       bookspaceExclude: ["a"], bookspaceImports: ["Notes"], bookspaceNewPages: "ask",
     });
     expect(w).toEqual([]);
     expect(o).toEqual({ version: 3, title: "5", numbered: true, collapsible: true,
-      stubs: ["empty"], unsorted: "hide", glossary: false, tags: false, tagsDisplay: "deep", quotes: false, concepts: false, related: false, progress: false, exclude: ["a"], imports: ["Notes"], newPages: "ask" });
+      stubs: ["empty"], unsorted: "hide", glossary: false, tags: false, tagsDisplay: "deep", quotes: false, concepts: false, related: false, relations: false, progress: false, exclude: ["a"], imports: ["Notes"], newPages: "ask" });
   });
   it("rejects bad values with the exact warning", () => {
     const bad = { bookspaceVersion: 0, bookspaceTitle: "", bookspaceNumbered: "x", bookspaceCollapsible: 1,
@@ -119,5 +119,14 @@ describe("bookspaceRelated", () => {
     expect(run({ bookspaceRelated: false }).o.related).toBe(false);
     expect(run({ bookspaceRelated: "off" }).w).toEqual(["bookspaceRelated: expected true or false; using the default"]);
     expect(OPTION_SCHEMA.find((s) => s.key === "bookspaceRelated")!.menu).toEqual({ type: "toggle", title: "Show related pages" });
+  });
+});
+
+describe("bookspaceRelations", () => {
+  it("defaults to true, parses booleans, warns on anything else, has a gear toggle", () => {
+    expect(run({}).o.relations).toBe(true);
+    expect(run({ bookspaceRelations: false }).o.relations).toBe(false);
+    expect(run({ bookspaceRelations: "off" }).w).toEqual(["bookspaceRelations: expected true or false; using the default"]);
+    expect(OPTION_SCHEMA.find((s) => s.key === "bookspaceRelations")!.menu).toEqual({ type: "toggle", title: "Show relations" });
   });
 });

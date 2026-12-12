@@ -140,6 +140,21 @@ describe("layering", () => {
     expect(hits).toEqual([]);
   });
 
+  it("relations/ imports only core/, vault/, glossary/ and storage/, never panel/, related/, quotes/, concepts/ or flashcards/", () => {
+    expect(violations("relations", ["core", "vault", "glossary", "storage"])).toEqual([]);
+  });
+
+  it("only main.ts imports relations/, and only through its index", () => {
+    const hits: string[] = [];
+    for (const f of walk(src).filter((x) => !x.includes("/relations/") || x.includes("/core/relations/"))) {
+      for (const s of specs(readFileSync(f, "utf8"))) {
+        if (targetFolder(f, s) !== "relations") continue;
+        if (!f.endsWith("/main.ts") || !/^\.\/relations(\/index)?$/.test(s)) hits.push(`${f}: ${s}`);
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
   it("settings/ never imports panel/", () => {
     expect(violations("settings", ["core", "vault", "glossary", "termMarks", "pageGlossary", "storage"])).toEqual([]);
   });

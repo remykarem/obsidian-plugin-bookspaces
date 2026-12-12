@@ -40,11 +40,12 @@ function plainStart(text: string): Named {
   return { forms: [stripTrailingPunct(plainText(text.slice(0, m.index)))], rest: text.slice(m.index + (colon ? 1 : 0)) };
 }
 
-/** The member an item says, or null when it has no name. */
-export function parseMember(itemText: string, resolve: Resolve): ParsedMember | null {
+/** The member an item says, or null when it has no name. `whole`: the name of a plain item is all of its text (example callouts). */
+export function parseMember(itemText: string, resolve: Resolve, whole = false): ParsedMember | null {
   const text = itemText.replace(TASK, "").trim();
   if (!text) return null;
-  const { forms, rest } = boldStart(text) ?? plainStart(text);
+  // `whole`: an example is a sentence, so without a bold term its whole text is the name (no split at a dash or colon).
+  const { forms, rest } = boldStart(text) ?? (whole ? { forms: [stripTrailingPunct(plainText(text))], rest: "" } : plainStart(text));
   const name = forms[0] ?? "";
   if (!/[\p{L}\p{N}]/u.test(name)) return null;
   const term = resolveForms(forms, resolve);

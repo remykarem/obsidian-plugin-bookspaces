@@ -24,6 +24,8 @@ export interface Options {
   concepts: boolean;
   /** Show a "Related pages" block at the bottom of each page of the book (section 6m of the spec). */
   related: boolean;
+  /** Let the Relations view (right sidebar) read kinds, parts and examples from the book's lists (section 6n of the spec). */
+  relations: boolean;
   /** Show reading progress (dots, bar, mark-as-read items). Pages are still recorded as read when off. */
   progress: boolean;
   exclude: string[];
@@ -122,6 +124,10 @@ export const OPTION_SCHEMA: readonly OptionSpec[] = [
     label: "Related pages", description: "Show a Related pages block at the bottom of each page, listing the pages of the book that mention the same glossary terms.",
     why: "expected true or false",
     menu: { type: "toggle", title: "Show related pages" } },
+  { key: "bookspaceRelations", field: "relations", kind: "boolean", default: true,
+    label: "Relations", description: "Let the Relations view show the kinds, parts and examples of a term, read from the lists that follow a lead-in line such as \"Types of queue:\". Off: the view says so and nothing is scanned.",
+    why: "expected true or false",
+    menu: { type: "toggle", title: "Show relations" } },
   { key: "bookspaceProgress", field: "progress", kind: "boolean", default: false,
     label: "Reading progress", description: "Show read/unread dots and a progress bar. Reading is still recorded while hidden.",
     why: "expected true or false",

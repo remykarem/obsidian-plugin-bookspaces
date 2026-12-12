@@ -23,6 +23,7 @@ import { registerNoteProgressMenu } from "./panel/noteMenu";
 import { loadTermMarks, registerTermMarks, saveTermMarks, type TermMarksSettings } from "./termMarks";
 import { markPageGlossaryUnloading, registerPageGlossary } from "./pageGlossary";
 import { registerRelated } from "./related";
+import { registerRelations } from "./relations";
 import { loadRelatedSettings, saveRelatedSettings } from "./settings/relatedData";
 import { loadNavSettings, saveNavSettings } from "./settings/navData";
 import type { NavSettings } from "./core/navSettings";
@@ -52,6 +53,7 @@ export default class BookspacesPlugin extends Plugin {
     registerTermMarks(this);
     registerPageGlossary(this);
     registerRelated(this);
+    registerRelations(this);
     this.placePanel();
   }
 

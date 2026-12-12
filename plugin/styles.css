@@ -477,3 +477,51 @@ body.is-mobile .bookspaces-related-row { min-height: 44px; padding: 8px 0; box-s
 /* "Open Bookspace…" list: the title, then the folder path small and grey */
 .bookspaces-pick-title { line-height: var(--line-height-tight); }
 .bookspaces-pick-path { font-size: var(--font-ui-smaller); color: var(--text-faint); line-height: var(--line-height-tight); }
+
+/* Relations view (right sidebar): the kinds, parts and examples of one term */
+.bookspaces-relations-view .bookspaces-relations-page { padding: 8px 4px 48px; }
+.bookspaces-relations-head { min-height: 24px; padding: 0 8px 4px; }
+.bookspaces-relations-term-title { font-size: var(--font-ui-medium); overflow-wrap: anywhere; }
+.bookspaces-relations-bar { display: flex; margin-bottom: 4px; }
+.bookspaces-relations-filter { flex: 1 1 auto; min-width: 0; }
+body.is-mobile .bookspaces-relations-filter { min-height: 44px; }
+.bookspaces-relations-suggest { display: flex; flex-direction: column; margin-bottom: 4px; }
+.bookspaces-relations-suggestion { justify-content: flex-start; text-align: left; min-height: 32px; background: transparent; box-shadow: none; color: var(--text-normal); overflow-wrap: anywhere; height: auto; }
+.bookspaces-relations-suggestion:hover, .bookspaces-relations-suggestion.is-picked { background: var(--background-modifier-hover); }
+body.is-mobile .bookspaces-relations-suggestion { min-height: 44px; }
+.bookspaces-relations-nomatch { padding: 4px 8px; color: var(--text-faint); font-size: var(--font-ui-smaller); }
+.bookspaces-relations-status { padding: 2px 8px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.bookspaces-relations-status:empty { display: none; }
+.bookspaces-relations-section { border-top: 1px solid var(--background-modifier-border); }
+.bookspaces-relations-section.is-empty { opacity: 0.55; }
+.bookspaces-relations-section-head { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 32px; padding: 0 8px; background: transparent; box-shadow: none; border: 0; border-radius: 0; color: var(--text-muted); font-weight: var(--font-semibold); cursor: pointer; text-align: left; }
+.bookspaces-relations-section-head:hover { color: var(--text-normal); }
+body.is-mobile .bookspaces-relations-section-head { min-height: 44px; }
+.bookspaces-relations-chevron { display: inline-flex; flex: 0 0 auto; }
+.bookspaces-relations-chevron .svg-icon { width: 16px; height: 16px; }
+.bookspaces-relations-section-label { flex: 1 1 auto; }
+.bookspaces-relations-count { flex: 0 0 auto; color: var(--text-faint); font-size: var(--font-ui-smaller); font-weight: normal; font-variant-numeric: tabular-nums; }
+.bookspaces-relations-none { padding: 4px 8px 8px 28px; color: var(--text-faint); font-size: var(--font-ui-smaller); }
+.bookspaces-relations-row { display: flex; align-items: flex-start; gap: 2px; min-height: 32px; padding-left: calc(8px + var(--bookspaces-relations-level, 0) * 16px); padding-right: 4px; }
+body.is-mobile .bookspaces-relations-row { min-height: 44px; }
+.bookspaces-relations-twist, .bookspaces-relations-twist-gap { flex: 0 0 24px; width: 24px; min-height: 28px; }
+.bookspaces-relations-twist { display: inline-flex; align-items: center; justify-content: center; padding: 0; background: transparent; box-shadow: none; border: 0; color: var(--text-muted); cursor: pointer; }
+body.is-mobile .bookspaces-relations-twist { flex-basis: 36px; width: 36px; min-height: 44px; }
+body.is-mobile .bookspaces-relations-twist-gap { flex-basis: 36px; width: 36px; }
+.bookspaces-relations-twist .svg-icon { width: 16px; height: 16px; }
+.bookspaces-relations-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 4px 0; line-height: 1.35; }
+body.is-mobile .bookspaces-relations-main { min-height: 44px; }
+.bookspaces-relations-link { align-self: flex-start; padding: 0; height: auto; background: transparent; box-shadow: none; border: 0; color: var(--link-color, var(--text-accent)); cursor: pointer; text-align: left; overflow-wrap: anywhere; font-size: inherit; }
+.bookspaces-relations-link:hover { color: var(--link-color-hover, var(--text-accent-hover)); text-decoration: underline; }
+.bookspaces-relations-text { overflow-wrap: anywhere; }
+.bookspaces-relations-gloss { color: var(--text-muted); font-size: var(--font-ui-smaller); overflow-wrap: anywhere; }
+.bookspaces-relations-icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 28px; min-height: 28px; padding: 0; background: transparent; box-shadow: none; border: 0; color: var(--text-faint); cursor: pointer; }
+.bookspaces-relations-icon:hover { color: var(--text-normal); }
+.bookspaces-relations-icon .svg-icon { width: 14px; height: 14px; }
+body.is-mobile .bookspaces-relations-icon { width: 36px; min-height: 44px; }
+.bookspaces-relations-body { display: block; }
+.bookspaces-relations-hint { padding: 8px; }
+.bookspaces-relations-items { padding-bottom: 6px; }
+.bookspaces-relations-node { display: block; }
+.bookspaces-relations-children { display: block; }
+.bookspaces-relations-define, .bookspaces-relations-source { opacity: 0.8; } /* the small secondary actions of a row: always visible, never hover-only */

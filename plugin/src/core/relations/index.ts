@@ -7,3 +7,4 @@ export { parseMember, type ParsedMember } from "./relationMembers";
 export { extractRelations } from "./relationExtract";
 export { RelationGraph, type TermRelations, type UndefinedMember } from "./relationGraph";
 export { termCard, CARD_SECTIONS, type TermCard, type CardSource } from "./termCard";
+export { termAtColumn, followTerm } from "./cursorTerm";
