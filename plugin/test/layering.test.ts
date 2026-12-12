@@ -53,6 +53,25 @@ describe("layering", () => {
     expect(violations("core", [], true)).toEqual([]);
   });
 
+  it("only the index of core/relations is imported from outside it", () => {
+    const hits: string[] = [];
+    for (const f of walk(src).filter((x) => !x.includes("/core/relations/"))) {
+      for (const s of specs(readFileSync(f, "utf8"))) if (/core\/relations\/(?!index$)/.test(s)) hits.push(`${f}: ${s}`);
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("core/relations imports only other files of core/ (never obsidian, vault or a feature folder)", () => {
+    const hits: string[] = [];
+    for (const f of walk(join(src, "core", "relations"))) {
+      for (const s of specs(readFileSync(f, "utf8"))) {
+        if (!s.startsWith(".")) hits.push(`${f}: ${s}`);
+        else if (!resolve(dirname(f), s).startsWith(join(src, "core"))) hits.push(`${f}: ${s}`);
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
   it("vault/ imports only core/", () => {
     expect(violations("vault", ["core"])).toEqual([]);
   });
