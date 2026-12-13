@@ -159,6 +159,16 @@ describe("layering", () => {
     expect(violations("settings", ["core", "vault", "glossary", "termMarks", "pageGlossary", "storage"])).toEqual([]);
   });
 
+  it("settings/ never imports relations/ (the Relations settings use core/ only)", () => {
+    const hits: string[] = [];
+    for (const f of walk(join(src, "settings"))) for (const s of specs(readFileSync(f, "utf8"))) if (targetFolder(f, s) === "relations") hits.push(`${f}: ${s}`);
+    expect(hits).toEqual([]);
+  });
+
+  it("core/patternTemplate.ts is generic: it imports nothing", () => {
+    expect(specs(readFileSync(join(src, "core", "patternTemplate.ts"), "utf8"))).toEqual([]);
+  });
+
   it("split/ imports only core/, vault/, edits/, bookCreation/ and explode/, never panel/", () => {
     expect(violations("split", ["core", "vault", "edits", "bookCreation", "explode"])).toEqual([]);
   });

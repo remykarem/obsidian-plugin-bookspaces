@@ -25,6 +25,8 @@ import { markPageGlossaryUnloading, registerPageGlossary } from "./pageGlossary"
 import { registerRelated } from "./related";
 import { registerRelations } from "./relations";
 import { loadRelatedSettings, saveRelatedSettings } from "./settings/relatedData";
+import { loadRelationSettings, saveRelationSettings } from "./settings/relationsData";
+import type { RelationSettings } from "./core/relationSettings";
 import { loadNavSettings, saveNavSettings } from "./settings/navData";
 import type { NavSettings } from "./core/navSettings";
 import type { RelatedSettings } from "./core/relatedSettings";
@@ -32,7 +34,7 @@ import { BookspacesSettingTab } from "./settings/settingsTab";
 
 export default class BookspacesPlugin extends Plugin {
   async onload(): Promise<void> {
-    await Promise.all([loadPluginData(this), loadTermMarks(this), loadRelatedSettings(this), loadNavSettings(this), loadProgress(this)]);
+    await Promise.all([loadPluginData(this), loadTermMarks(this), loadRelatedSettings(this), loadRelationSettings(this), loadNavSettings(this), loadProgress(this)]);
     registerProgressEvents(this.app, (ref) => this.registerEvent(ref));
     this.addSettingTab(new BookspacesSettingTab(this.app, this));
     this.registerView(VIEW_TYPE, (leaf) => new BookspaceView(leaf));
@@ -59,7 +61,7 @@ export default class BookspacesPlugin extends Plugin {
 
   /** data.json changed on disk (sync, another device): take its glossary settings, term marks and progress. */
   onExternalSettingsChange(): void {
-    void Promise.all([loadPluginData(this), loadTermMarks(this), loadRelatedSettings(this), loadNavSettings(this), loadProgress(this)]);
+    void Promise.all([loadPluginData(this), loadTermMarks(this), loadRelatedSettings(this), loadRelationSettings(this), loadNavSettings(this), loadProgress(this)]);
   }
 
   onunload(): void {
@@ -80,6 +82,11 @@ export default class BookspacesPlugin extends Plugin {
   /** Called by the settings tab: update the Related pages settings and write data.json. */
   saveRelated(s: RelatedSettings): Promise<void> {
     return saveRelatedSettings(this, s);
+  }
+
+  /** Called by the settings tab: update the Relations settings and write data.json. */
+  saveRelations(s: RelationSettings): Promise<void> {
+    return saveRelationSettings(this, s);
   }
 
   /** Called by the settings tab: update the navigation settings and write data.json. */

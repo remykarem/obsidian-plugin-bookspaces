@@ -2,7 +2,7 @@
 // counts of Related pages. Pages are read in small batches between yields, through the `read` function the caller gives
 // (the vault's cachedRead), so opening the view never blocks the UI, on a phone included.
 
-import { extractRelations, type Relation, type Resolve } from "../core/relations";
+import { BUILTIN_LEAD_INS, extractRelations, type LeadInPattern, type Relation, type Resolve } from "../core/relations";
 
 /** Runs `cb` once, about `delayMs` later, without blocking the UI. The default is `setTimeout`, which works on mobile; tests pass a fake. */
 export type Scheduler = (cb: () => void, delayMs: number) => void;
@@ -27,6 +27,7 @@ export class RelationsIndex {
   private queue = new Map<string, PageRef>();
   private order: string[] = [];
   private resolver: { signature: string; resolve: Resolve } | null = null;
+  private patterns: { signature: string; list: readonly LeadInPattern[] } = { signature: "", list: BUILTIN_LEAD_INS };
   private running = false;
   private disposed = false;
   /** Bumped whenever the set of relations changes: a graph built at another version is stale. */
@@ -40,6 +41,15 @@ export class RelationsIndex {
   setResolver(signature: string, resolve: Resolve): void {
     if (this.resolver?.signature === signature) return;
     this.resolver = { signature, resolve };
+    this.done.clear();
+    this.queue.clear();
+    this.version++;
+  }
+
+  /** The lead-in patterns changed (the settings): every page is read again. The same signature changes nothing. */
+  setPatterns(signature: string, list: readonly LeadInPattern[]): void {
+    if (this.patterns.signature === signature) return;
+    this.patterns = { signature, list };
     this.done.clear();
     this.queue.clear();
     this.version++;
@@ -89,6 +99,7 @@ export class RelationsIndex {
 
   private async tick(): Promise<void> {
     const resolver = this.resolver;
+    const patterns = this.patterns;
     for (const ref of [...this.queue.values()].slice(0, BATCH_PAGES)) {
       let text = "";
       try {
@@ -96,10 +107,10 @@ export class RelationsIndex {
       } catch {
         text = "";
       }
-      if (this.disposed || this.resolver !== resolver) break; // the terms changed under the batch: what it read is not wanted
+      if (this.disposed || this.resolver !== resolver || this.patterns !== patterns) break; // the terms or patterns changed under the batch: what it read is not wanted
       this.queue.delete(ref.path);
       this.reads++;
-      this.done.set(ref.path, { sig: ref.sig, relations: extractRelations(text, ref.path, resolver!.resolve) });
+      this.done.set(ref.path, { sig: ref.sig, relations: extractRelations(text, ref.path, resolver!.resolve, patterns.list) });
       this.version++;
     }
     this.running = false;

@@ -4,7 +4,8 @@
 // with the option on is first asked for; nothing is stored on disk.
 
 import { TFile, type App, type TAbstractFile } from "obsidian";
-import { RelationGraph, resolverOf, type TermKey } from "../core/relations";
+import { RelationGraph, effectiveLeadIns, resolverOf, type LeadInPattern, type TermKey } from "../core/relations";
+import { relationSettingsFor } from "../core/relationSettings";
 import { buildTermList, type TermList } from "../core/relatedTerms";
 import { GlossaryModel, importedBooks, isAlias, type GlossaryEntry, type ImportedFrom } from "../glossary";
 import { bookLabel, loadedBooksNow } from "../vault/books";
@@ -50,12 +51,22 @@ export class RelationsModel {
   private memo = new Map<string, RelationsStatus>();
   private listeners = new Set<() => void>();
   private offs: (() => void)[] = [];
+  private patterns: { signature: string; list: LeadInPattern[] };
   private soonToken = 0;
   private disposed = false;
 
   constructor(private vaultApp: App, private schedule: Scheduler = defaultScheduler) {
     this.glossary = new GlossaryModel(vaultApp);
     this.offs.push(this.glossary.subscribe(() => this.poke()));
+    const settings = relationSettingsFor(vaultApp);
+    this.patterns = this.patternsOf();
+    // A change of the patterns reads every page again, but only a view that asks (`status`) starts it.
+    this.offs.push(settings.subscribe(() => { this.patterns = this.patternsOf(); this.poke(); }));
+  }
+
+  private patternsOf(): { signature: string; list: LeadInPattern[] } {
+    const list = effectiveLeadIns(relationSettingsFor(this.vaultApp).get()).patterns;
+    return { signature: list.map((p) => `${p.relation}\u0000${p.source}`).join("\u0001"), list };
   }
 
   /** Call `cb` when what the view shows may have changed. Returns the unsubscribe function. */
@@ -171,6 +182,7 @@ export class RelationsModel {
       state.sources = sources;
     }
     const pages = bookPages(this.vaultApp, loaded.root, books.map((b) => b.root), loaded.book.options.exclude).filter((f) => !isBookFile(f.name) && !isSummary(f));
+    state.index.setPatterns(this.patterns.signature, this.patterns.list);
     state.index.sync(pages.map((p) => ({ path: p.path, sig: sigOf(p) })));
     if (!state.index.complete) return { kind: "indexing", ...state.index.progress };
     return { kind: "ready" };

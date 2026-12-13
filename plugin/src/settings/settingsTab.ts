@@ -18,9 +18,11 @@ import { termMarksFor, type TermMarksSettings } from "../termMarks";
 import { showPageGlossary } from "../pageGlossary";
 import { renderPatternRows, type PatternEditor } from "./patternRows";
 import { renderBuiltins, renderTryIt } from "./patternTry";
+import { relationSettingsFor, type RelationSettings } from "../core/relationSettings";
+import { renderRelationsSettings, type RelationsEditor } from "./relationsSettings";
 
 /** The plugin, as the tab needs it: `saveGlossary` writes data.json. */
-export type SettingsHost = Plugin & { saveGlossary(g: GlossarySettings): Promise<void>; saveTermMarks(s: TermMarksSettings): Promise<void>; saveRelated(s: RelatedSettings): Promise<void>; saveNav(s: NavSettings): Promise<void> };
+export type SettingsHost = Plugin & { saveGlossary(g: GlossarySettings): Promise<void>; saveTermMarks(s: TermMarksSettings): Promise<void>; saveRelated(s: RelatedSettings): Promise<void>; saveNav(s: NavSettings): Promise<void>; saveRelations(s: RelationSettings): Promise<void> };
 
 export const SAVE_DELAY_MS = 600;
 
@@ -33,12 +35,18 @@ export class BookspacesSettingTab extends PluginSettingTab {
   private relatedSoon = debounce(() => this.flushRelated(), SAVE_DELAY_MS, true);
   private relatedInputs: { pages?: HTMLInputElement; terms?: HTMLInputElement } = {};
 
+  private relWorking: RelationSettings = relationSettingsFor(this.app).get();
+  private relTry = { text: "" };
+  private relDirty = false;
+  private relSave = debounce(() => this.flushRelations(), SAVE_DELAY_MS, true);
+
   constructor(app: App, private host: SettingsHost) {
     super(app, host);
   }
 
   display(): void {
     this.working = settingsFor(this.app).get();
+    this.relWorking = relationSettingsFor(this.app).get();
     this.draw();
   }
 
@@ -48,6 +56,30 @@ export class BookspacesSettingTab extends PluginSettingTab {
     if (this.dirty) this.flush();
     this.relatedSoon.cancel();
     this.flushRelated();
+    this.relSave.cancel();
+    if (this.relDirty) this.flushRelations();
+  }
+
+  private flushRelations(): void {
+    this.relDirty = false;
+    void this.host.saveRelations(this.relWorking);
+  }
+
+  private relationsEditor(): RelationsEditor {
+    return {
+      current: () => this.relWorking,
+      commit: (next) => {
+        this.relWorking = next;
+        this.relSave.cancel();
+        this.flushRelations();
+        this.draw();
+      },
+      commitSoon: (next) => {
+        this.relWorking = next;
+        this.relDirty = true;
+        this.relSave();
+      },
+    };
   }
 
   /** Save what was typed in the Related pages boxes: an invalid or out-of-range number becomes the default. */
@@ -116,6 +148,7 @@ export class BookspacesSettingTab extends PluginSettingTab {
     renderTryIt(el.createDiv(), () => this.working, this.tryState);
     new Setting(el).setName("Built-in patterns").setHeading();
     renderBuiltins(el.createDiv({ cls: "bookspaces-builtin-list" }));
+    renderRelationsSettings(el.createDiv(), this.relationsEditor(), this.relTry);
   }
 
   private drawTermMarks(el: HTMLElement): void {

@@ -5,6 +5,7 @@
 // A pattern is a regex source tried on the normalised line (heading marker, emphasis, links, a trailing colon and an
 // alias head removed), case-insensitively, anchored by the pattern itself, with a named group `term` for the subject.
 
+import { compileTemplate } from "../patternTemplate";
 import { parseHead, simpleBoldEnd } from "../termHead";
 import { normKey } from "./relationResolve";
 import { plainText } from "./relationText";
@@ -22,18 +23,23 @@ const N = "(?:a few|a couple of|several|some|the following|the|\\d+|one|two|thre
 /** The built-in lead-ins. A `Record` over the tags: a fourth relation does not compile until it has its row here. */
 export const LEAD_INS: Record<RelationTag, LeadInSpec[]> = {
   taxonomy: [
-    { name: "Types of <term>", source: `^(?:(?:the )?(?:different|main|common|various) )?(?:types|kinds) of\\s+${A}${T}(?:\\s+by\\s+.+)?$` },
-    { name: "<term> types", source: `^${A}${T}\\s+(?:types|kinds)$` },
+    ...["Types", "Kinds"].map((w) => ({ name: `${w} of <term>`, source: `^(?:(?:the )?(?:different|main|common|various) )?${w.toLowerCase()} of\\s+${A}${T}(?:\\s+by\\s+.+)?$` })),
+    ...["types", "kinds"].map((w) => ({ name: `<term> ${w}`, source: `^${A}${T}\\s+${w}$` })),
   ],
   anatomy: [
-    { name: "<term> consists of", source: `^${A}${T}\\s+(?:consists of|is made up of|is composed of|comprises)$` },
-    { name: "<term> has N parts", source: `^${A}${T}\\s+has\\s+${N}\\s+(?:parts|components)$` },
-    { name: "Parts of <term>", source: `^(?:parts|components) of\\s+${A}${T}$` },
+    ...["consists of", "is made up of", "is composed of", "comprises"].map((w) => ({ name: `<term> ${w}`, source: `^${A}${T}\\s+${w}$` })),
+    ...["parts", "components"].map((w) => ({ name: `<term> has N ${w}`, source: `^${A}${T}\\s+has\\s+${N}\\s+${w}$` })),
+    ...["Parts", "Components"].map((w) => ({ name: `${w} of <term>`, source: `^${w.toLowerCase()} of\\s+${A}${T}$` })),
   ],
-  example: [{ name: "Eg. of <term>", source: `^(?:e\\.?\\s?g\\.?|examples?)\\s+of\\s+${A}${T}$` }],
+  example: [
+    { name: "Eg. of <term>", source: `^e\\.?\\s?g\\.?\\s+of\\s+${A}${T}$` },
+    { name: "Example of <term>", source: `^example\\s+of\\s+${A}${T}$` },
+    { name: "Examples of <term>", source: `^examples\\s+of\\s+${A}${T}$` },
+    { name: "<term> examples", source: `^${A}${T}\\s+examples$` },
+  ],
   property: [
-    { name: "Properties of <term>", source: `^(?:properties|qualities|characteristics|attributes) of\\s+${A}${T}$` },
-    { name: "<term> has the following properties", source: `^${A}${T}\\s+has\\s+the following\\s+(?:properties|qualities|characteristics)$` },
+    ...["Properties", "Qualities", "Characteristics", "Attributes"].map((w) => ({ name: `${w} of <term>`, source: `^${w.toLowerCase()} of\\s+${A}${T}$` })),
+    ...["properties", "qualities", "characteristics"].map((w) => ({ name: `<term> has the following ${w}`, source: `^${A}${T}\\s+has\\s+the following\\s+${w}$` })),
   ],
 };
 
@@ -97,6 +103,37 @@ export function compileLeadIns(user: readonly UserLeadIn[] = [], useBuiltins = t
     return null;
   });
   return { patterns: useBuiltins ? [...mine, ...BUILTIN_LEAD_INS] : mine, errors };
+}
+
+/** What the user chose, per relation: their templates (SPEC 6n) and whether the built-ins stay on. A `Record` over the tags. */
+export interface RelationPatternConfig {
+  templates: Record<RelationTag, string[]>;
+  builtins: Record<RelationTag, boolean>;
+}
+
+export interface EffectiveLeadIns {
+  /** The patterns to try, in order: the valid templates, then the built-ins of the relations that have them on. */
+  patterns: LeadInPattern[];
+  /** Per relation, one message per template (null when fine). */
+  errors: Record<RelationTag, (string | null)[]>;
+}
+
+/** The matching table the settings give: every valid template first (so one beats any built-in), then the built-ins of each relation unless turned off. Never throws. */
+export function effectiveLeadIns(config: RelationPatternConfig): EffectiveLeadIns {
+  const errors = { taxonomy: [], anatomy: [], example: [], property: [] } as Record<RelationTag, (string | null)[]>;
+  const mine = new Map<RelationTag, LeadInPattern[]>();
+  for (const relation of RELATION_TAGS) {
+    const list: LeadInPattern[] = [];
+    errors[relation] = (config.templates[relation] ?? []).map((t) => {
+      const made = compileTemplate(t);
+      if ("error" in made) return made.error;
+      list.push({ relation, name: t.trim(), source: made.source, builtin: false, re: made.re });
+      return null;
+    });
+    mine.set(relation, list);
+  }
+  const patterns = [...RELATION_TAGS.flatMap((relation) => mine.get(relation) ?? []), ...BUILTIN_LEAD_INS.filter((p) => config.builtins[p.relation] !== false)];
+  return { patterns, errors };
 }
 
 const TRAILING_TAGS = /(?:\s+#[\p{L}\p{N}_/-]+)+\s*$/u;
