@@ -1,7 +1,7 @@
 // The types of Relations (SPEC 6n) and everything that differs from one relation to another. Pure.
 //
 // A relation is a sum type. Every per-relation difference (labels, order, how an edge is read or built) is chosen by an
-// exhaustive `switch` over the tag that ends in `assertNever`, so adding a fourth relation fails to compile until each of
+// exhaustive `switch` over the tag that ends in `assertNever`, so adding a relation fails to compile until each of
 // those switches handles it. Never compare tags by string anywhere else.
 
 /** A term as the glossary keys it: lower-cased, spaces collapsed, an alias folded into its main term. */
@@ -19,12 +19,13 @@ export type Member = { tag: "term"; term: TermKey } | { tag: "text"; text: strin
 export type Relation =
   | { tag: "taxonomy"; parent: TermKey; child: Member; gloss: string; source: Source }
   | { tag: "anatomy"; whole: TermKey; part: Member; gloss: string; position: number; source: Source }
-  | { tag: "example"; of: TermKey; example: Member; gloss: string; source: Source };
+  | { tag: "example"; of: TermKey; example: Member; gloss: string; source: Source }
+  | { tag: "property"; of: TermKey; property: Member; gloss: string; source: Source };
 
 export type RelationTag = Relation["tag"];
 
 /** Every relation, in the order the term card shows them. */
-export const RELATION_TAGS: readonly RelationTag[] = ["taxonomy", "anatomy", "example"];
+export const RELATION_TAGS: readonly RelationTag[] = ["taxonomy", "anatomy", "example", "property"];
 
 /** A node of a drill-down tree: a member, its gloss and the members below it. */
 export interface RelationTree {
@@ -66,6 +67,8 @@ export function edgeOf(r: Relation): Edge {
       return { tag: r.tag, subject: r.whole, member: r.part, gloss: r.gloss, position: r.position, source: r.source };
     case "example":
       return { tag: r.tag, subject: r.of, member: r.example, gloss: r.gloss, position: null, source: r.source };
+    case "property":
+      return { tag: r.tag, subject: r.of, member: r.property, gloss: r.gloss, position: null, source: r.source };
     default:
       return assertNever(r);
   }
@@ -90,6 +93,8 @@ export function relationOf(s: RelationSeed): Relation {
       return { tag: s.tag, whole: subject, part: member, gloss, position: s.position, source };
     case "example":
       return { tag: s.tag, of: subject, example: member, gloss, source };
+    case "property":
+      return { tag: s.tag, of: subject, property: member, gloss, source };
     default:
       return assertNever(s.tag);
   }
@@ -97,9 +102,9 @@ export function relationOf(s: RelationSeed): Relation {
 
 /** The words a surface says for each direction, and the title of a drill-down tree. */
 export interface RelationLabels {
-  /** Section of the subject's members: Kinds, Parts, Examples. */
+  /** Section of the subject's members: Kinds, Parts, Examples, Properties. */
   down: string;
-  /** Section of the subject's subjects: Kind of, Part of, Example of. */
+  /** Section of the subject's subjects: Kind of, Part of, Example of, Property of. */
   up: string;
   /** Title of a tree of `term`'s members. */
   tree: (term: string) => string;
@@ -113,6 +118,8 @@ export function labelsOf(tag: RelationTag): RelationLabels {
       return { down: "Parts", up: "Part of", tree: (t) => `Parts of ${t}` };
     case "example":
       return { down: "Examples", up: "Example of", tree: (t) => `Examples of ${t}` };
+    case "property":
+      return { down: "Properties", up: "Property of", tree: (t) => `Properties of ${t}` };
     default:
       return assertNever(tag);
   }
@@ -129,13 +136,15 @@ export function orderOf(tag: RelationTag): OrderRule {
       return "position";
     case "example":
       return "written";
+    case "property":
+      return "written";
     default:
       return assertNever(tag);
   }
 }
 
-/** The five (six with Example of) sections of a term card. */
-export type SectionKey = "kinds" | "kindOf" | "parts" | "partOf" | "examples" | "exampleOf";
+/** The sections (two per relation) of a term card. */
+export type SectionKey = "kinds" | "kindOf" | "parts" | "partOf" | "examples" | "exampleOf" | "properties" | "propertyOf";
 export type Direction = "down" | "up";
 
 export function sectionOf(tag: RelationTag, dir: Direction): SectionKey {
@@ -146,6 +155,8 @@ export function sectionOf(tag: RelationTag, dir: Direction): SectionKey {
       return dir === "down" ? "parts" : "partOf";
     case "example":
       return dir === "down" ? "examples" : "exampleOf";
+    case "property":
+      return dir === "down" ? "properties" : "propertyOf";
     default:
       return assertNever(tag);
   }

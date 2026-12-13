@@ -89,17 +89,29 @@ describe("empty states", () => {
 describe("sections", () => {
   it("lists Kinds, Kind of, Parts, Part of, Examples with counts; Example of only when filled", async () => {
     const v = await mountView(await rig(), { root: "B", term: "deque" });
-    expect(qa(v, ".bookspaces-relations-section").map((s) => s.dataset.section)).toEqual(["kinds", "kindOf", "parts", "partOf", "examples"]);
-    expect(qa(v, ".bookspaces-relations-section-head").map((h) => h.textContent)).toEqual(["Kinds0", "Kind of1", "Parts0", "Part of0", "Examples0"]);
+    expect(qa(v, ".bookspaces-relations-section").map((s) => s.dataset.section)).toEqual(["kinds", "kindOf", "parts", "partOf", "examples", "properties", "propertyOf"]);
+    expect(qa(v, ".bookspaces-relations-section-head").map((h) => h.textContent)).toEqual(["Kinds0", "Kind of1", "Parts0", "Part of0", "Examples0", "Properties0", "Property of0"]);
     const w = await mountView(await rig(), { root: "B", term: "queue" });
-    expect(qa(w, ".bookspaces-relations-section-head").map((h) => h.textContent)).toEqual(["Kinds4", "Kind of1", "Parts2", "Part of0", "Examples0", "Example of1"]);
+    expect(qa(w, ".bookspaces-relations-section-head").map((h) => h.textContent)).toEqual(["Kinds4", "Kind of1", "Parts2", "Part of0", "Examples0", "Example of1", "Properties0", "Property of0"]);
   });
   it("Example of appears when the term is an example of something", async () => {
     const v = await mountView(await rig(), { root: "B", term: "queue" });
     // queue is listed under "Examples of buffer": its own Example of section holds buffer
     expect(section(v, "exampleOf")).toBeTruthy();
     expect(rowNames(section(v, "exampleOf"))).toEqual(["buffer"]);
-    expect(qa(v, ".bookspaces-relations-section").map((s) => s.dataset.section)).toEqual(["kinds", "kindOf", "parts", "partOf", "examples", "exampleOf"]);
+    expect(qa(v, ".bookspaces-relations-section").map((s) => s.dataset.section)).toEqual(["kinds", "kindOf", "parts", "partOf", "examples", "exampleOf", "properties", "propertyOf"]);
+  });
+  it("Properties and Property of: counts, open when filled, empty ones collapsed and dimmed, drill-down", async () => {
+    const files = { "B/Props.md": "# Props\n\nProperties of queue:\n- **head** — front\n- speed\n\nProperties of head:\n- **tail**\n" };
+    const v = await mountView(await rig(makeWorld({ files })), { root: "B", term: "queue" });
+    expect(section(v, "properties").querySelector(".bookspaces-relations-section-head")!.textContent).toBe("Properties2");
+    expect(section(v, "properties").classList.contains("is-open")).toBe(true);
+    expect(section(v, "propertyOf").classList.contains("is-empty")).toBe(true);
+    expect(section(v, "propertyOf").classList.contains("is-open")).toBe(false);
+    expect(rowNames(section(v, "properties"))).toEqual(["head", "speed"]);
+    const w = await mountView(await rig(makeWorld({ files })), { root: "B", term: "head" });
+    expect(rowNames(section(w, "propertyOf"))).toEqual(["queue"]);
+    expect(rowNames(section(w, "properties"))).toEqual(["tail"]);
   });
   it("non-empty sections are open, empty ones collapsed and dimmed", async () => {
     const v = await mountView(await rig(), { root: "B", term: "queue" });

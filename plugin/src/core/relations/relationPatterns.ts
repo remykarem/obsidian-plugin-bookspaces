@@ -31,6 +31,10 @@ export const LEAD_INS: Record<RelationTag, LeadInSpec[]> = {
     { name: "Parts of <term>", source: `^(?:parts|components) of\\s+${A}${T}$` },
   ],
   example: [{ name: "Eg. of <term>", source: `^(?:e\\.?\\s?g\\.?|examples?)\\s+of\\s+${A}${T}$` }],
+  property: [
+    { name: "Properties of <term>", source: `^(?:properties|qualities|characteristics|attributes) of\\s+${A}${T}$` },
+    { name: "<term> has the following properties", source: `^${A}${T}\\s+has\\s+the following\\s+(?:properties|qualities|characteristics)$` },
+  ],
 };
 
 export interface LeadInPattern {

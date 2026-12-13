@@ -12,6 +12,9 @@ const kind = (parent: string, child: string, path = "a.md", line = 0, gloss = ""
 const part = (whole: string, p: string, position: number, path = "a.md", line = 0): Relation => ({
   tag: "anatomy", whole, part: { tag: "term", term: p }, gloss: "", position, source: src(path, line),
 });
+const prop = (of: string, p: string, path = "a.md", line = 0, gloss = ""): Relation => ({
+  tag: "property", of, property: { tag: "term", term: p }, gloss, source: src(path, line),
+});
 const names = (items: { member: { tag: string; term?: string; text?: string } }[]) => items.map((i) => i.member.term ?? i.member.text);
 
 describe("RelationGraph", () => {
@@ -114,7 +117,41 @@ describe("termCard", () => {
     expect(termCard(null, g, "nothing").hasRelations).toBe(false);
   });
   it("the card sections cover every relation, both directions", () => {
-    expect(CARD_SECTIONS).toEqual(["kinds", "kindOf", "parts", "partOf", "examples", "exampleOf"]);
+    expect(CARD_SECTIONS).toEqual(["kinds", "kindOf", "parts", "partOf", "examples", "exampleOf", "properties", "propertyOf"]);
+  });
+  it("a card carries properties and propertyOf", () => {
+    const pg = new RelationGraph([prop("queue", "size"), prop("buffer", "queue")]);
+    const c = termCard(null, pg, "queue");
+    expect(names(c.relations.properties)).toEqual(["size"]);
+    expect(names(c.relations.propertyOf)).toEqual(["buffer"]);
+    expect(c.hasRelations).toBe(true);
+  });
+});
+
+describe("property graph", () => {
+  it("children, parents, multi-parent, merge, cycle guard, subtree, undefined members", () => {
+    const g = new RelationGraph([
+      prop("a", "size", "x.md", 3, ""), prop("a", "size", "y.md", 1, "how big"), prop("b", "size"), prop("a", "a"),
+      prop("size", "unit"), prop("unit", "size"),
+      { tag: "property", of: "a", property: { tag: "text", text: "colour" }, gloss: "", source: src("x.md", 5) },
+    ]);
+    expect(names(g.children("a", "property"))).toEqual(["size", "colour"]);
+    const merged = g.children("a", "property")[0];
+    expect(merged.gloss).toBe("how big");
+    expect(merged.sources).toHaveLength(2);
+    expect(names(g.parents("size", "property"))).toEqual(["a", "b", "unit"]);
+    expect(g.ancestors("unit", "property").sort()).toEqual(["a", "b", "size", "unit"].filter((x) => x !== "unit").sort());
+    expect(g.subtree("a", "property").children.map((c) => c.node)).toHaveLength(2);
+    expect(g.undefinedMembers().map((u) => [u.tag, u.text])).toEqual([["property", "colour"]]);
+    expect(g.of("a").properties).toHaveLength(2);
+    expect(g.of("size").propertyOf).toHaveLength(3);
+  });
+  it("labels and order", () => {
+    expect(labelsOf("property")).toMatchObject({ down: "Properties", up: "Property of" });
+    expect(labelsOf("property").tree("queue")).toBe("Properties of queue");
+    expect(orderOf("property")).toBe("written");
+    expect(sectionOf("property", "down")).toBe("properties");
+    expect(sectionOf("property", "up")).toBe("propertyOf");
   });
 });
 
@@ -128,8 +165,8 @@ describe("exhaustive switches", () => {
       expect(sectionOf(t, "down")).not.toBe(sectionOf(t, "up"));
       expect(["position", "written"]).toContain(orderOf(t));
     }
-    expect(RELATION_TAGS.map((t) => labelsOf(t).down)).toEqual(["Kinds", "Parts", "Examples"]);
-    expect(RELATION_TAGS.map((t) => labelsOf(t).up)).toEqual(["Kind of", "Part of", "Example of"]);
+    expect(RELATION_TAGS.map((t) => labelsOf(t).down)).toEqual(["Kinds", "Parts", "Examples", "Properties"]);
+    expect(RELATION_TAGS.map((t) => labelsOf(t).up)).toEqual(["Kind of", "Part of", "Example of", "Property of"]);
     expect(labelsOf("anatomy").tree("queue")).toBe("Parts of queue");
     expect(orderOf("anatomy")).toBe("position");
   });
@@ -148,12 +185,13 @@ describe("exhaustive switches", () => {
         case "taxonomy":
         case "anatomy":
         case "example":
+        case "property":
           return t;
         default:
           return assertNever(t);
       }
     };
-    expect(RELATION_TAGS.map(probe)).toEqual(["taxonomy", "anatomy", "example"]);
+    expect(RELATION_TAGS.map(probe)).toEqual(["taxonomy", "anatomy", "example", "property"]);
     expect(() => assertNever("bogus" as never)).toThrow();
   });
 });

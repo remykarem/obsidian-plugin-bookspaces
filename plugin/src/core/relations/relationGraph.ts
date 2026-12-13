@@ -38,7 +38,7 @@ interface Merged {
   line: number;
 }
 
-const emptySections = (): TermRelations => ({ kinds: [], kindOf: [], parts: [], partOf: [], examples: [], exampleOf: [] });
+const emptySections = (): TermRelations => ({ kinds: [], kindOf: [], parts: [], partOf: [], examples: [], exampleOf: [], properties: [], propertyOf: [] });
 
 const sameSource = (a: Source, b: Source) => a.path === b.path && a.line === b.line;
 

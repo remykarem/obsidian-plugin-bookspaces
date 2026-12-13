@@ -62,8 +62,29 @@ describe("lead-in forms", () => {
     ["Examples of queue:", "example"],
     ["Examples of a queue:", "example"],
     ["TYPES OF QUEUE:", "taxonomy"],
+    ["Properties of queue:", "property"],
+    ["Qualities of queue:", "property"],
+    ["Characteristics of a queue:", "property"],
+    ["Attributes of queue:", "property"],
+    ["Queue has the following properties:", "property"],
+    ["Queue has the following qualities:", "property"],
+    ["The queue has the following characteristics:", "property"],
+    ["**Properties of queue:**", "property"],
+    ["Properties of queue: #tag", "property"],
   ])("%s", (line, tag) => expect(kind(line)).toEqual([tag, tag]));
 
+  it("property: heading form, undefined subject, members bold/plain/alias, nested lead-in", () => {
+    const r = ex("## Properties of queue\n- **size** — how big\n- fifo: ordering\n- **line**\n", "queue", "size", "line => queue");
+    expect(r.map((x) => (x.tag === "property" ? [x.of, x.property, x.gloss] : []))).toEqual([
+      ["queue", { tag: "term", term: "size" }, "how big"],
+      ["queue", { tag: "text", text: "fifo" }, "ordering"],
+      ["queue", { tag: "term", term: "queue" }, ""],
+    ]);
+    expect(ex("Properties of ghost:\n- a", "queue")).toEqual([]);
+    expect(ex("Attributes of line:\n- **size**", "queue", "size", "line => queue").map((x) => x.tag === "property" && x.of)).toEqual(["queue"]);
+    expect(ex("- Properties of queue\n  - **size**", "queue", "size").map((x) => x.tag)).toEqual(["property"]);
+    expect(ex("Properties:\n- a", "queue")).toEqual([]);
+  });
   it("a heading needs no colon, a paragraph does", () => {
     expect(kind("### Queue types")).toHaveLength(2);
     expect(kind("Types of queue")).toHaveLength(0);
