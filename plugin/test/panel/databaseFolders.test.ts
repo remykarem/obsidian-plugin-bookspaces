@@ -236,6 +236,63 @@ describe("entry toolbar on an open non-Markdown file", () => {
   });
 });
 
+describe("info marker: page of another Bookspace", () => {
+  const OTHER = "Phil/BOOKSPACE.md";
+  const two = (body: string, extra: Record<string, string> = {}) =>
+    vault(body, "", {
+      [OTHER]: head("", "- [[Ethics]]\n").replace('"Soc"', '"Philosophy"'),
+      "Phil/Ethics.md": "# Ethics\n\nx",
+      "Phil/Sheet.pdf": "pdf",
+      ...extra,
+    });
+  const info = (p: Panel, t: string) => q(row(p, t), ".bookspaces-info");
+  const BM = "In the Philosophy Bookspace";
+
+  it("one icon with the Bookspace note on a link into another book, for any file type", async () => {
+    const p = await open(two("- [[Intro]]\n- [[Phil/Ethics.md]]\n- [[Phil/Sheet.pdf]]\n- [[Ghost]]\n- Draft\n"));
+    const el = row(p, "Ethics")!.querySelectorAll(".bookspaces-info");
+    expect(el.length).toBe(1);
+    expect(el[0].getAttribute("title")).toBe(BM);
+    expect(el[0].getAttribute("aria-label")).toBe(BM);
+    expect(info(p, "Sheet.pdf")).not.toBeNull();
+    for (const t of ["Intro", "Ghost", "Draft"]) expect(info(p, t)).toBeNull();
+  });
+
+  it("combines both notes (one icon) for a database page that belongs to a nested Bookspace", async () => {
+    const sub = "Soc/Sociology concepts/Sub/BOOKSPACE.md";
+    const p = await open(vault("- [[Sociology concepts Base.base]]\n- [[Deep]]\n", "", { [sub]: head("", "- [[Deep]]\n").replace('"Soc"', '"Subbook"') }));
+    expect(row(p, "Deep")!.querySelectorAll(".bookspaces-info").length).toBe(1);
+    const el = info(p, "Deep")!;
+    expect(el.getAttribute("title")).toBe("Also in the Sociology concepts database\nIn the Subbook Bookspace");
+    expect(el.getAttribute("aria-label")).toBe("Also in the Sociology concepts database. In the Subbook Bookspace");
+    Notice.messages.length = 0;
+    setPlatform("phone");
+    await clickAndSettle(el);
+    expect(Notice.messages).toEqual(["Also in the Sociology concepts database\nIn the Subbook Bookspace"]);
+    setPlatform("desktop");
+  });
+
+  it("follows the other Bookspace's title after its manifest changes", async () => {
+    const p = await open(two("- [[Phil/Ethics.md]]\n"));
+    await p.app.vault.modify(p.app.vault.getAbstractFileByPath(OTHER) as never, head("", "- [[Ethics]]\n").replace('"Soc"', '"Moral"'));
+    await settle();
+    expect(info(p, "Ethics")!.getAttribute("title")).toBe("In the Moral Bookspace");
+  });
+
+  it("phone tap shows every line in a Notice and does not open the page; filter keeps it", async () => {
+    setPlatform("phone");
+    const p = await open(two("- [[Phil/Ethics.md]]\n"));
+    Notice.messages.length = 0;
+    await clickAndSettle(info(p, "Ethics")!);
+    expect(Notice.messages).toEqual([BM]);
+    expect(p.app.workspace.opened.length).toBe(0);
+    setPlatform("desktop");
+    await typeInto(filterInput(p), "ethics");
+    await settle();
+    expect(info(p, "Ethics")).not.toBeNull();
+  });
+});
+
 describe("info marker: page also in a listed database", () => {
   const BODY = "- [[Intro]]\n- [[Sociology concepts Base.base]]\n- [[Anomie]]\n";
   const info = (p: Panel, t: string) => q(row(p, t), ".bookspaces-info");

@@ -1,3 +1,4 @@
+import { notesLabel, notesTitle, type RowNote } from "../core/rowNotes";
 import { Notice, Platform, setIcon, type App, type TFile } from "obsidian";
 import { attachContext, claimTouch, type DragHook, type GestureDeps, type Pos } from "./gestures/contextGesture";
 import { attachDragSource, attachDropTarget, type DragState, type DropInfo, type DragSource, type Zone } from "./gestures/dragDrop";
@@ -158,15 +159,15 @@ function renderBadge(el: HTMLElement, ext: string): void {
 }
 
 /**
- * Info (not a warning): the manifest lists this page and also its database. On a phone a tap on
+ * Info (not a warning): one icon for all of the row's notes (also in a listed database, belongs to another Bookspace). On a phone a tap on
  * the icon shows the note (there is no hover) instead of opening the page.
  */
-function renderCovered(el: HTMLElement, baseTitle: string): void {
-  const text = `Also in the ${baseTitle} database`;
+function renderNotes(el: HTMLElement, notes: readonly RowNote[]): void {
+  const text = notesTitle(notes);
   const info = el.createSpan({ cls: "bookspaces-info" });
   setIcon(info, "info");
   info.setAttr("role", "img");
-  info.setAttr("aria-label", text);
+  info.setAttr("aria-label", notesLabel(notes));
   info.setAttr("title", text);
   info.addEventListener("click", (e) => {
     if (!Platform.isMobile) return;
@@ -196,7 +197,7 @@ function renderEntry(
     setIcon(warn, "alert-triangle");
     warn.setAttr("title", "The linked page doesn't exist");
   }
-  if (row.coveredBy) renderCovered(el, row.coveredBy.baseTitle);
+  if (row.notes) renderNotes(el, row.notes);
   if (row.ext) renderBadge(el, row.ext);
 
   const hook = host.drag ? attachEntryDrag(el, row, blocked, host.drag) : undefined;

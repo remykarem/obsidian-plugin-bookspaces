@@ -3,7 +3,9 @@ import { bookLabel, type LoadedBook } from "../vault/books";
 import { subtreeLines } from "./gestures/dragDrop";
 import type { DragWiring } from "./gestures/dragWiring";
 import { coveredByListedDatabase } from "../core/databaseFolders";
-import { buildRows, referencedPaths, type Covering, type Resolver, type Row, type ViewState } from "../core/model";
+import { owningRoot } from "../core/bookRoots";
+import { buildRowNotes } from "../core/rowNotes";
+import { buildRows, referencedPaths, type RowNotes, type Resolver, type Row, type ViewState } from "../core/model";
 import { renderRow, renderUnsorted, type RowHost } from "./rowRenderer";
 import { unsortedRows } from "./unsortedRows";
 import { MANIFEST_NAME, bookDatabaseFolders, makeDisplayTitle, makeResolver } from "../vault/vaultIndex";
@@ -52,7 +54,7 @@ export function renderBook(i: BookRenderIn): boolean {
   });
   const before = state.reveal ? toggledKey(state.toggled) : "";
   const resolver = makeResolver(app, manifest);
-  const rows = buildRows(book, resolver, state, makeDisplayTitle(app, manifest), makeCovering(i, resolver));
+  const rows = buildRows(book, resolver, state, makeDisplayTitle(app, manifest), makeRowNotes(i, resolver));
   const changed = !!state.reveal && toggledKey(state.toggled) !== before;
   const keepScroll = body.scrollTop;
   body.empty();
@@ -76,18 +78,29 @@ export function renderBook(i: BookRenderIn): boolean {
   return changed;
 }
 
-/** Per render: the database folders and the listed paths are gathered once, then asked per page. */
-function makeCovering(i: BookRenderIn, resolver: Resolver): Covering {
+/**
+ * Per render: the database folders, the listed paths and the book roots are gathered once, then
+ * asked per row. A database failure only drops the database note (the marker is optional: never
+ * lose the book over it; Unsorted reports the error).
+ */
+function makeRowNotes(i: BookRenderIn, resolver: Resolver): RowNotes {
   const { root, book } = i.loaded;
-  let dbs: Map<string, string>;
+  const roots = i.books.map((b) => b.root);
+  const titles = new Map(i.books.map((b) => [b.root, bookLabel(i.app, b)]));
+  let dbs = new Map<string, string>();
   try {
-    dbs = bookDatabaseFolders(i.app, root, i.books.map((b) => b.root), book.options.exclude);
+    dbs = bookDatabaseFolders(i.app, root, roots, book.options.exclude);
   } catch {
-    return () => null; // the marker is optional: never lose the book over it (Unsorted reports the error)
+    // no database notes
   }
-  if (!dbs.size) return () => null;
-  const listed = referencedPaths(book, resolver);
-  return (path) => coveredByListedDatabase(path, dbs, listed, root);
+  const listed = dbs.size ? referencedPaths(book, resolver) : new Set<string>();
+  return (r) =>
+    buildRowNotes(
+      !r.ext && dbs.size ? coveredByListedDatabase(r.path, dbs, listed, root) : null,
+      owningRoot(roots, r.path),
+      root,
+      (o) => titles.get(o) ?? null,
+    );
 }
 
 function renderList(i: BookRenderIn, rows: Row[], hasGlossary: boolean): HTMLElement | null {

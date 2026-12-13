@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildRowNotes } from "../../src/core/rowNotes";
 import { baseTitle, coveredByListedDatabase, databaseFolders, databaseOf, extOf, fileBadge, groupUnsorted } from "../../src/core/databaseFolders";
 import { buildRows, pagePaths, referencedPaths, type Resolver } from "../../src/core/model";
 import { parseBookspace } from "../../src/core/parser";
@@ -163,9 +164,9 @@ describe("buildRows covering", () => {
     const book = parseBookspace(text);
     const listed = referencedPaths(book, resolver);
     const state = { mode: "expanded" as const, toggled: new Set<string>(), filter: "", activePath: null };
-    return buildRows(book, resolver, state, undefined, (p) => coveredByListedDatabase(p, dbs, listed, ""));
+    return buildRows(book, resolver, state, undefined, (r) => buildRowNotes(r.ext ? null : coveredByListedDatabase(r.path, dbs, listed, ""), null, "", () => null));
   };
-  const marked = (text: string) => rowsOf(text).flatMap((r) => (r.kind === "entry" && r.coveredBy ? [r.label] : []));
+  const marked = (text: string) => rowsOf(text).flatMap((r) => (r.kind === "entry" && r.notes ? [r.label] : []));
 
   it("marks pages before or after the .base, nested, or listed twice, never the .base itself", () => {
     expect(marked("- [[Logic/A.md]]\n- [[Logic/L.base]]\n")).toEqual(["A.md"]);

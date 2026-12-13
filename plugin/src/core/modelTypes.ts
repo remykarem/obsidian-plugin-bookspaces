@@ -1,4 +1,4 @@
-import type { CoveredBy } from "./databaseFolders";
+import type { RowNote } from "./rowNotes";
 import type { Entry, StubKind, Target } from "./parser";
 
 export interface Resolved {
@@ -12,8 +12,8 @@ export interface Resolved {
 /** The live page title of a bare-wikilink entry; null when its page isn't resolved/indexed (then the basename shows). */
 export type DisplayTitle = (entry: Entry) => string | null;
 
-/** Tells whether a listed Markdown page is also covered by a listed database (null when not). */
-export type Covering = (path: string) => CoveredBy | null;
+/** The info notes of a row whose entry resolves to a real file (empty when none). */
+export type RowNotes = (resolved: Resolved) => RowNote[];
 
 export interface Resolver {
   /** Returns null when the target doesn't exist. */
@@ -57,8 +57,8 @@ export type Row =
       /** extension of the linked file when it is not Markdown (the row then shows a badge); else null */
       ext: string | null;
       stub: StubKind | null;
-      /** set when the manifest also lists this page's database: the row shows an info marker */
-      coveredBy?: CoveredBy;
+      /** info notes (database, other Bookspace); present only when non-empty: the row shows ONE info marker */
+      notes?: RowNote[];
       hasChildren: boolean;
       collapsed: boolean;
       active: boolean;

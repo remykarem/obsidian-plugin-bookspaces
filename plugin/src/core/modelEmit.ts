@@ -59,7 +59,7 @@ function emitEntry(ctx: EmitCtx, b: Built): void {
     ext: b.resolved?.ext ?? null,
     href: target?.kind === "external" ? target.url : null,
     stub: b.stub,
-    ...(b.coveredBy ? { coveredBy: b.coveredBy } : {}),
+    ...(b.notes.length ? { notes: b.notes } : {}),
     hasChildren: b.children.length > 0,
     collapsed,
     active: !!ctx.state.activePath && b.resolved?.path === ctx.state.activePath,

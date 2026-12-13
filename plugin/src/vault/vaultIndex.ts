@@ -15,24 +15,14 @@ export function rootOf(file: TFile): string {
   return !p || p.isRoot() ? "" : p.path;
 }
 
-export function isInside(root: string, path: string): boolean {
-  return root === "" ? true : path.startsWith(root + "/");
-}
+import { isInside, owningRoot } from "../core/bookRoots";
+export { isInside, owningRoot };
 
 export function findManifests(app: App): TFile[] {
   return app.vault
     .getMarkdownFiles()
     .filter((f) => f.name === MANIFEST_NAME)
     .sort((a, b) => a.path.localeCompare(b.path));
-}
-
-/** The book (by root folder) that owns a path: the deepest root containing it. */
-export function owningRoot(roots: string[], path: string): string | null {
-  let best: string | null = null;
-  for (const r of roots) {
-    if (isInside(r, path) && (best === null || r.length > best.length)) best = r;
-  }
-  return best;
 }
 
 function joinRelative(root: string, rel: string): string {

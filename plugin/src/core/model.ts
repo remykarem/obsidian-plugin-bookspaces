@@ -4,14 +4,14 @@
 import type { Book, Entry } from "./parser";
 import { buildItems } from "./modelBuild";
 import { emitItems } from "./modelEmit";
-import type { Covering, DisplayTitle, Resolved, Resolver, Row, ViewState } from "./modelTypes";
+import type { DisplayTitle, Resolved, Resolver, RowNotes, Row, ViewState } from "./modelTypes";
 
-export type { CollapseMode, Covering, DisplayTitle, Resolved, Resolver, Row, ViewState } from "./modelTypes";
+export type { CollapseMode, DisplayTitle, Resolved, Resolver, RowNotes, Row, ViewState } from "./modelTypes";
 
-export function buildRows(book: Book, resolver: Resolver, state: ViewState, displayTitle?: DisplayTitle, covering?: Covering): Row[] {
+export function buildRows(book: Book, resolver: Resolver, state: ViewState, displayTitle?: DisplayTitle, notes?: RowNotes): Row[] {
   const filter = state.filter.trim().toLowerCase();
   // Build every entry first so parts can ask "is anything below me visible?"
-  const { items, partNumbers } = buildItems({ book, resolver, displayTitle, covering, filter, activePath: state.activePath });
+  const { items, partNumbers } = buildItems({ book, resolver, displayTitle, notes, filter, activePath: state.activePath });
   const rows: Row[] = [];
   emitItems({ book, state, filter, partNumbers, rows }, items);
   return rows;
