@@ -6,6 +6,12 @@ vi.mock("../../src/panel/menus/dialogs", async (orig) => ({
   ...(await orig<typeof import("../../src/panel/menus/dialogs")>()),
   promptText: vi.fn(async (...a: unknown[]) => (prompt.calls.push(a), prompt.next)),
   pickFolder: vi.fn(async () => null),
+  confirmDialog: vi.fn(async () => true),
+}));
+const pick = vi.hoisted(() => ({ calls: [] as string[][], root: "Notes" }));
+vi.mock("../../src/bookCreation/bookPicker", async (orig) => ({
+  ...(await orig<typeof import("../../src/bookCreation/bookPicker")>()),
+  pickFromBooks: vi.fn(async (_a: unknown, books: { root: string }[]) => (pick.calls.push(books.map((b) => b.root)), books.find((b) => b.root === pick.root) ?? null)),
 }));
 
 import { readFileSync } from "node:fs";
@@ -23,15 +29,17 @@ beforeEach(() => {
   resetWorld();
   prompt.next = null;
   prompt.calls = [];
+  pick.calls = [];
 });
 
-const IDS = ["create", "below", "child", "stub", "separator", "part", "rename", "remove", "more"];
-const LABELS = ["Create page", "Add stub below…", "Add child stub…", "Make stub", "Insert separator below", "Insert part below…", "Rename…", "Remove from Bookspace", "More actions"];
-const ICONS = ["file-plus", "plus", "corner-down-right", "square-dashed", "separator-horizontal", "heading", "pencil", "trash-2", "more-horizontal"];
+const IDS = ["create", "below", "child", "stub", "separator", "part", "rename", "move", "remove", "more"];
+const LABELS = ["Create page", "Add stub below…", "Add child stub…", "Make stub", "Insert separator below", "Insert part below…", "Rename…", "Move part to another Bookspace…", "Remove from Bookspace", "More actions"];
+const ICONS = ["file-plus", "plus", "corner-down-right", "square-dashed", "separator-horizontal", "heading", "pencil", "folder-input", "trash-2", "more-horizontal"];
 /** What stays on with no current entry: the four that act at the end of the book (More actions needs a page). */
-const NO_ENTRY = [true, true, false, false, true, true, false, false, false];
-const ALL_OFF = Array(9).fill(false);
-const ALL_ON = Array(9).fill(true);
+const NO_ENTRY = [true, true, false, false, true, true, false, false, false, false];
+const ALL_OFF = Array(10).fill(false);
+/** A page or stub: everything but Move part (a Part heading only). */
+const ALL_ON = [true, true, true, true, true, true, true, false, true, true];
 const bar = (p: Panel) => q(p.el, ".bookspaces-entry-toolbar")!;
 const btn = (p: Panel, id: string) => q(bar(p), `[data-action="${id}"]`)!;
 const states = (p: Panel) => IDS.map((id) => btn(p, id).getAttribute("aria-disabled") === "false");
@@ -47,7 +55,7 @@ async function openPage(p: Panel, path: string): Promise<void> {
 const mountGuide = () => mount(makeVault(), { root: "Guide" });
 
 describe("entry action toolbar", () => {
-  it("has nine buttons in order, with tooltip, aria-label and clickable-icon styling", async () => {
+  it("has ten buttons in order, with tooltip, aria-label and clickable-icon styling", async () => {
     const p = await mountGuide();
     const buttons = Array.from(bar(p).querySelectorAll<HTMLElement>(".bookspaces-action-btn"));
     expect(buttons.map((b) => b.getAttribute("data-action"))).toEqual(IDS);
@@ -72,7 +80,7 @@ describe("entry action toolbar", () => {
     await openPage(p, "Guide/setup.md");
     expect(states(p)).toEqual(ALL_ON);
     await openPage(p, "Guide/Advanced.md"); // nested: no separator or part below it
-    expect(states(p)).toEqual([true, true, true, true, false, false, true, true, true]);
+    expect(states(p)).toEqual([true, true, true, true, false, false, true, false, true, true]);
     await openPage(p, "Guide/Extra.md"); // Unsorted: not an entry
     expect(states(p)).toEqual(NO_ENTRY);
     p.app.vault.seed("Loose.md", "# Loose"); // in no book
@@ -213,7 +221,7 @@ describe("toolbar actions edit the manifest like the menu items", () => {
   it("updates live after an edit: removing the open entry disables the toolbar", async () => {
     const p = await mountGuide();
     await openPage(p, "Guide/later.md"); // a `---` follows it, so no second separator below
-    expect(states(p)).toEqual([true, true, true, true, false, true, true, true, true]);
+    expect(states(p)).toEqual([true, true, true, true, false, true, true, false, true, true]);
     await clickAndSettle(btn(p, "remove"));
     expect(states(p)).toEqual(NO_ENTRY);
   });
@@ -465,5 +473,58 @@ describe("Rename…", () => {
     expect(btn(p, "rename").getAttribute("aria-disabled")).toBe("true");
     expect(prompt.calls).toHaveLength(0);
     expect(manifest(p)).toBe(before);
+  });
+});
+
+describe("Move part to another Bookspace button", () => {
+  const sel = async (_p: Panel, el: HTMLElement) => { await clickAndSettle(el); };
+  it("is on for a selected Part (another writable Bookspace exists), off for pages, stubs, separators and no row", async () => {
+    const p = await mountGuide();
+    expect(btn(p, "move").getAttribute("aria-disabled")).toBe("true");
+    await sel(p, row(p, "Part One"));
+    expect(btn(p, "move").getAttribute("aria-disabled")).toBe("false");
+    expect(btn(p, "move").getAttribute("data-icon")).toBe("folder-input");
+    await sel(p, separators(p)[0]);
+    expect(btn(p, "move").getAttribute("aria-disabled")).toBe("true");
+    await sel(p, row(p, "Draft idea"));
+    expect(btn(p, "move").getAttribute("aria-disabled")).toBe("true");
+    await openPage(p, "Guide/setup.md");
+    expect(btn(p, "move").getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("is off when the vault has no other writable Bookspace, and in a read-only book", async () => {
+    const solo = await mount(makeVault({ onlyGuide: true }), { root: "Guide" });
+    await sel(solo, row(solo, "Part One"));
+    expect(btn(solo, "move").getAttribute("aria-disabled")).toBe("true");
+    resetWorld();
+    const ro = await mount(makeVault({ guideFm: "bookspaceVersion: 2" }), { root: "Guide" });
+    await sel(ro, row(ro, "Part One"));
+    expect(btn(ro, "move").getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("clicking it offers the other Bookspaces, then moves the Part and its page files", async () => {
+    const p = await mountGuide();
+    await sel(p, row(p, "Part One"));
+    await clickAndSettle(btn(p, "move"));
+    expect(pick.calls[0]).not.toContain("Guide");
+    expect(pick.calls[0]).toContain("Notes");
+    expect(manifest(p)).not.toContain("# Part One");
+    expect(p.app.vault.content("Notes/BOOKSPACE.md")).toContain("# Part One\n\n- [[Basics]]\n  - [[Advanced]]\n- [Later](./Part%20One/later.md)\n");
+    expect(p.app.vault.getAbstractFileByPath("Notes/Part One/Basics.md")).not.toBeNull();
+    expect(p.app.vault.getAbstractFileByPath("Guide/Basics.md")).toBeNull();
+    expect(Notice.messages[Notice.messages.length - 1]).toMatch(/^Moved "Part One" to Notes/);
+  });
+
+  it("the Part's right-click menu has the same item, and the same enabled rule", async () => {
+    const p = await mountGuide();
+    rightClick(row(p, "Part One"));
+    await settle();
+    expect(Menu.last!.entries.find((e) => e.title === "Move part to another Bookspace…")!.disabled).toBe(false);
+    const item = (m: typeof Menu.last) => m!.entries.find((e) => e.title === "Move part to another Bookspace…");
+    resetWorld();
+    const solo = await mount(makeVault({ onlyGuide: true }), { root: "Guide" });
+    rightClick(row(solo, "Part One"));
+    await settle();
+    expect(item(Menu.last)!.disabled).toBe(true);
   });
 });

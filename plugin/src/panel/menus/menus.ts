@@ -19,13 +19,14 @@ import { promptThenRun, type MenuHost, type Run } from "./menuHost";
 import { buildMenu, item, showAt, type MenuEntry } from "./menuSpec";
 import { expandCollapseEntries, optionMenuEntries } from "./optionsMenu";
 import { DEFAULT_OPTIONS } from "../../core/options";
-import { bookLabel, loadedBooksNow } from "../../vault/books";
+import { bookLabel, loadedBooksNow, otherWritableBooks } from "../../vault/books";
 import { ImportBookspacesModal, importChoices } from "./importBookspacesModal";
 import { MANIFEST_NAME, makeDisplayTitle, unsortedTitle } from "../../vault/vaultIndex";
 import { refreshTitles } from "../../titles/refreshActions";
 import { noteConceptItem } from "../../concepts";
 import { entryMenuEntries, type EntryMenuCtx } from "./entryMenu";
-import { runFor } from "./entryFlows";
+import { runEntryAction, runFor } from "./entryFlows";
+import { ENTRY_ACTION_ICONS, ENTRY_ACTION_LABELS } from "./entryActions";
 import { renamePartFlow } from "../../titles/renamePartFlow";
 import type { EntryRow, StructuralRow } from "../rowRenderer";
 
@@ -172,7 +173,15 @@ export async function openStructuralMenu(host: MenuHost, row: StructuralRow, pos
     row.kind === "part"
       ? [{ title: "Rename part…", icon: "pencil", onClick: () => void renamePartFlow(host, row, loaded, raw) }]
       : [];
-  showAt(structuralEntries(host, row, text, run, rename), pos);
+  const moveItem: MenuEntry[] =
+    row.kind === "part"
+      ? [
+          item(ENTRY_ACTION_LABELS.move, ENTRY_ACTION_ICONS.move, otherWritableBooks(loadedBooksNow(host.app), loaded).length > 0, () =>
+            runEntryAction({ host, loaded, row, text }, "move"),
+          ),
+        ]
+      : [];
+  showAt(structuralEntries(host, row, text, run, [...rename, ...moveItem]), pos);
 }
 
 export async function openUnsortedMenu(host: MenuHost, file: TFile, pos: Pos): Promise<void> {

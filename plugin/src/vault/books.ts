@@ -44,6 +44,10 @@ export async function loadBooks(app: App): Promise<LoadedBook[]> {
 export const isWritable = (loaded: LoadedBook | null | undefined): loaded is LoadedBook =>
   !!loaded && loaded.book.options.version <= SUPPORTED_VERSION;
 
+/** The Bookspaces a Part can be moved to from `source`: every other one this plugin may write (not a newer format version). */
+export const otherWritableBooks = (books: LoadedBook[], source: LoadedBook): LoadedBook[] =>
+  books.filter((b) => b.root !== source.root && isWritable(b));
+
 export function writableBook(loaded: LoadedBook | undefined): LoadedBook | null {
   if (!loaded) return null;
   if (!isWritable(loaded)) {

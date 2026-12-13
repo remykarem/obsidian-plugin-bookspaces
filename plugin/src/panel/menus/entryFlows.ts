@@ -18,6 +18,7 @@ import { renameRowFlow } from "../../titles/renameRowFlow";
 import { expectOf, isStubRow, type CurrentRow } from "../selection";
 import type { EntryActionId } from "./entryActions";
 import { promptThenRun, type MenuHost, type Run } from "./menuHost";
+import { moveToBookspaceFlow } from "./moveToBookspace";
 import { partBelow, separatorBelow, stubBelow } from "./rowEdits";
 
 export interface FlowCtx {
@@ -99,6 +100,8 @@ export function runEntryAction(c: FlowCtx, id: EntryActionId): void {
       return insertPartFlow(c, run);
     case "rename":
       return void renameRowFlow(c);
+    case "move":
+      return void moveToBookspaceFlow(c);
     case "remove":
       if (row) run((t) => (row.kind === "entry" ? removeEntry(t, row.line) : removeStructural(t, row.line)));
   }

@@ -1,7 +1,7 @@
 import { TFile, type App } from "obsidian";
 import { parseBookspace } from "../core/parser";
 import { buildRows } from "../core/model";
-import { isWritable, type LoadedBook } from "../vault/books";
+import { isWritable, loadedBooksNow, otherWritableBooks, type LoadedBook } from "../vault/books";
 import { makeDisplayTitle, makeResolver } from "../vault/vaultIndex";
 import { entryActions } from "./menus/entryActions";
 import type { ToolbarId, ToolbarState } from "./entryToolbar";
@@ -39,11 +39,14 @@ export async function currentEntry(app: App, loaded: LoadedBook | null | undefin
   return { row: chosen ?? rows.find((r) => r.kind === "entry" && r.active) ?? null, text };
 }
 
+/** Is there another Bookspace a Part of this one could move to? */
+const canMovePart = (app: App, loaded: LoadedBook): boolean => otherWritableBooks(loadedBooksNow(app), loaded).length > 0;
+
 /** What the toolbar offers now; null for a read-only book (all disabled). "More actions" needs a current row. */
 export async function toolbarActions(app: App, loaded: LoadedBook | null | undefined, sel: Selection | null = null): Promise<ToolbarState[] | null> {
   const cur = await currentEntry(app, loaded, sel);
   if (!cur) return null;
-  return [...entryActions(cur.row, cur.text), { id: "more" as const, label: "More actions", enabled: !!cur.row }];
+  return [...entryActions(cur.row, cur.text, true, !!loaded && canMovePart(app, loaded)), { id: "more" as const, label: "More actions", enabled: !!cur.row }];
 }
 
 /** A toolbar click: the same flow as the menu item with that action; "more" opens the current row's whole menu. */
@@ -51,7 +54,7 @@ export async function runToolbarAction(host: MenuHost, id: ToolbarId, pos: Pos):
   const loaded = host.writable();
   const cur = await currentEntry(host.app, loaded, host.selection());
   if (id === "more") return cur?.row ? openRowMenu(host, cur.row, pos) : undefined;
-  const action = cur && entryActions(cur.row, cur.text).find((a) => a.id === id);
+  const action = cur && entryActions(cur.row, cur.text, true, !!loaded && canMovePart(host.app, loaded)).find((a) => a.id === id);
   if (loaded && cur && action?.enabled) runEntryAction({ host, loaded, row: cur.row, text: cur.text, ownPage: true }, id);
 }
 
