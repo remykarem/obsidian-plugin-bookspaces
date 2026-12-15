@@ -1,6 +1,7 @@
+// @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from "vitest";
 import { attachContext, longPressBusy } from "../../../src/panel/gestures/contextGesture";
-import { attachSwipe, createSwipe, type SwipeDirection } from "../../../src/panel/gestures/swipeGesture";
+import { attachSwipe, createSwipe, isInHorizontalScroller, type SwipeDirection } from "../../../src/panel/gestures/swipeGesture";
 
 const touch = (...pts: [number, number][]) => ({ touches: pts.map(([x, y]) => ({ clientX: x, clientY: y })) });
 const end = () => ({ touches: [] });
@@ -168,5 +169,64 @@ describe("swipe with the long-press", () => {
     el.emit("touchend", { touches: [], preventDefault() {} });
     expect(swipes).toEqual(["left"]);
     expect(opened).toEqual([]);
+  });
+});
+
+describe("swipe ignore (toolbar and horizontal scrollers)", () => {
+  type Ls = (ev: any) => void;
+  const setup = () => {
+    document.body.innerHTML = `<div id="panel"><div class="bookspaces-header"><span id="h"></span></div>
+      <div class="bookspaces-entry-toolbar"><button id="b"></button></div>
+      <div style="overflow-x:auto"><i id="sc"></i></div>
+      <div class="bookspaces-body"><div id="row"></div></div></div>`;
+    const panel = document.getElementById("panel")!;
+    const swipes: SwipeDirection[] = [];
+    const ls: Record<string, Ls[]> = {};
+    const el = { addEventListener: (t: string, f: Ls) => (ls[t] ??= []).push(f) };
+    attachSwipe(el as never, (d) => swipes.push(d), {
+      lastScroll: () => 0,
+      ignore: (t) => isInHorizontalScroller(t, panel),
+    });
+    const fire = (type: string, ev: any) => ls[type].forEach((f) => f(ev));
+    const swipeFrom = (id: string) => {
+      const target = document.getElementById(id);
+      fire("touchstart", { target, ...touch([200, 100]) });
+      fire("touchmove", { target, ...touch([150, 100]) });
+      fire("touchmove", { target, ...touch([100, 100]) });
+      fire("touchend", { target, touches: [] });
+    };
+    return { swipes, swipeFrom, panel };
+  };
+
+  it("a swipe that starts in the toolbar does nothing", () => {
+    const { swipes, swipeFrom } = setup();
+    swipeFrom("b");
+    expect(swipes).toEqual([]);
+  });
+
+  it("a swipe that starts in another horizontally scrollable element does nothing", () => {
+    const { swipes, swipeFrom } = setup();
+    swipeFrom("sc");
+    expect(swipes).toEqual([]);
+  });
+
+  it("a swipe that starts in the list or the header still goes back", () => {
+    const { swipes, swipeFrom } = setup();
+    swipeFrom("row");
+    swipeFrom("h");
+    expect(swipes).toEqual(["left", "left"]);
+  });
+
+  it("a toolbar swipe does not poison the next one", () => {
+    const { swipes, swipeFrom } = setup();
+    swipeFrom("b");
+    swipeFrom("row");
+    expect(swipes).toEqual(["left"]);
+  });
+
+  it("isInHorizontalScroller is false for null and for the boundary itself", () => {
+    const { panel } = setup();
+    expect(isInHorizontalScroller(null, panel)).toBe(false);
+    expect(isInHorizontalScroller(panel, panel)).toBe(false);
   });
 });

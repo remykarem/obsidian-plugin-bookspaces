@@ -26,10 +26,10 @@ function afterSeparator(d: Doc, line: number): { at: number; next: Doc["nodes"][
   return { at: next ? next.line : d.lines.length, next };
 }
 
-/** Insert `---` after the whole part. Null when a `---` already follows it, or `line` is not a part. */
+/** Insert `---` after the whole part (before a `---` that already follows, so two sit back to back). Null when `line` is not a part. */
 export function insertSeparatorBelowPart(text: string, partLine: number): EditResult | null {
   const b = afterPart(load(text), partLine);
-  if (!b || b.next?.type === "separator") return null;
+  if (!b) return null;
   return insertSeparator(text, b.at);
 }
 
@@ -37,6 +37,12 @@ export function insertSeparatorBelowPart(text: string, partLine: number): EditRe
 export function insertPartBelowPart(text: string, title: string, partLine: number): EditResult | null {
   const b = afterPart(load(text), partLine);
   return b ? insertPart(text, title, b.at) : null;
+}
+
+/** Insert `---` right after the separator (blank-line padded). Null when `line` is not a separator. */
+export function insertSeparatorBelowSeparator(text: string, sepLine: number): EditResult | null {
+  const b = afterSeparator(load(text), sepLine);
+  return b ? insertSeparator(text, b.at) : null;
 }
 
 /** Insert `# Title` right after the separator, before the section that follows it. Null when `line` is not a separator. */

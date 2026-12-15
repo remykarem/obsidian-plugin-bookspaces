@@ -2,6 +2,7 @@
 import type { Node } from "../../core/parser";
 import { clean, load, partMark, type Doc, type EditResult } from "./doc";
 import { insertLine } from "./padding";
+import { endLine } from "./locate";
 
 function insertStructural(
   text: string,
@@ -37,25 +38,28 @@ export function insertPart(text: string, title: string, beforeLine: number): Edi
   return insertStructural(text, beforeLine, `${partMark(load(text))} ${t}`, "part");
 }
 
-/** The line to insert before to land after the whole subtree of the top-level entry at `line`, and what follows. */
-function belowBoundary(d: Doc, line: number): { at: number; next: Node | undefined } | null {
-  const i = d.nodes.findIndex((n) => n.type === "entry" && n.line === line);
+/**
+ * The line to insert before to land after the whole subtree of the top-level entry containing `line`
+ * (a nested line resolves to its top-level ancestor, so a list is never cut in two), and what follows.
+ */
+export function belowBoundary(d: Doc, line: number): { at: number; next: Node | undefined } | null {
+  const i = d.nodes.findIndex((n) => n.type === "entry" && n.line <= line && line <= endLine(n));
   if (i < 0) return null;
   const next = d.nodes[i + 1];
   return { at: next ? next.line : d.lines.length, next };
 }
 
 /**
- * Insert `---` after the whole subtree of the top-level entry at `entryLine`. Null for a nested
- * entry (a `---` would cut its list in two), when a `---` already follows, or for a non-entry.
+ * Insert `---` after the whole subtree of the top-level entry at `entryLine`, or of the top-level
+ * ancestor of a nested one. Null for a non-entry. A `---` that already follows is no obstacle: the new one is added in front of it.
  */
 export function insertSeparatorBelow(text: string, entryLine: number): EditResult | null {
   const b = belowBoundary(load(text), entryLine);
-  if (!b || b.next?.type === "separator") return null;
+  if (!b) return null;
   return insertSeparator(text, b.at);
 }
 
-/** Insert `# Title` after the whole subtree of the top-level entry at `entryLine`. Null for a nested entry. */
+/** Insert `# Title` after the whole subtree of the entry's top-level ancestor (or itself). */
 export function insertPartBelow(text: string, title: string, entryLine: number): EditResult | null {
   const b = belowBoundary(load(text), entryLine);
   return b ? insertPart(text, title, b.at) : null;

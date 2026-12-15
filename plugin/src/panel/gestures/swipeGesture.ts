@@ -7,7 +7,22 @@ export interface SwipeDeps {
   lastScroll: () => number;
   /** True while a long-press is armed or just opened a menu; such a touch is never a swipe. */
   busy?: (now: number) => boolean;
+  /** True for a touch target that must never start a swipe (e.g. a horizontally scrolling strip). */
+  ignore?: (target: EventTarget | null) => boolean;
   now?: () => number;
+}
+
+/**
+ * Is `target` inside the entry toolbar or any other horizontally scrollable element below `boundary`?
+ * A touch that starts there scrolls that element sideways, so it is never a back swipe.
+ */
+export function isInHorizontalScroller(target: EventTarget | null, boundary: Element): boolean {
+  for (let el = target instanceof Element ? target : null; el && el !== boundary; el = el.parentElement) {
+    if (el.classList.contains("bookspaces-entry-toolbar")) return true;
+    const ox = el.ownerDocument.defaultView?.getComputedStyle(el).overflowX;
+    if (ox === "auto" || ox === "scroll") return true;
+  }
+  return false;
 }
 
 const MIN_TRAVEL_PX = 60;
@@ -56,7 +71,7 @@ class Swipe implements SwipeGesture {
   };
 
   touchStart(ev: any): void {
-    if (ev.touches.length !== 1) return this.cancel();
+    if (ev.touches.length !== 1 || this.deps.ignore?.(ev.target ?? null)) return this.cancel();
     const t = ev.touches[0];
     this.tracking = true;
     this.moved = false;

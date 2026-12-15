@@ -5,6 +5,7 @@ import {
   insertPartBelowPart,
   insertPartBelowSeparator,
   insertSeparatorBelowPart,
+  insertSeparatorBelowSeparator,
 } from "../../src/edits/edits";
 import { parseBookspace } from "../../src/core/parser";
 
@@ -38,8 +39,16 @@ describe("insertSeparatorBelowPart", () => {
     expect(r.text.split("\n")[r.line]).toBe("---");
   });
 
-  it("is null when a `---` already follows the part (never two in a row)", () => {
-    expect(insertSeparatorBelowPart(BOOK, lineOf(BOOK, "# A"))).toBeNull();
+  it("when a `---` already follows the part, the new one goes right after the part's scope, before it", () => {
+    const t = "# A\n\n- a\n\n---\n\n- x\n";
+    const r = insertSeparatorBelowPart(t, 0)!;
+    expect(r.text).toBe("# A\n\n- a\n\n---\n\n---\n\n- x\n");
+    expect(r.line).toBe(4);
+  });
+
+  it("a part followed by a part, and CRLF", () => {
+    expect(insertSeparatorBelowPart("# A\n\n- a\n\n# B\n", 0)!.text).toBe("# A\n\n- a\n\n---\n\n# B\n");
+    expect(insertSeparatorBelowPart("# A\r\n\r\n- a\r\n\r\n---\r\n", 0)!.text).toBe("# A\r\n\r\n- a\r\n\r\n---\r\n\r\n---\r\n");
   });
 
   it("an empty part: the separator lands right after the heading, before the next part", () => {
@@ -143,5 +152,41 @@ describe("CRLF and a part inside numbering", () => {
   it("a part among numbered parts takes the new part right after its scope", () => {
     const t = "# One\n\n- a\n\n# Two\n\n- b\n\n# Three\n\n- c\n";
     expect(insertPartBelowPart(t, "Mid", 4)!.text).toBe("# One\n\n- a\n\n# Two\n\n- b\n\n# Mid\n\n# Three\n\n- c\n");
+  });
+});
+
+describe("insertSeparatorBelowSeparator", () => {
+  const sepAt = (t: string) => t.split("\n").findIndex((l) => l === "---");
+  it("puts a new --- right after it, one blank line between, followed by items", () => {
+    const t = "- a\n\n---\n\n- b\n";
+    const r = insertSeparatorBelowSeparator(t, 2)!;
+    expect(r.text).toBe("- a\n\n---\n\n---\n\n- b\n");
+    expect(r.text.split("\n")[r.line]).toBe("---");
+    expect(r.line).toBe(4);
+  });
+  it("at the end of the file", () => {
+    expect(insertSeparatorBelowSeparator("- a\n\n---\n", 2)!.text).toBe("- a\n\n---\n\n---\n");
+    expect(insertSeparatorBelowSeparator("- a\n\n---", 2)!.text).toBe("- a\n\n---\n\n---");
+  });
+  it("followed directly by a part, no doubled blank lines", () => {
+    expect(insertSeparatorBelowSeparator("- a\n\n---\n\n# P\n\n- b\n", 2)!.text).toBe("- a\n\n---\n\n---\n\n# P\n\n- b\n");
+    expect(insertSeparatorBelowSeparator("- a\n---\n# P\n", 1)!.text).toBe("- a\n---\n\n---\n\n# P\n");
+  });
+  it("keeps CRLF", () => {
+    expect(insertSeparatorBelowSeparator("- a\r\n\r\n---\r\n\r\n- b\r\n", 2)!.text).toBe("- a\r\n\r\n---\r\n\r\n---\r\n\r\n- b\r\n");
+  });
+  it("works in a file with frontmatter, never touching the frontmatter fence", () => {
+    const t = "---\nbookspaceVersion: 1\n---\n\n---\n\n- a\n";
+    const r = insertSeparatorBelowSeparator(t, 4)!;
+    expect(r.text).toBe("---\nbookspaceVersion: 1\n---\n\n---\n\n---\n\n- a\n");
+    expect(sepAt(r.text)).toBe(0);
+  });
+  it("is null for a line that is not a separator", () => {
+    expect(insertSeparatorBelowSeparator("- a\n\n---\n", 0)).toBeNull();
+    expect(insertSeparatorBelowSeparator("- a\n\n---\n", 99)).toBeNull();
+  });
+  it("a separator first in a frontmatter-less file cannot land on line 0 (stays after the first)", () => {
+    const r = insertSeparatorBelowSeparator("# P\n\n---\n", 2)!;
+    expect(r.text.split("\n")[0]).toBe("# P");
   });
 });

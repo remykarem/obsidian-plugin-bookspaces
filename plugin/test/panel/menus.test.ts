@@ -32,7 +32,7 @@ describe("entry context menu", () => {
   it("disables moves that are not possible (first entry, nested entry)", async () => {
     const p = await open();
     expect(await menuOf(row(p, "Welcome"))).toEqual(expect.arrayContaining(["x Move up", "x Indent", "x Outdent"]));
-    expect(await menuOf(row(p, "Advanced"))).toEqual(expect.arrayContaining(["Outdent", "x Indent", "x Insert separator below", "x Insert part below…"]));
+    expect(await menuOf(row(p, "Advanced"))).toEqual(expect.arrayContaining(["Outdent", "x Indent", "Insert separator below", "Insert part below…"]));
   });
 
   it("stub entry offers Create page for this stub and Link to existing page, not Open or Make stub", async () => {

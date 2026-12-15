@@ -242,10 +242,10 @@ describe("the toolbar follows the selection", () => {
   const OFF = false;
   const cases: [string, (p: Panel) => HTMLElement, boolean[]][] = [
     ["a stub", (p) => row(p, "Draft idea"), [ON, ON, ON, OFF, ON, ON, ON, ON]],
-    ["a missing link (it can still be made a plain stub; a --- follows it)", (p) => row(p, "Ghost"), [ON, ON, ON, ON, OFF, ON, ON, ON]],
-    ["a Part followed by ---", (p) => row(p, "Part One"), [ON, ON, OFF, OFF, OFF, ON, ON, ON]],
+    ["a missing link (it can still be made a plain stub; another --- can follow it)", (p) => row(p, "Ghost"), [ON, ON, ON, ON, ON, ON, ON, ON]],
+    ["a Part followed by ---", (p) => row(p, "Part One"), [ON, ON, OFF, OFF, ON, ON, ON, ON]],
     ["the last Part", (p) => row(p, "Part Two"), [ON, ON, OFF, OFF, ON, ON, ON, ON]],
-    ["a separator", (p) => sep(p, 0), [ON, ON, OFF, OFF, OFF, ON, ON, ON]],
+    ["a separator (another may follow it)", (p) => sep(p, 0), [ON, ON, OFF, OFF, ON, ON, ON, ON]],
   ];
   for (const [name, pick, expected] of cases) {
     it(`enables the right buttons for ${name}`, async () => {
@@ -328,7 +328,7 @@ describe("toolbar actions on a selected row edit the manifest", () => {
     await clickAndSettle(btn(p, "separator"));
     expect(manifest(p).trimEnd().endsWith("- [[Intro|Hello alias]]\n\n---")).toBe(true);
     await tap(row(p, "Part One"));
-    expect(states(p)[4]).toBe(false); // a --- already follows it
+    expect(states(p)[4]).toBe(true); // a --- follows it; the new one goes before that
     prompt.next = "Mid";
     await clickAndSettle(btn(p, "part"));
     expect(manifest(p)).toMatch(/- \[Later\]\(\.\/later\.md\)\n\n# Mid\n\n---\n\n- \[\[After\]\]/);
@@ -366,13 +366,21 @@ describe("toolbar actions on a selected row edit the manifest", () => {
     expect(p.app.workspace.opened.map((f) => f.basename)).toEqual(["Pg"]);
   });
 
-  it("Separator: Insert part below… goes right after it; Insert separator below is off", async () => {
+  it("Separator: Insert part below… goes right after it; Insert separator below is on", async () => {
     const p = await mountGuide();
     await tap(sep(p, 1));
-    expect(states(p)[4]).toBe(false);
+    expect(states(p)[4]).toBe(true);
     prompt.next = "Mid";
     await clickAndSettle(btn(p, "part"));
     expect(manifest(p)).toMatch(/---\n\n# Mid\n\n- \[\[After\]\]/);
+  });
+
+  it("Separator: Insert separator below puts a second --- right after it, blank-line separated", async () => {
+    const p = await mountGuide();
+    await tap(sep(p, 1));
+    await clickAndSettle(btn(p, "separator"));
+    expect(manifest(p)).toMatch(/\n---\n\n---\n\n- \[\[After\]\]/);
+    expect(manifest(p)).not.toMatch(/\n\n\n/);
   });
 
   it("Separator: Remove separator", async () => {

@@ -79,8 +79,8 @@ describe("entry action toolbar", () => {
     const p = await mountGuide();
     await openPage(p, "Guide/setup.md");
     expect(states(p)).toEqual(ALL_ON);
-    await openPage(p, "Guide/Advanced.md"); // nested: no separator or part below it
-    expect(states(p)).toEqual([true, true, true, true, false, false, true, false, true, true]);
+    await openPage(p, "Guide/Advanced.md"); // nested: separator and part go below its top-level ancestor
+    expect(states(p)).toEqual([true, true, true, true, true, true, true, false, true, true]);
     await openPage(p, "Guide/Extra.md"); // Unsorted: not an entry
     expect(states(p)).toEqual(NO_ENTRY);
     p.app.vault.seed("Loose.md", "# Loose"); // in no book
@@ -202,6 +202,16 @@ describe("toolbar actions edit the manifest like the menu items", () => {
     expect(manifest(p)).toMatch(/\[\[Advanced\]\]\n\n# Mid\n\n---/);
   });
 
+  it("a nested page: separator and part go after its top-level ancestor's subtree, never inside the list", async () => {
+    const p = await mountGuide();
+    await openPage(p, "Guide/Advanced.md"); // [[Basics]] > [[Advanced]]
+    await clickAndSettle(btn(p, "separator"));
+    expect(manifest(p)).toMatch(/- \[\[Basics\]\]\n  - \[\[Advanced\]\]\n\n---\n\n- \[Later\]/);
+    prompt.next = "Mid";
+    await clickAndSettle(btn(p, "part"));
+    expect(manifest(p)).toMatch(/\[\[Advanced\]\]\n\n# Mid\n\n---/);
+  });
+
   it("Remove from Bookspace", async () => {
     const p = await mountGuide();
     await openPage(p, "Guide/later.md");
@@ -220,8 +230,8 @@ describe("toolbar actions edit the manifest like the menu items", () => {
 
   it("updates live after an edit: removing the open entry disables the toolbar", async () => {
     const p = await mountGuide();
-    await openPage(p, "Guide/later.md"); // a `---` follows it, so no second separator below
-    expect(states(p)).toEqual([true, true, true, true, false, true, true, false, true, true]);
+    await openPage(p, "Guide/later.md"); // a `---` follows it, and another may still go below
+    expect(states(p)).toEqual([true, true, true, true, true, true, true, false, true, true]);
     await clickAndSettle(btn(p, "remove"));
     expect(states(p)).toEqual(NO_ENTRY);
   });

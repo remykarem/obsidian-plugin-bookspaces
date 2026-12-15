@@ -50,7 +50,7 @@ const REMOVE_LABEL = { part: "Remove heading", separator: "Remove separator" } a
 
 /**
  * Create page, Add stub below, Insert separator and Insert part also work with no current row (at the end of the book).
- * A Part or separator takes no child and cannot be made a stub; a separator takes no separator below it.
+ * A Part or separator takes no child and cannot be made a stub.
  */
 function enabledFor(row: CurrentRow | null, text: string, canMove: boolean): Record<EntryActionId, boolean> {
   if (!row) {

@@ -1,6 +1,6 @@
 import { Platform } from "obsidian";
 import { attachContext, longPressBusy, type Pos } from "./contextGesture";
-import { attachSwipe } from "./swipeGesture";
+import { attachSwipe, isInHorizontalScroller } from "./swipeGesture";
 
 export interface PanelGestureDeps {
   lastScroll: () => number;
@@ -25,5 +25,6 @@ export function attachPanelGestures(panel: HTMLElement, body: HTMLElement, deps:
   attachSwipe(panel, () => deps.onBackSwipe(), {
     lastScroll: deps.lastScroll,
     busy: longPressBusy,
+    ignore: (target) => isInHorizontalScroller(target, panel),
   });
 }

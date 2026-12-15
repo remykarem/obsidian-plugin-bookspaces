@@ -23,6 +23,7 @@ export {
 } from "./editOps/structural";
 export {
   insertSeparatorBelowPart,
+  insertSeparatorBelowSeparator,
   insertPartBelowPart,
   insertPartBelowSeparator,
   addEntryBelowSeparator,

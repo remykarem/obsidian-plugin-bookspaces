@@ -7,14 +7,15 @@ import {
   insertPartBelowSeparator,
   insertSeparatorBelow,
   insertSeparatorBelowPart,
+  insertSeparatorBelowSeparator,
   type EditResult,
 } from "../../edits/edits";
 import type { CurrentRow } from "../selection";
 
-/** `---` below the row: after an entry's subtree or a part's whole scope. Null for a separator (never two in a row). */
+/** `---` below the row: after an entry's top-level subtree, a part's whole scope, or right after a separator. */
 export function separatorBelow(row: CurrentRow, text: string): EditResult | null {
   if (row.kind === "entry") return insertSeparatorBelow(text, row.line);
-  return row.kind === "part" ? insertSeparatorBelowPart(text, row.line) : null;
+  return row.kind === "part" ? insertSeparatorBelowPart(text, row.line) : insertSeparatorBelowSeparator(text, row.line);
 }
 
 /** `# Title` below the row (after the entry's subtree, the part's whole scope, or right after the separator). */

@@ -27,12 +27,18 @@ describe("entryActions", () => {
     expect(enabled({ ...rowFor("[Setup guide]"), path: "Guide/setup.md" } as EntryRow)).toEqual(Object.fromEntries(IDS.map((id) => [id, id !== "move"])));
   });
 
-  it("a nested entry cannot take a separator or part below it", () => {
-    expect(enabled(rowFor("[[Advanced]]"))).toMatchObject({ separator: false, part: false, create: true, below: true, child: true, remove: true });
+  it("a nested entry takes a separator and part below its top-level ancestor", () => {
+    expect(enabled(rowFor("[[Advanced]]"))).toMatchObject({ separator: true, part: true, create: true, below: true, child: true, remove: true });
   });
 
-  it("an entry followed by a separator cannot take another one, but can take a part", () => {
-    expect(enabled(rowFor("[Later]"))).toMatchObject({ separator: false, part: true, child: true, below: true, remove: true });
+  it("a nested entry whose top-level ancestor is followed by a separator: separator and part both allowed", () => {
+    const t = "- a\n  - a1\n    - a2\n\n---\n\n- b\n";
+    const r = (n: number) => Object.fromEntries(entryActions({ kind: "entry", line: n, stub: null } as never, t).map((a) => [a.id, a.enabled]));
+    for (const n of [1, 2]) expect(r(n)).toMatchObject({ separator: true, part: true });
+  });
+
+  it("an entry followed by a separator can take another one, and a part", () => {
+    expect(enabled(rowFor("[Later]"))).toMatchObject({ separator: true, part: true, child: true, below: true, remove: true });
   });
 
   it("the first entry of a part and the entry right after a separator match the menu", () => {
@@ -99,9 +105,9 @@ describe("entryActions for each kind of current row", () => {
     expect(label(rowFor("Draft idea", "draft") as never, "remove")).toBe("Remove from Bookspace");
   });
 
-  it("a part followed by a separator: no separator below, a part is allowed; no child, no Make stub", () => {
+  it("a part followed by a separator: a separator and a part are both allowed; no child, no Make stub", () => {
     const row = partRow("Part One"); // `---` follows its items
-    expect(on(row)).toEqual(["create", "below", "part", "rename", "remove"]);
+    expect(on(row)).toEqual(["create", "below", "separator", "part", "rename", "remove"]);
     expect(label(row, "remove")).toBe("Remove heading");
   });
 
@@ -112,9 +118,9 @@ describe("entryActions for each kind of current row", () => {
     expect(ids(4)).toEqual(["create", "below", "separator", "part", "rename", "remove"]);
   });
 
-  it("a separator: never another separator; a part, a stub, a page; Remove separator; no child, no Make stub", () => {
+  it("a separator: another separator, a part, a stub, a page; Remove separator; no child, no Make stub", () => {
     const row = sepRow(0);
-    expect(on(row)).toEqual(["create", "below", "part", "remove"]);
+    expect(on(row)).toEqual(["create", "below", "separator", "part", "remove"]);
     expect(label(row, "remove")).toBe("Remove separator");
   });
 
