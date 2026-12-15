@@ -1,4 +1,5 @@
 import { FuzzySuggestModal, type App, type FuzzyMatch } from "obsidian";
+import { byLastEdited, lastEditedByRoot } from "../core/bookRoots";
 import { bookLabel, loadBooks, type LoadedBook } from "../vault/books";
 
 class BookPicker extends FuzzySuggestModal<LoadedBook> {
@@ -46,8 +47,14 @@ export function pickFromBooks(app: App, books: LoadedBook[], placeholder: string
   });
 }
 
-/** Fuzzy-pick a book from every BOOKSPACE.md in the vault. */
+/** The books, the one edited most recently first (any page of it, or its BOOKSPACE.md). With no search typed the picker lists them in this order. */
+export function recentFirst(app: App, books: LoadedBook[]): LoadedBook[] {
+  const edited = lastEditedByRoot(books.map((b) => b.root), app.vault.getMarkdownFiles().map((f) => ({ path: f.path, mtime: f.stat.mtime })));
+  return byLastEdited(books, edited, (b) => bookLabel(app, b));
+}
+
+/** Fuzzy-pick a book from every BOOKSPACE.md in the vault, the most recently edited first. */
 export async function pickBook(app: App): Promise<string | null> {
-  const picked = await pickFromBooks(app, await loadBooks(app), "Open Bookspace…");
+  const picked = await pickFromBooks(app, recentFirst(app, await loadBooks(app)), "Open Bookspace…");
   return picked ? picked.root : null;
 }
