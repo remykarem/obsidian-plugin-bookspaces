@@ -8,8 +8,11 @@
 import { compileTemplate } from "../patternTemplate";
 import { parseHead, simpleBoldEnd } from "../termHead";
 import { normKey } from "./relationResolve";
-import { plainText } from "./relationText";
+import { plainText, stripTrailingPunct } from "./relationText";
 import { isRelationTag, RELATION_TAGS, type RelationTag } from "./relationTypes";
+
+/** The placeholders a user's template may hold: the subject (required) and the facet (optional). */
+export const TEMPLATE_PLACEHOLDERS: readonly string[] = ["term", "facet"];
 
 export interface LeadInSpec {
   name: string;
@@ -18,26 +21,36 @@ export interface LeadInSpec {
 
 const A = "(?:(?:an?|the)\\s+)?";
 const T = "(?<term>.+?)";
+/** `by` as a whole word, then the facet: the rest of the line. */
+const BY = "\\s+by\\s+(?<facet>.+)";
 const N = "(?:a few|a couple of|several|some|the following|the|\\d+|one|two|three|four|five|six|seven|eight|nine|ten)";
 
 /** The built-in lead-ins. A `Record` over the tags: a fourth relation does not compile until it has its row here. */
 export const LEAD_INS: Record<RelationTag, LeadInSpec[]> = {
   taxonomy: [
+    ...["Types", "Kinds"].map((w) => ({ name: `${w} of <term> by <facet>`, source: `^(?:(?:the )?(?:different|main|common|various) )?${w.toLowerCase()} of\\s+${A}${T}${BY}$` })),
+    ...["types", "kinds"].map((w) => ({ name: `<term> ${w} by <facet>`, source: `^${A}${T}\\s+${w}${BY}$` })),
     ...["Types", "Kinds"].map((w) => ({ name: `${w} of <term>`, source: `^(?:(?:the )?(?:different|main|common|various) )?${w.toLowerCase()} of\\s+${A}${T}(?:\\s+by\\s+.+)?$` })),
     ...["types", "kinds"].map((w) => ({ name: `<term> ${w}`, source: `^${A}${T}\\s+${w}$` })),
   ],
   anatomy: [
+    ...["Parts", "Components"].map((w) => ({ name: `${w} of <term> by <facet>`, source: `^${w.toLowerCase()} of\\s+${A}${T}${BY}$` })),
+    { name: "<term> parts by <facet>", source: `^${A}${T}\\s+parts${BY}$` },
     ...["consists of", "is made up of", "is composed of", "comprises"].map((w) => ({ name: `<term> ${w}`, source: `^${A}${T}\\s+${w}$` })),
     ...["parts", "components"].map((w) => ({ name: `<term> has N ${w}`, source: `^${A}${T}\\s+has\\s+${N}\\s+${w}$` })),
     ...["Parts", "Components"].map((w) => ({ name: `${w} of <term>`, source: `^${w.toLowerCase()} of\\s+${A}${T}$` })),
   ],
   example: [
+    { name: "Examples of <term> by <facet>", source: `^examples\\s+of\\s+${A}${T}${BY}$` },
+    { name: "Example of <term> by <facet>", source: `^example\\s+of\\s+${A}${T}${BY}$` },
+    { name: "<term> examples by <facet>", source: `^${A}${T}\\s+examples${BY}$` },
     { name: "Eg. of <term>", source: `^e\\.?\\s?g\\.?\\s+of\\s+${A}${T}$` },
     { name: "Example of <term>", source: `^example\\s+of\\s+${A}${T}$` },
     { name: "Examples of <term>", source: `^examples\\s+of\\s+${A}${T}$` },
     { name: "<term> examples", source: `^${A}${T}\\s+examples$` },
   ],
   property: [
+    ...["Properties", "Qualities", "Characteristics", "Attributes"].map((w) => ({ name: `${w} of <term> by <facet>`, source: `^${w.toLowerCase()} of\\s+${A}${T}${BY}$` })),
     ...["Properties", "Qualities", "Characteristics", "Attributes"].map((w) => ({ name: `${w} of <term>`, source: `^${w.toLowerCase()} of\\s+${A}${T}$` })),
     ...["properties", "qualities", "characteristics"].map((w) => ({ name: `<term> has the following ${w}`, source: `^${A}${T}\\s+has\\s+the following\\s+${w}$` })),
   ],
@@ -49,6 +62,8 @@ export interface LeadInPattern {
   source: string;
   re: RegExp;
   builtin: boolean;
+  /** Whether the pattern captures a facet (a named group `facet`). */
+  facet: boolean;
 }
 
 /** A user's pattern: the relation it introduces and a regex source with a named group `term`. */
@@ -76,9 +91,12 @@ export function compileLeadIn(source: string): Made {
   return names.includes("term") ? { re } : { error: "Missing named group: (?<term>…)." };
 }
 
+/** Whether a compiled pattern has the optional named group `facet`. */
+const hasFacet = (source: string): boolean => "facet" in (new RegExp(`${source}|`, "iu").exec("")?.groups ?? {});
+
 function builtins(): LeadInPattern[] {
   return RELATION_TAGS.flatMap((relation) =>
-    LEAD_INS[relation].map((s) => ({ relation, name: s.name, source: s.source, builtin: true, re: (compileLeadIn(s.source) as { re: RegExp }).re })),
+    LEAD_INS[relation].map((s) => ({ relation, name: s.name, source: s.source, builtin: true, facet: hasFacet(s.source), re: (compileLeadIn(s.source) as { re: RegExp }).re })),
   );
 }
 
@@ -99,7 +117,7 @@ export function compileLeadIns(user: readonly UserLeadIn[] = [], useBuiltins = t
     if (!u || !isRelationTag(u.relation)) return "Unknown relation.";
     const made = compileLeadIn(String(u.source));
     if ("error" in made) return made.error;
-    mine.push({ relation: u.relation, name: `Pattern ${i + 1}`, source: u.source, builtin: false, re: made.re });
+    mine.push({ relation: u.relation, name: `Pattern ${i + 1}`, source: u.source, builtin: false, facet: hasFacet(u.source), re: made.re });
     return null;
   });
   return { patterns: useBuiltins ? [...mine, ...BUILTIN_LEAD_INS] : mine, errors };
@@ -125,9 +143,9 @@ export function effectiveLeadIns(config: RelationPatternConfig): EffectiveLeadIn
   for (const relation of RELATION_TAGS) {
     const list: LeadInPattern[] = [];
     errors[relation] = (config.templates[relation] ?? []).map((t) => {
-      const made = compileTemplate(t);
+      const made = compileTemplate(t, { placeholders: TEMPLATE_PLACEHOLDERS });
       if ("error" in made) return made.error;
-      list.push({ relation, name: t.trim(), source: made.source, builtin: false, re: made.re });
+      list.push({ relation, name: t.trim(), source: made.source, builtin: false, facet: made.placeholders.includes("facet"), re: made.re });
       return null;
     });
     mine.set(relation, list);
@@ -183,6 +201,8 @@ export interface LeadInHit {
   pattern: string;
   /** The subject as written. */
   subject: string;
+  /** The facet the line names ("use case" of "Types of queue by use case"), plain text, trailing punctuation dropped; absent when it names none. */
+  facet?: string;
   /** The subject, then its aliases when the line starts with a bold head: every spelling to try. */
   forms: string[];
 }
@@ -197,7 +217,11 @@ export function testLeadIn(line: string, patterns: readonly LeadInPattern[] = BU
   for (const p of patterns) {
     const m = p.re.exec(text);
     const subject = m?.groups?.term ? plainText(m.groups.term) : "";
-    if (subject) return { relation: p.relation, pattern: p.name, subject, forms: [subject, ...(main && normKey(main) === normKey(subject) ? aliases : [])] };
+    if (!subject) continue;
+    const facet = m?.groups?.facet ? stripTrailingPunct(plainText(m.groups.facet)) : "";
+    const hit: LeadInHit = { relation: p.relation, pattern: p.name, subject, forms: [subject, ...(main && normKey(main) === normKey(subject) ? aliases : [])] };
+    if (facet) hit.facet = facet;
+    return hit;
   }
   return null;
 }

@@ -1,21 +1,25 @@
 import { describe, expect, it } from "vitest";
 import {
   BUILTIN_LEAD_INS, CARD_SECTIONS, LEAD_INS, RELATION_TAGS, RelationGraph, assertNever, compileLeadIns, edgeOf, extractRelations, labelsOf,
-  normKey, orderOf, relationOf, sectionOf, termCard, testLeadIn, type Relation, type RelationTag,
+  normKey, orderOf, relationOf, sectionOf, termCard, testLeadIn, makeGroup, distinctMembers, type GroupLabel, type Relation, type RelationTag, type RelationGroup,
 } from "../../../src/core/relations";
 import { ARGUMENT, ex, resolverFor } from "./helpers";
 
 const src = (path: string, line: number) => ({ path, line });
-const kind = (parent: string, child: string, path = "a.md", line = 0, gloss = ""): Relation => ({
-  tag: "taxonomy", parent, child: { tag: "term", term: child }, gloss, source: src(path, line),
+/** One list per page by default (its lead-in on line 0); `lead` moves the lead-in, `label` names it. */
+const grp = (path: string, lead = 0, label?: GroupLabel) => ({ ...makeGroup(src(path, lead)), ...(label ? { label } : {}) });
+const kind = (parent: string, child: string, path = "a.md", line = 0, gloss = "", lead = 0): Relation => ({
+  tag: "taxonomy", parent, child: { tag: "term", term: child }, gloss, source: src(path, line), group: grp(path, lead),
 });
 const part = (whole: string, p: string, position: number, path = "a.md", line = 0): Relation => ({
-  tag: "anatomy", whole, part: { tag: "term", term: p }, gloss: "", position, source: src(path, line),
+  tag: "anatomy", whole, part: { tag: "term", term: p }, gloss: "", position, source: src(path, line), group: grp(path),
 });
 const prop = (of: string, p: string, path = "a.md", line = 0, gloss = ""): Relation => ({
-  tag: "property", of, property: { tag: "term", term: p }, gloss, source: src(path, line),
+  tag: "property", of, property: { tag: "term", term: p }, gloss, source: src(path, line), group: grp(path),
 });
-const names = (items: { member: { tag: string; term?: string; text?: string } }[]) => items.map((i) => i.member.term ?? i.member.text);
+type Named = { member: { tag: string; term?: string; text?: string } };
+const flat = (x: (Named | RelationGroup)[]): Named[] => x.flatMap((i) => ("items" in i ? i.items : [i]));
+const names = (items: (Named | RelationGroup)[]) => flat(items).map((i) => i.member.term ?? i.member.text);
 
 describe("RelationGraph", () => {
   it("children and parents, keys normalised", () => {
@@ -30,12 +34,29 @@ describe("RelationGraph", () => {
     expect(names(g.children("a", "taxonomy"))).toEqual(["x"]);
     expect(names(g.children("b", "taxonomy"))).toEqual(["x"]);
   });
-  it("the same edge from two pages merges and keeps every source; the first gloss with text wins", () => {
-    const g = new RelationGraph([kind("a", "x", "p1.md", 3), kind("a", "x", "p2.md", 7, "second"), kind("a", "x", "p2.md", 7, "ignored"), kind("a", "x", "p1.md", 3)]);
-    const [c] = g.children("a", "taxonomy");
-    expect(g.children("a", "taxonomy")).toHaveLength(1);
-    expect(c.sources).toEqual([src("p1.md", 3), src("p2.md", 7)]);
-    expect(c.gloss).toBe("second");
+  it("the same list read twice never duplicates; the first gloss with text wins; sources stay per list", () => {
+    const g = new RelationGraph([kind("a", "x", "p1.md", 3), kind("a", "x", "p1.md", 3, "second"), kind("a", "x", "p1.md", 3, "ignored"), kind("a", "x", "p2.md", 7, "other page")]);
+    const groups = g.childGroups("a", "taxonomy");
+    expect(groups).toHaveLength(2);
+    expect(groups.map((x) => x.items.length)).toEqual([1, 1]);
+    expect(groups[0].items[0].sources).toEqual([src("p1.md", 3)]);
+    expect(groups[0].items[0].gloss).toBe("second");
+    expect(groups[1].items[0]).toMatchObject({ gloss: "other page", sources: [src("p2.md", 7)] });
+  });
+  it("the same member in two lists is two items in two groups; nothing merges, even with the same label", () => {
+    const label: GroupLabel = { tag: "heading", text: "Same" };
+    const mk = (path: string, lead: number, child: string, line: number): Relation => ({ tag: "taxonomy", parent: "a", child: { tag: "term", term: child }, gloss: "", source: src(path, line), group: grp(path, lead, label) });
+    const g = new RelationGraph([mk("p.md", 0, "x", 1), mk("p.md", 5, "x", 6), mk("p.md", 5, "y", 7), mk("q.md", 0, "x", 1)]);
+    const groups = g.childGroups("a", "taxonomy");
+    expect(groups.map((x) => [x.source.path, x.source.line, names([x])])).toEqual([["p.md", 0, ["x"]], ["p.md", 5, ["x", "y"]], ["q.md", 0, ["x"]]]);
+    expect(new Set(groups.map((x) => x.id)).size).toBe(3);
+    expect(groups.every((x) => x.label === label || (x.label.tag === "heading" && x.label.text === "Same"))).toBe(true);
+    expect(distinctMembers(groups)).toBe(2);
+    expect(g.of("a").kinds).toHaveLength(3);
+  });
+  it("groups come in page order, then line order, whatever order the relations arrive in", () => {
+    const g = new RelationGraph([kind("a", "z", "b.md", 9, "", 8), kind("a", "y", "a.md", 20, "", 19), kind("a", "x", "a.md", 3, "", 2), kind("a", "w", "b.md", 1, "", 0)]);
+    expect(g.childGroups("a", "taxonomy").map((x) => [x.source.path, x.source.line])).toEqual([["b.md", 0], ["b.md", 8], ["a.md", 2], ["a.md", 19]].sort((p, q) => (p[0] === q[0] ? (p[1] as number) - (q[1] as number) : p[0] === "b.md" ? -1 : 1)));
   });
   it("anatomy keeps list position; taxonomy keeps page then line", () => {
     const g = new RelationGraph([part("w", "c", 2, "a.md", 5), part("w", "a", 0, "a.md", 3), part("w", "b", 1, "a.md", 4), kind("k", "z", "b.md", 1), kind("k", "y", "a.md", 9), kind("k", "x", "a.md", 2)]);
@@ -51,24 +72,25 @@ describe("RelationGraph", () => {
     expect(g.ancestors("c", "taxonomy")).toEqual(["b", "x", "a"]);
     const t = g.subtree("a", "taxonomy");
     expect(t.node).toEqual({ tag: "term", term: "a" });
-    expect(t.children[0].children.map((c) => c.node)).toEqual([{ tag: "term", term: "c" }, { tag: "term", term: "d" }]);
-    expect(g.subtree("a", "taxonomy", { maxDepth: 1 }).children[0].children).toEqual([]);
-    expect(g.subtree("zzz", "taxonomy")).toEqual({ node: { tag: "term", term: "zzz" }, gloss: "", children: [] });
+    expect(t.groups).toHaveLength(1);
+    expect(t.groups[0].children[0].groups[0].children.map((c) => c.node)).toEqual([{ tag: "term", term: "c" }, { tag: "term", term: "d" }]);
+    expect(g.subtree("a", "taxonomy", { maxDepth: 1 }).groups[0].children[0].groups).toEqual([]);
+    expect(g.subtree("zzz", "taxonomy")).toEqual({ node: { tag: "term", term: "zzz" }, gloss: "", sources: [], groups: [] });
   });
   it("cycles never loop or throw; self edges are dropped", () => {
     const g = new RelationGraph([kind("a", "b"), kind("b", "c"), kind("c", "a"), kind("s", "s")]);
     expect(g.ancestors("a", "taxonomy").sort()).toEqual(["b", "c"]);
     const t = g.subtree("a", "taxonomy");
-    expect(t.children[0].children[0].children).toEqual([{ node: { tag: "term", term: "a" }, gloss: "", children: [] }]);
+    expect(t.groups[0].children[0].groups[0].children[0].groups[0].children).toMatchObject([{ node: { tag: "term", term: "a" }, gloss: "", groups: [] }]);
     expect(g.children("s", "taxonomy")).toEqual([]);
   });
   it("a diamond is shown under both parents", () => {
     const g = new RelationGraph([kind("r", "a"), kind("r", "b"), kind("a", "x"), kind("b", "x")]);
     const t = g.subtree("r", "taxonomy");
-    expect(t.children.map((c) => c.children.map((k) => (k.node.tag === "term" ? k.node.term : "")))).toEqual([["x"], ["x"]]);
+    expect(t.groups[0].children.map((c) => c.groups[0].children.map((k) => (k.node.tag === "term" ? k.node.term : "")))).toEqual([["x"], ["x"]]);
   });
   it("of(term) groups everything into the sections", () => {
-    const eg: Relation = { tag: "example", of: "queue", example: { tag: "term", term: "q1" }, gloss: "", source: src("a.md", 0) };
+    const eg: Relation = { tag: "example", of: "queue", example: { tag: "term", term: "q1" }, gloss: "", source: src("a.md", 0), group: grp("a.md") };
     const o = new RelationGraph([kind("queue", "fifo"), kind("structure", "queue"), part("queue", "head", 0), part("system", "queue", 0), eg]).of("Queue");
     expect(names(o.kinds)).toEqual(["fifo"]);
     expect(names(o.kindOf)).toEqual(["structure"]);
@@ -82,17 +104,18 @@ describe("RelationGraph", () => {
     expect(g.undefinedMembers().map((u) => u.text)).toEqual(["claim of fact or existence", "claim of definition or classification"]);
     expect(g.undefinedMembers()[0]).toMatchObject({ tag: "taxonomy", subject: "claim" });
   });
-  it("multi-page merge through extraction", () => {
+  it("two pages through extraction are two groups, each keeping its own gloss and source", () => {
     const r = resolverFor("queue", "fifo");
     const rels = [...extractRelations("Types of queue:\n- fifo — one", "a.md", r), ...extractRelations("Kinds of queue:\n- fifo — again\n- lifo", "b.md", r)];
     const g = new RelationGraph(rels);
-    const kids = g.children("queue", "taxonomy");
-    expect(names(kids)).toEqual(["fifo", "lifo"]);
-    expect(kids[0].sources.map((s) => s.path)).toEqual(["a.md", "b.md"]);
-    expect(kids[0].gloss).toBe("one");
+    const groups = g.childGroups("queue", "taxonomy");
+    expect(groups.map((x) => names([x]))).toEqual([["fifo"], ["fifo", "lifo"]]);
+    expect(groups[0].items[0]).toMatchObject({ gloss: "one", sources: [src("a.md", 1)] });
+    expect(groups[1].items[0]).toMatchObject({ gloss: "again", sources: [src("b.md", 1)] });
+    expect(groups.map((x) => x.label)).toEqual([{ tag: "page", path: "a.md" }, { tag: "page", path: "b.md" }]);
   });
   it("junk input does not throw", () => {
-    const g = new RelationGraph([{ tag: "taxonomy", parent: "", child: { tag: "text", text: "" }, gloss: "", source: src("a", 0) }, null as unknown as Relation].filter((x) => x && typeof x === "object" && "tag" in x) as Relation[]);
+    const g = new RelationGraph([{ tag: "taxonomy", parent: "", child: { tag: "text", text: "" }, gloss: "", source: src("a", 0), group: grp("a") }, null as unknown as Relation].filter((x) => x && typeof x === "object" && "tag" in x) as Relation[]);
     expect(g.terms()).toEqual([]);
     expect(g.has("x")).toBe(false);
   });
@@ -133,18 +156,19 @@ describe("property graph", () => {
     const g = new RelationGraph([
       prop("a", "size", "x.md", 3, ""), prop("a", "size", "y.md", 1, "how big"), prop("b", "size"), prop("a", "a"),
       prop("size", "unit"), prop("unit", "size"),
-      { tag: "property", of: "a", property: { tag: "text", text: "colour" }, gloss: "", source: src("x.md", 5) },
+      { tag: "property", of: "a", property: { tag: "text", text: "colour" }, gloss: "", source: src("x.md", 5), group: grp("x.md") },
     ]);
-    expect(names(g.children("a", "property"))).toEqual(["size", "colour"]);
-    const merged = g.children("a", "property")[0];
-    expect(merged.gloss).toBe("how big");
-    expect(merged.sources).toHaveLength(2);
-    expect(names(g.parents("size", "property"))).toEqual(["a", "b", "unit"]);
+    expect(names(g.children("a", "property"))).toEqual(["size", "colour", "size"]); // two lists name size: two groups, no merge
+    expect(g.childGroups("a", "property")).toHaveLength(2);
+    expect(g.children("a", "property")[2].gloss).toBe("how big");
+    expect(g.of("a").properties.map((x) => x.items.length)).toEqual([2, 1]);
+    expect(names(g.parents("size", "property"))).toEqual(["a", "a", "b", "unit"]);
     expect(g.ancestors("unit", "property").sort()).toEqual(["a", "b", "size", "unit"].filter((x) => x !== "unit").sort());
-    expect(g.subtree("a", "property").children.map((c) => c.node)).toHaveLength(2);
+    expect(g.subtree("a", "property").groups[0].children.map((c) => c.node)).toHaveLength(2);
+    expect(g.subtree("a", "property").groups).toHaveLength(2);
     expect(g.undefinedMembers().map((u) => [u.tag, u.text])).toEqual([["property", "colour"]]);
-    expect(g.of("a").properties).toHaveLength(2);
-    expect(g.of("size").propertyOf).toHaveLength(3);
+    expect(g.of("a").properties.flatMap((x) => x.items)).toHaveLength(3);
+    expect(g.of("size").propertyOf.flatMap((x) => x.items)).toHaveLength(4);
   });
   it("labels and order", () => {
     expect(labelsOf("property")).toMatchObject({ down: "Properties", up: "Property of" });
@@ -172,9 +196,9 @@ describe("exhaustive switches", () => {
   });
   it("edgeOf and relationOf round-trip every relation", () => {
     for (const t of RELATION_TAGS) {
-      const r = relationOf({ tag: t, subject: "s", member: { tag: "text", text: "m" }, gloss: "g", position: 4, source: src("p", 2) });
+      const r = relationOf({ tag: t, subject: "s", member: { tag: "text", text: "m" }, gloss: "g", position: 4, source: src("p", 2), group: grp("p", 1) });
       expect(r.tag).toBe(t);
-      expect(edgeOf(r)).toMatchObject({ tag: t, subject: "s", member: { tag: "text", text: "m" }, gloss: "g", source: src("p", 2) });
+      expect(edgeOf(r)).toMatchObject({ tag: t, subject: "s", member: { tag: "text", text: "m" }, gloss: "g", source: src("p", 2), group: grp("p", 1) });
       expect(edgeOf(r).position).toBe(t === "anatomy" ? 4 : null);
     }
   });

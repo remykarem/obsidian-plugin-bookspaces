@@ -1,11 +1,11 @@
 // The Relations part of the settings tab (SPEC 6n): per relation, a switch for the built-in patterns, the built-ins as read-only
-// templates and the user's own templates as rows, and a "Test a line" box. Templates are the simple `{term}` form of
+// templates and the user's own templates as rows, and a "Test a line" box. Templates are the simple `{term}` (and optional `{facet}`) form of
 // `core/patternTemplate`; no regular expression is shown.
 
 import { Setting } from "obsidian";
 import { compileTemplate, TEMPLATE_MAX, templateFromName } from "../core/patternTemplate";
 import { TEMPLATES_MAX, type RelationSettings } from "../core/relationSettings";
-import { LEAD_INS, RELATION_TAGS, effectiveLeadIns, labelsOf, testLeadIn, type RelationTag } from "../core/relations";
+import { LEAD_INS, RELATION_TAGS, TEMPLATE_PLACEHOLDERS, effectiveLeadIns, labelsOf, testLeadIn, type RelationTag } from "../core/relations";
 
 /** What the renderer may do to the settings being edited (the tab implements it, as for the Glossary's patterns). */
 export interface RelationsEditor {
@@ -17,6 +17,7 @@ export interface RelationsEditor {
 }
 
 export const TEMPLATE_EXAMPLE = "Types of {term}";
+export const TEMPLATE_FACET_EXAMPLE = "Types of {term} by {facet}";
 
 const PLURAL = (tag: RelationTag): string => labelsOf(tag).down;
 
@@ -27,13 +28,14 @@ export function describeRelationTry(line: string, s: RelationSettings): string {
   const hit = testLeadIn(line, patterns);
   if (!hit) return "No relation: this line does not start a list of kinds, parts, examples or properties.";
   const p = patterns.find((x) => x.relation === hit.relation && x.name === hit.pattern);
-  return `${labelsOf(hit.relation).tree(hit.subject)}. Subject: ${hit.subject}. Matched ${p?.builtin ? "built-in" : "your"} pattern "${templateFromName(hit.pattern)}".`;
+  const facet = hit.facet ? ` Facet: by ${hit.facet}.` : "";
+  return `${labelsOf(hit.relation).tree(hit.subject)}. Subject: ${hit.subject}.${facet} Matched ${p?.builtin ? "built-in" : "your"} pattern "${templateFromName(hit.pattern)}".`;
 }
 
 /** The message under one template row. */
 export function templateMessage(t: string): { kind: "error" | "ok" | "hint"; text: string } {
-  if (!t.trim()) return { kind: "hint", text: `Type a template with {term} where the subject goes, such as ${TEMPLATE_EXAMPLE}.` };
-  const made = compileTemplate(t);
+  if (!t.trim()) return { kind: "hint", text: `Type a template with {term} where the subject goes, such as ${TEMPLATE_EXAMPLE}. You may add {facet} where a facet goes, such as ${TEMPLATE_FACET_EXAMPLE}.` };
+  const made = compileTemplate(t, { placeholders: TEMPLATE_PLACEHOLDERS });
   return "error" in made ? { kind: "error", text: `${made.error} This template is ignored until it is fixed.` } : { kind: "ok", text: "Valid." };
 }
 
@@ -107,7 +109,7 @@ export function renderRelationsSettings(host: HTMLElement, ed: RelationsEditor, 
   host.createDiv({
     cls: "setting-item-description",
     text:
-      "How the Relations view finds a list: a line such as Types of queue: followed by a list. Write your own line starts as templates: ordinary words with {term} where the subject goes, such as Types of {term}. Spaces match any spaces, capitals do not matter, an a, an or the before the subject is allowed, and the template must match the whole line. Yours are tried before the built-in ones. Changing them reads the pages again.",
+      "How the Relations view finds a list: a line such as Types of queue: followed by a list. Write your own line starts as templates: ordinary words with {term} where the subject goes, such as Types of {term}, and optionally {facet} where the axis of the list goes, such as Types of {term} by {facet} (a list that says by use case is then shown as its own group, by use case; the built-in patterns already read by lines like this). Spaces match any spaces, capitals do not matter, an a, an or the before the subject is allowed, and the template must match the whole line. Yours are tried before the built-in ones. Changing them reads the pages again.",
   });
   host.createDiv({
     cls: "setting-item-description",

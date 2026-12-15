@@ -182,3 +182,77 @@ describe("safety", () => {
     }
   });
 });
+
+describe("a second, optional placeholder {facet}", () => {
+  const both = { placeholders: ["term", "facet"] } as const;
+  const groups = (t: string, line: string) => ok(t, both).re.exec(line)?.groups ?? null;
+  it("term is required, facet optional and each at most once", () => {
+    expect(groups("Types of {term} by {facet}", "Types of queue by use case")).toMatchObject({ term: "queue", facet: "use case" });
+    expect(groups("Types of {term}", "Types of queue")).toMatchObject({ term: "queue" });
+    expect(ok("Types of {term} by {facet}", both).placeholders).toEqual(["term", "facet"]);
+    expect(ok("Types of {term}", both).placeholders).toEqual(["term"]);
+    expect(ok("{facet} types of {term}", both).placeholders).toEqual(["facet", "term"]);
+    expect(groups("{facet} types of {term}", "big types of queue")).toMatchObject({ term: "queue", facet: "big" });
+  });
+  it("a facet that is last takes the rest of the line; elsewhere it is lazy", () => {
+    expect(groups("Types of {term} by {facet}", "Types of queue by a by b")).toMatchObject({ term: "queue", facet: "a by b" });
+    expect(ok("Types of {term} by {facet}", both).source).toContain("(?<facet>.+)$");
+    expect(groups("Types of {term} by {facet} here", "Types of queue by use case here")).toMatchObject({ term: "queue", facet: "use case" });
+    expect(ok("Types of {term} by {facet} here", both).source).toContain("(?<facet>.+?)");
+    expect(groups("Types of {term} by {facet}", "Types of queue by")).toBeNull();
+  });
+  it("the article applies to the subject only", () => {
+    expect(groups("Types of {term} by {facet}", "Types of a queue by the use")).toMatchObject({ term: "queue", facet: "the use" });
+  });
+  it("errors: duplicate, facet alone, facet without term, unknown, and messages name the allowed ones", () => {
+    expect(err("{term} by {facet} {facet}", both)).toContain("{facet} appears more than once");
+    expect(err("{term} {term}", both)).toContain("{term} appears more than once");
+    expect(err("Types by {facet}", both)).toContain("Missing {term}");
+    expect(err("{facet}", both)).toContain("Missing {term}");
+    expect(err("Types of {thing}", both)).toContain("{term} and {facet}");
+    expect(err("{term} {facet}", both)).toContain("every line");
+    expect(err("... {term} ... {facet}", both)).toContain("at least one word");
+    expect(err("Types by {facet}")).toContain("Unknown placeholder {facet}"); // without the option, facet is not known
+  });
+  it("literals around the facet are escaped", () => {
+    expect(groups("Is (it) {term}? by {facet}.", "Is (it) cat? by x.")).toMatchObject({ term: "cat", facet: "x" });
+    expect(groups("a+b {term} | {facet}", "a+b cat | tail")).toMatchObject({ term: "cat", facet: "tail" });
+  });
+  it("templateFromName shows <facet> as {facet}", () => {
+    expect(templateFromName("Types of <term> by <facet>")).toBe("Types of {term} by {facet}");
+    expect(templateFromName("<term> types by <facet>")).toBe("{term} types by {facet}");
+    expect(templateFromName("Types of <term>")).toBe("Types of {term}");
+  });
+  it("safe: two placeholders have no nested quantifier and a worst-case line is quick", () => {
+    const { source, re } = ok("a {term} b {facet} c {facet2}", { placeholders: ["term", "facet", "facet2"] });
+    expect(source).not.toMatch(/\)[*+]|\)\{|[*+?]\)[*+]/);
+    const line = "a " + "a b ".repeat(45) + "c";
+    const t = performance.now();
+    re.exec(line);
+    expect(performance.now() - t).toBeLessThan(100);
+    const r2 = ok("{term} by {facet} c", both).re;
+    const t2 = performance.now();
+    r2.exec("a ".repeat(100) + "by " + "b ".repeat(40));
+    expect(performance.now() - t2).toBeLessThan(100);
+  });
+  it("fuzz: random templates with {facet} never throw and never match slowly", () => {
+    let seed = 4242;
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+    const alphabet = ["a", "b", " ", "by", "{term}", "{facet}", "{", "}", "(", "*", "+", "?", ".", "\\", "|", "é", "{x}", "{facet}{term}"];
+    const lines = ["a ".repeat(100), "a by ".repeat(40), " ".repeat(200), "by ".repeat(60) + "a"];
+    let compiled = 0;
+    for (let n = 0; n < 1500; n++) {
+      let t = "";
+      for (let k = 0, len = 1 + Math.floor(rnd() * 18); k < len; k++) t += alphabet[Math.floor(rnd() * alphabet.length)];
+      const r = compileTemplate(t, both);
+      if ("error" in r) continue;
+      compiled++;
+      for (const line of lines) {
+        const s = performance.now();
+        r.re.exec(line);
+        expect(performance.now() - s, JSON.stringify(t)).toBeLessThan(80);
+      }
+    }
+    expect(compiled).toBeGreaterThan(20);
+  });
+});

@@ -59,8 +59,15 @@ describe("rendering", () => {
     expect(kinds[0].querySelector(".setting-item-name")!.textContent).toBe("Use the built-in patterns");
     expect(kinds[0].querySelector<HTMLInputElement>("input")!.checked).toBe(true);
     const ro = kinds.map((k) => k.querySelector<HTMLInputElement>("input[type=text]")).filter((i) => i?.readOnly);
-    expect(ro.map((i) => i!.value)).toEqual(["Types of {term}", "Kinds of {term}", "{term} types", "{term} kinds"]);
+    expect(ro.map((i) => i!.value)).toEqual([
+      "Types of {term} by {facet}", "Kinds of {term} by {facet}", "{term} types by {facet}", "{term} kinds by {facet}",
+      "Types of {term}", "Kinds of {term}", "{term} types", "{term} kinds",
+    ]);
     expect(block(t, "Properties").filter((k) => k.querySelector<HTMLInputElement>("input[type=text]")?.readOnly).map((k) => k.querySelector<HTMLInputElement>("input")!.value)).toEqual([
+      "Properties of {term} by {facet}",
+      "Qualities of {term} by {facet}",
+      "Characteristics of {term} by {facet}",
+      "Attributes of {term} by {facet}",
       "Properties of {term}",
       "Qualities of {term}",
       "Characteristics of {term}",
@@ -70,7 +77,17 @@ describe("rendering", () => {
       "{term} has the following characteristics",
     ]);
     const lines = (n: string) => block(t, n).filter((k) => k.querySelector<HTMLInputElement>("input[type=text]")?.readOnly).map((k) => k.querySelector<HTMLInputElement>("input")!.value);
-    expect(lines("Examples")).toEqual(["Eg. of {term}", "Example of {term}", "Examples of {term}", "{term} examples"]);
+    expect(lines("Examples")).toEqual([
+      "Examples of {term} by {facet}", "Example of {term} by {facet}", "{term} examples by {facet}",
+      "Eg. of {term}", "Example of {term}", "Examples of {term}", "{term} examples",
+    ]);
+    expect(lines("Parts").slice(0, 3)).toEqual(["Parts of {term} by {facet}", "Components of {term} by {facet}", "{term} parts by {facet}"]);
+  });
+  it("the description tells about {facet}", () => {
+    const { t } = tab();
+    const all = t.containerEl.textContent!;
+    expect(all).toContain("Types of {term} by {facet}");
+    expect(all).toContain("The list after it is always read the same way");
   });
   it("shows no word 'entry' or 'entries' and no regular expression syntax", () => {
     const { t } = tab({ relations: { templates: { taxonomy: ["Sorts of {term}"] } } });
@@ -170,6 +187,20 @@ describe("Test a line", () => {
     expect(out(t)).toContain("Subject: claim");
     expect(out(t)).toContain('built-in pattern "Types of {term}"');
   });
+  it("shows the facet when the line names one", () => {
+    const { t } = tab();
+    typeInto(box(t), "Kinds of claim by use case:");
+    expect(out(t)).toContain("Kinds of claim. Subject: claim. Facet: by use case.");
+    expect(out(t)).toContain('built-in pattern "Kinds of {term} by {facet}"');
+    typeInto(box(t), "Kinds of claim:");
+    expect(out(t)).not.toContain("Facet");
+  });
+  it("a template of your own may use {facet}", () => {
+    const { t } = tab({ relations: { templates: { taxonomy: ["Sorts of {term} along {facet}"] } } });
+    typeInto(box(t), "Sorts of claim along time");
+    expect(out(t)).toContain("Subject: claim. Facet: by time.");
+    expect(out(t)).toContain('your pattern "Sorts of {term} along {facet}"');
+  });
   it("says No relation for another line", () => {
     const { t } = tab();
     typeInto(box(t), "Hello there");
@@ -207,5 +238,10 @@ describe("helpers", () => {
     expect(templateMessage("").kind).toBe("hint");
     expect(templateMessage("x").kind).toBe("error");
     expect(templateMessage("x {term}").kind).toBe("ok");
+    expect(templateMessage("x {term} by {facet}")).toEqual({ kind: "ok", text: "Valid." });
+    expect(templateMessage("").text).toContain("{facet}");
+    expect(templateMessage("x {facet}").kind).toBe("error");
+    expect(templateMessage("x {term} {facet} {facet}").text).toContain("more than once");
+    expect(templateMessage("x {term} {other}").text).toContain("{term} and {facet}");
   });
 });

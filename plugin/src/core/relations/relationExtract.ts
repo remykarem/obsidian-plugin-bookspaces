@@ -7,7 +7,7 @@ import { readPieces, type ListItem, type Piece } from "./relationLines";
 import { parseMember } from "./relationMembers";
 import { resolveForms, resolveName, type Resolve } from "./relationResolve";
 import { plainText } from "./relationText";
-import { relationOf, type Relation } from "./relationTypes";
+import { makeGroup, relationOf, type Group, type Relation } from "./relationTypes";
 
 /** The lead-in a piece is, or null. A paragraph line needs its colon (bold may wrap it); a heading does not. */
 function leadOf(p: Piece, patterns: readonly LeadInPattern[]): LeadInHit | null {
@@ -18,6 +18,8 @@ function leadOf(p: Piece, patterns: readonly LeadInPattern[]): LeadInHit | null 
 
 interface Intro {
   hit: LeadInHit;
+  /** The list this lead-in introduces: where it was written and what it is called. */
+  group: Group;
   path: string;
   resolve: Resolve;
   out: Relation[];
@@ -30,7 +32,7 @@ function members(intro: Intro, items: ListItem[], whole = false): void {
   items.forEach((item, position) => {
     const m = parseMember(item.text, intro.resolve, whole);
     if (!m) return;
-    intro.out.push(relationOf({ tag: intro.hit.relation, subject, member: m.member, gloss: m.gloss, position, source: { path: intro.path, line: item.line } }));
+    intro.out.push(relationOf({ tag: intro.hit.relation, subject, member: m.member, gloss: m.gloss, position, source: { path: intro.path, line: item.line }, group: intro.group }));
   });
 }
 
@@ -42,7 +44,7 @@ const headingName = (text: string): string => plainText(withoutTrailingTags(text
  * else, when the title is bare or says something else, the nearest heading above when that names a defined term. Members are
  * the body's top-level list items (whole text as the name), else its paragraphs (lines on the next row join one).
  */
-function callout(p: Extract<Piece, { kind: "callout" }>, heading: string | null, ctx: Omit<Intro, "hit">, patterns: readonly LeadInPattern[]): void {
+function callout(p: Extract<Piece, { kind: "callout" }>, heading: string | null, ctx: Omit<Intro, "hit" | "group">, patterns: readonly LeadInPattern[]): void {
   const hit = testLeadIn(p.title, patterns);
   const titled = hit && hit.relation === "example" ? hit : null;
   let subject: LeadInHit | null = titled;
@@ -51,8 +53,9 @@ function callout(p: Extract<Piece, { kind: "callout" }>, heading: string | null,
     if (key) subject = { relation: "example", pattern: "heading", subject: heading, forms: [heading] };
   }
   if (!subject) return;
+  const group = groupOf(ctx.path, p.line, subject, heading);
   const lists = p.body.flatMap((b) => (b.kind === "list" ? b.items : []));
-  if (lists.length) return members({ ...ctx, hit: subject }, lists, true);
+  if (lists.length) return members({ ...ctx, hit: subject, group }, lists, true);
   const paras: ListItem[] = [];
   let end = -2; // the line the open paragraph ended on
   for (const b of p.body) {
@@ -61,15 +64,18 @@ function callout(p: Extract<Piece, { kind: "callout" }>, heading: string | null,
     else paras.push({ text: b.text, line: b.line, width: 0, children: [] });
     end = b.line;
   }
-  members({ ...ctx, hit: subject }, paras, true);
+  members({ ...ctx, hit: subject, group }, paras, true);
 }
 
+/** The list a lead-in at `line` introduces: named by its facet, else by the heading above it (null: none), else by the page. */
+const groupOf = (path: string, line: number, hit: LeadInHit, heading: string | null): Group => makeGroup({ path, line }, hit.facet, heading || null);
+
 /** A list item that is itself a lead-in (with a deeper list below it; no colon needed) introduces that list; items are visited at every depth. */
-function nested(items: ListItem[], ctx: Omit<Intro, "hit">, patterns: readonly LeadInPattern[]): void {
+function nested(items: ListItem[], ctx: Omit<Intro, "hit" | "group">, heading: string | null, patterns: readonly LeadInPattern[]): void {
   for (const item of items) {
     const hit = item.children.length ? testLeadIn(item.text, patterns) : null;
-    if (hit) members({ ...ctx, hit }, item.children);
-    nested(item.children, ctx, patterns);
+    if (hit) members({ ...ctx, hit, group: groupOf(ctx.path, item.line, hit, heading) }, item.children);
+    nested(item.children, ctx, heading, patterns);
   }
 }
 
@@ -82,15 +88,22 @@ export function extractRelations(text: string, path: string, resolve: Resolve, p
   try {
     const pieces = readPieces(String(text));
     const ctx = { path, resolve, out };
+    // `above[i]`: the nearest heading strictly above piece i (a lead-in that is itself a heading does not name its own list).
+    const above: (string | null)[] = [];
     let heading: string | null = null;
+    for (const p of pieces) {
+      above.push(heading);
+      if (p.kind === "heading") heading = headingName(p.text) || null;
+    }
     pieces.forEach((p, i) => {
-      if (p.kind === "heading") heading = headingName(p.text);
-      if (p.kind === "callout") return callout(p, heading, ctx, patterns);
+      if (p.kind === "callout") return callout(p, above[i], ctx, patterns);
       if (p.kind !== "list") return;
       const prev = i > 0 ? pieces[i - 1] : null;
       const hit = prev ? leadOf(prev, patterns) : null;
-      if (hit) members({ ...ctx, hit }, p.items);
-      nested(p.items, ctx, patterns);
+      if (hit && prev && (prev.kind === "para" || prev.kind === "heading")) {
+        members({ ...ctx, hit, group: groupOf(ctx.path, prev.line, hit, above[i - 1]) }, p.items);
+      }
+      nested(p.items, ctx, above[i], patterns);
     });
   } catch {
     /* a page is never worth a crash: what was read so far stands */

@@ -137,11 +137,11 @@ describe("sections", () => {
     const row = section(v, "kinds").querySelector<HTMLElement>(".bookspaces-relations-row")!;
     expect(row.getAttribute("title")).toBe("Queue › line 6");
   });
-  it("a merged edge lists every source in the hover", async () => {
+  it("a member in two lists is two rows, each with its own source in the hover", async () => {
     const r = await rig(makeWorld({ files: { "B/Again.md": "# Again\n\nTypes of queue:\n- **deque**\n" } }));
     const v = await mountView(r, { root: "B", term: "queue" });
-    const row = Array.from(section(v, "kinds").querySelectorAll<HTMLElement>(".bookspaces-relations-row")).find((x) => x.textContent!.includes("deque"))!;
-    expect(row.getAttribute("title")!.split("\n")).toEqual(["Queue › line 7", "Again › line 4"]);
+    const rows = Array.from(section(v, "kinds").querySelectorAll<HTMLElement>(".bookspaces-relations-row")).filter((x) => x.textContent!.includes("deque"));
+    expect(rows.map((x) => x.getAttribute("title"))).toEqual(["Queue › line 7", "Again › line 4"]);
   });
 });
 
@@ -355,5 +355,62 @@ describe("live updates and touch", () => {
     r.model.booksChanged();
     await settle(200);
     expect(q(v, ".bookspaces-relations-hint").textContent).toBe("Relations are turned off for this Bookspace.");
+  });
+});
+
+describe("groups: one per list", () => {
+  const heads = (v: RelationsView, key: string) => Array.from(section(v, key).querySelectorAll<HTMLElement>(".bookspaces-relations-group-head")).map((h) => h.textContent);
+  const headParts = (v: RelationsView, key: string) =>
+    Array.from(section(v, key).querySelectorAll<HTMLElement>(".bookspaces-relations-group-head")).map((h) => [h.querySelector(".bookspaces-relations-group-label")!.textContent, h.querySelector(".bookspaces-relations-group-count")!.textContent]);
+
+  it("a single plain group has no header and looks as it always did", async () => {
+    const v = await mountView(await rig(), { root: "B", term: "graph" });
+    expect(heads(v, "kinds")).toEqual([]);
+    expect(rowNames(section(v, "kinds"))).toEqual(["dag"]);
+    expect(section(v, "kinds").querySelector(".bookspaces-relations-count")!.textContent).toBe("1");
+  });
+  it("two lists of one term are two groups: headers (heading text) with their own counts; the section counts distinct members", async () => {
+    const v = await mountView(await rig(), { root: "B", term: "queue" });
+    expect(headParts(v, "kinds")).toEqual([["Queue", "3"], ["Alias", "1"]]);
+    expect(section(v, "kinds").querySelector(".bookspaces-relations-count")!.textContent).toBe("4");
+    expect(rowNames(section(v, "kinds"))).toEqual(["priority queue", "deque", "circular buffer variant", "ring queue"]);
+  });
+  it("a single group that names a facet has a header: by <facet>", async () => {
+    const files = { "B/Facet.md": "# Facet\n\nTypes of stack by use case:\n- **deque**\n" };
+    const v = await mountView(await rig(makeWorld({ files })), { root: "B", term: "stack" });
+    expect(headParts(v, "kinds")).toEqual([["by use case", "1"]]);
+  });
+  it("a group with no heading above is named by its page's title; a facet beats a heading", async () => {
+    const files = { "B/NoHead.md": "Types of stack:\n- **deque**\n\n# Order\n\nTypes of stack by delivery:\n- **head**\n\nTypes of stack:\n- **tail**\n" };
+    const v = await mountView(await rig(makeWorld({ files })), { root: "B", term: "stack" });
+    expect(headParts(v, "kinds")).toEqual([["Order", "1"], ["by delivery", "1"], ["Order", "1"]]); // the first has no heading above: its page's title (the page's first heading, "Order")
+  });
+  it("the same member in two groups is two rows and counts once in the section", async () => {
+    const files = { "B/Two.md": "# Two\n\nTypes of stack by a:\n- **deque**\n\nTypes of stack by b:\n- **deque**\n" };
+    const v = await mountView(await rig(makeWorld({ files })), { root: "B", term: "stack" });
+    expect(rowNames(section(v, "kinds"))).toEqual(["deque", "deque"]);
+    expect(headParts(v, "kinds")).toEqual([["by a", "1"], ["by b", "1"]]);
+    expect(section(v, "kinds").querySelector(".bookspaces-relations-count")!.textContent).toBe("1");
+  });
+  it("an inverse section shows the parent's lists as groups", async () => {
+    const files = { "B/Inv.md": "# Inv\n\nTypes of stack by use case:\n- **deque**\n" };
+    const v = await mountView(await rig(makeWorld({ files })), { root: "B", term: "deque" });
+    expect(headParts(v, "kindOf").some(([l]) => l === "by use case")).toBe(true);
+  });
+  it("drill-down: an expanded member shows its own groups, headers when there is more than one", async () => {
+    const files = { "B/Drill.md": "# Drill\n\nTypes of deque by size:\n- **head**\n\nTypes of deque by age:\n- **tail**\n" };
+    const v = await mountView(await rig(makeWorld({ files })), { root: "B", term: "queue" });
+    const deque = Array.from(section(v, "kinds").querySelectorAll<HTMLElement>(".bookspaces-relations-row")).find((x) => x.textContent!.startsWith("deque"))!;
+    deque.querySelector<HTMLElement>(".bookspaces-relations-twist")!.click();
+    const nested = Array.from(section(v, "kinds").querySelectorAll<HTMLElement>(".bookspaces-relations-children .bookspaces-relations-group-head")).map((h) => h.textContent);
+    expect(nested).toEqual(["by size1", "by age1"]);
+    expect(Array.from(section(v, "kinds").querySelectorAll(".bookspaces-relations-children .bookspaces-relations-link")).map((x) => x.textContent)).toEqual(["head", "tail"]);
+  });
+  it("drill-down of one plain list has no header", async () => {
+    const files = { "B/Drill.md": "# Drill\n\nTypes of deque:\n- **head**\n" };
+    const v = await mountView(await rig(makeWorld({ files })), { root: "B", term: "queue" });
+    const deque = Array.from(section(v, "kinds").querySelectorAll<HTMLElement>(".bookspaces-relations-row")).find((x) => x.textContent!.startsWith("deque"))!;
+    deque.querySelector<HTMLElement>(".bookspaces-relations-twist")!.click();
+    expect(section(v, "kinds").querySelectorAll(".bookspaces-relations-children .bookspaces-relations-group-head").length).toBe(0);
   });
 });

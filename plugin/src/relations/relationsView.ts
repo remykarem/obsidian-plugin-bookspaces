@@ -3,8 +3,8 @@
 
 import { ItemView, Keymap, TFile, setIcon, debounce, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import {
-  RELATION_TAGS, labelsOf, memberKey, normKey, sectionOf,
-  type Member, type RelationGraph, type RelationItem, type RelationTag, type RelationTree, type SectionKey, type Source, type TermKey,
+  RELATION_TAGS, distinctMembers, labelsOf, labelText, memberKey, normKey, sectionOf,
+  type Group, type GroupLabel, type Member, type RelationGraph, type RelationGroup, type RelationTag, type RelationTreeGroup, type SectionKey, type Source, type TermKey,
 } from "../core/relations";
 import { openAtTarget, openFromGeneratedView, openGlossary, openGlossaryEntry } from "../glossary";
 import { loadedBooksNow, loadBooks } from "../vault/books";
@@ -36,7 +36,13 @@ const SECTIONS: SectionSpec[] = RELATION_TAGS.flatMap((tag) => [
 /** Sections that take a place only when they have items (the others are always listed, dimmed when empty). */
 const SHOWN_WHEN_FILLED: ReadonlySet<SectionKey> = new Set<SectionKey>(["exampleOf"]);
 
-/** What a row is drawn from: a member and where it came from; `kids` gives the rows under it (null: none). */
+/** One list to draw: its group and its rows. */
+interface GroupSpec {
+  group: Group;
+  rows: RowSpec[];
+}
+
+/** What a row is drawn from: a member and where it came from; `kids` gives the lists under it. */
 interface RowSpec {
   member: Member;
   gloss: string;
@@ -45,7 +51,7 @@ interface RowSpec {
   down: boolean;
   /** Whether a chevron is shown. */
   expandable: boolean;
-  kids: () => RelationTree[];
+  kids: () => GroupSpec[];
 }
 
 // Every own field and method is prefixed `rl`: Obsidian's View has members (open, close, load, file, ...) that a clash would break.
@@ -170,9 +176,9 @@ export class RelationsView extends ItemView {
     }
     const choices = loadSectionChoices(this.app);
     for (const s of SECTIONS) {
-      const items = rel[s.key];
-      if (!items.length && SHOWN_WHEN_FILLED.has(s.key)) continue;
-      this.rlSection(s, items, choices[s.key] ?? items.length > 0, { root, graph, terms });
+      const groups = rel[s.key];
+      if (!groups.length && SHOWN_WHEN_FILLED.has(s.key)) continue;
+      this.rlSection(s, groups, choices[s.key] ?? groups.length > 0, { root, graph, terms });
     }
   }
 
@@ -186,31 +192,72 @@ export class RelationsView extends ItemView {
     this.rlBody.createDiv({ cls: "bookspaces-hint bookspaces-relations-hint", text });
   }
 
-  private rlSection(s: SectionSpec, items: RelationItem[], open: boolean, ctx: Ctx): void {
+  private rlSection(s: SectionSpec, groups: RelationGroup[], open: boolean, ctx: Ctx): void {
+    const count = distinctMembers(groups); // a member listed in two groups counts once; each group header counts its own
     const sec = this.rlBody.createDiv({ cls: "bookspaces-relations-section" });
-    sec.toggleClass("is-empty", items.length === 0);
+    sec.toggleClass("is-empty", groups.length === 0);
     sec.toggleClass("is-open", open);
     sec.dataset.section = s.key;
     const head = sec.createEl("button", { cls: "bookspaces-relations-section-head" });
     head.setAttribute("aria-expanded", String(open));
     setIcon(head.createSpan({ cls: "bookspaces-relations-chevron" }), open ? "chevron-down" : "chevron-right");
     head.createSpan({ cls: "bookspaces-relations-section-label", text: s.label });
-    head.createSpan({ cls: "bookspaces-relations-count", text: String(items.length) });
+    head.createSpan({ cls: "bookspaces-relations-count", text: String(count) });
     head.addEventListener("click", () => {
       saveSectionChoice(this.app, s.key, !open);
       this.rlDraw();
     });
     if (!open) return;
     const list = sec.createDiv({ cls: "bookspaces-relations-items" });
-    if (!items.length) return void list.createDiv({ cls: "bookspaces-relations-none", text: "None" });
-    for (const it of items) {
-      const memberTerm = it.member.tag === "term" ? it.member.term : null;
-      this.rlRow(list, ctx, `${s.key}`, 0, {
-        member: it.member, gloss: it.gloss, sources: it.sources, tag: s.tag, down: s.down,
-        expandable: s.down && memberTerm !== null && ctx.graph.children(memberTerm, s.tag).length > 0,
-        kids: () => (memberTerm ? ctx.graph.subtree(memberTerm, s.tag, { maxDepth: DRILL_DEPTH }).children : []),
-      });
+    if (!groups.length) return void list.createDiv({ cls: "bookspaces-relations-none", text: "None" });
+    const specs: GroupSpec[] = groups.map((g) => ({
+      group: g,
+      rows: g.items.map((it) => {
+        const memberTerm = it.member.tag === "term" ? it.member.term : null;
+        return {
+          member: it.member, gloss: it.gloss, sources: it.sources, tag: s.tag, down: s.down,
+          expandable: s.down && memberTerm !== null && ctx.graph.childGroups(memberTerm, s.tag).length > 0,
+          kids: () => (memberTerm ? this.rlTreeGroups(ctx.graph.subtree(memberTerm, s.tag, { maxDepth: DRILL_DEPTH }).groups, s.tag) : []),
+        };
+      }),
+    }));
+    this.rlGroups(list, ctx, s.key, 0, specs);
+  }
+
+  /** The lists under a tree node as specs to draw: each member's own lists come from the tree, one level at a time. */
+  private rlTreeGroups(groups: RelationTreeGroup[], tag: RelationTag): GroupSpec[] {
+    return groups.map((g) => ({
+      group: g.group,
+      rows: g.children.map((c) => ({
+        member: c.node, gloss: c.gloss, sources: c.sources, tag, down: true,
+        expandable: c.groups.length > 0,
+        kids: () => this.rlTreeGroups(c.groups, tag),
+      })),
+    }));
+  }
+
+  /** A header above a list only when there is more than one list, or the single list names a facet; one plain list looks as it always did. */
+  private rlGroups(host: HTMLElement, ctx: Ctx, path: string, level: number, groups: GroupSpec[]): void {
+    for (const g of groups) {
+      const heads = groups.length > 1 || g.group.label.tag === "facet";
+      if (heads) {
+        const h = host.createDiv({ cls: "bookspaces-relations-group-head" });
+        h.style.setProperty("--bookspaces-relations-level", String(level));
+        h.setAttribute("title", this.rlWhere(g.group.source));
+        h.createSpan({ cls: "bookspaces-relations-group-label", text: this.rlGroupLabel(g.group.label) });
+        h.createSpan({ cls: "bookspaces-relations-group-count", text: String(new Set(g.rows.map((r) => memberKey(r.member))).size) });
+      }
+      for (const row of g.rows) this.rlRow(host, ctx, `${path}/${g.group.id}`, level, row);
     }
+  }
+
+  /** What a group is called: `by <facet>`, the heading's text, or the title of its page. */
+  private rlGroupLabel(l: GroupLabel): string {
+    const text = labelText(l);
+    if (text !== null) return text;
+    const path = l.tag === "page" ? l.path : "";
+    const f = this.app.vault.getAbstractFileByPath(path);
+    return f instanceof TFile ? pageTitle(this.app, f) : path;
   }
 
   private rlRow(host: HTMLElement, ctx: Ctx, path: string, level: number, spec: RowSpec): void {
@@ -245,17 +292,7 @@ export class RelationsView extends ItemView {
     if (first) this.rlIconButton(row, "bookspaces-relations-source", "file-text", `Open ${this.rlWhere(first)}`, () => this.rlOpenSource(first));
     if (!open) return;
     const kids = node.createDiv({ cls: "bookspaces-relations-children" });
-    for (const k of spec.kids()) this.rlNested(kids, ctx, id, level + 1, m.tag === "term" ? m.term : "", spec.tag, k);
-  }
-
-  /** A row of the drill-down tree: its sources come from the graph (the tree holds members and glosses only). */
-  private rlNested(host: HTMLElement, ctx: Ctx, path: string, level: number, parent: TermKey, tag: RelationTag, node: RelationTree): void {
-    const sources = ctx.graph.children(parent, tag).find((c) => memberKey(c.member) === memberKey(node.node))?.sources ?? [];
-    this.rlRow(host, ctx, path, level, {
-      member: node.node, gloss: node.gloss, sources, tag, down: true,
-      expandable: node.children.length > 0,
-      kids: () => node.children,
-    });
+    this.rlGroups(kids, ctx, id, level + 1, spec.kids());
   }
 
   private rlIconButton(host: HTMLElement, cls: string, icon: string, label: string, onClick: () => void): void {

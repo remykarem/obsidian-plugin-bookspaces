@@ -169,7 +169,8 @@ describe("the per-page cache and invalidation", () => {
     const r = await ready();
     const g = r.model.graphFor("B");
     expect(r.model.graphFor("B")).toBe(g);
-    expect(g.of("queue").kinds.length).toBe(4);
+    expect(g.of("queue").kinds.map((x) => x.items.length)).toEqual([3, 1]); // the list on Queue and the list on Alias (the alias "line")
+    expect(g.children("queue", "taxonomy")).toHaveLength(4);
   });
 
   it("subscribers hear about progress and can unsubscribe", async () => {
