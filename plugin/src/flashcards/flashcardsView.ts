@@ -2,6 +2,7 @@
 
 import { Component, ItemView, Platform, debounce, setIcon, type TAbstractFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { VIEW_TYPE_FLASHCARDS } from "../core/viewTypes";
+import { cardFaces, cleanLayout, defaultLayout, type FlashcardField, type FlashcardLayout } from "../core/flashcardFields";
 import { bookLabel, loadBooks, type LoadedBook } from "../vault/books";
 import { buildDeck, counterText, nextIndex, pruneDeck, prevIndex, shuffle, type Card, type Rng } from "./deck";
 import type { FlashcardSource, FlashcardSourceId } from "./flashcardsSource";
@@ -20,6 +21,8 @@ export class FlashcardsView extends ItemView {
   private fcSources: Record<FlashcardSourceId, FlashcardSource> = { glossary: glossarySource(this.app), quotes: quotesSource(this.app), concepts: conceptsSource(this.app) };
   /** What the cards are made from; kept in the view state, so the tab restores. A state without it is the Glossary (older tabs). */
   private fcSource: FlashcardSource = this.fcSources.glossary;
+  /** Which fields go on which page; kept in the view state so a restored tab keeps it. Chosen in the modal, never saved elsewhere. */
+  private fcLayout: FlashcardLayout = defaultLayout("glossary");
   /** Owns the rendered content of the card on screen. */
   private fcOwner: Component | null = null;
   /** Numbers each read, so a slow one that was overtaken does not draw over a newer one. */
@@ -49,7 +52,7 @@ export class FlashcardsView extends ItemView {
     return "layers";
   }
   getState(): Record<string, unknown> {
-    return { root: this.fcRoot, source: this.fcSource.id };
+    return { root: this.fcRoot, source: this.fcSource.id, layout: this.fcLayout };
   }
   /** Called each time the view is opened (also for the same book): the deck is built and shuffled again. */
   async setState(state: unknown, _result?: ViewStateResult): Promise<void> {
@@ -57,6 +60,7 @@ export class FlashcardsView extends ItemView {
     this.fcRoot = typeof root === "string" ? root : null;
     const id = (state as { source?: unknown } | null)?.source;
     this.fcSource = id === "quotes" ? this.fcSources.quotes : id === "concepts" ? this.fcSources.concepts : this.fcSources.glossary;
+    this.fcLayout = cleanLayout(this.fcSource.id, (state as { layout?: unknown } | null)?.layout);
     this.fcSeq++; // a read for the previous source must not draw
     this.fcTitle = "";
     this.fcDeck = null;
@@ -144,7 +148,7 @@ export class FlashcardsView extends ItemView {
     const off = this.fcSource.unavailable(loaded);
     if (off) return this.fcMessage(off);
     const seq = ++this.fcSeq;
-    const d = await this.fcSource.load(loaded, this.fcBooks);
+    const d = await this.fcSource.load(loaded, this.fcBooks, this.fcLayout);
     if (seq !== this.fcSeq) return;
     if (this.fcDeck === null) {
       if (d.loading) return this.fcMessage("Loading…");
@@ -226,25 +230,38 @@ export class FlashcardsView extends ItemView {
     el.setAttribute("aria-pressed", "false");
     const inner = el.createDiv({ cls: "bookspaces-fc-inner" });
     inner.setAttribute("aria-live", "polite");
-    if (card.front) {
-      const front = inner.createDiv({ cls: "bookspaces-fc-face bookspaces-fc-front" });
-      front.createDiv({ cls: "bookspaces-fc-term", text: card.front });
+    const faces = this.fcFacesOf(card);
+    if (faces.length === 2) {
+      this.fcDrawFace(inner.createDiv({ cls: "bookspaces-fc-face bookspaces-fc-front" }), card, faces[0], "bookspaces-fc-stack");
     } else {
-      // Nothing to ask: the card is only its answer, already showing, and a tap does nothing.
+      // One page to show (one page chosen, or the other is empty for this card): the card is only that face, already showing, and a tap does nothing.
       el.addClass("bookspaces-fc-frontless");
       el.setAttribute("aria-label", "Card");
       el.removeAttribute("aria-pressed");
       el.removeAttribute("role");
     }
-    this.fcBuildBack(inner.createDiv({ cls: "bookspaces-fc-face bookspaces-fc-back" }), card);
+    const last = faces[faces.length - 1];
+    const back = inner.createDiv({ cls: "bookspaces-fc-face bookspaces-fc-back" });
+    this.fcDrawFace(back, card, last, "bookspaces-fc-text");
+    this.fcAddFrom(back, card);
     el.addEventListener("click", () => this.fcFlip());
     this.fcApplyFlip(el);
     return el;
   }
 
-  private fcBuildBack(back: HTMLElement, card: Card): void {
-    const text = back.createDiv({ cls: "bookspaces-fc-text" });
-    this.fcSource.drawBack(text, card, this.fcOwner!);
+  /** The fields of each face of a card: its layout's pages without the fields (and pages) it has nothing for. */
+  private fcFacesOf(card: Card): FlashcardField[][] {
+    return cardFaces(this.fcLayout, (f) => this.fcSource.fieldText(card, f, this.fcLayout).trim() !== "");
+  }
+
+  /** A face's fields, stacked in page order, in a text area that scrolls when they are long. */
+  private fcDrawFace(face: HTMLElement, card: Card, fields: readonly FlashcardField[], cls: string): void {
+    const text = face.createDiv({ cls });
+    const ctx = { owner: this.fcOwner!, layout: this.fcLayout, page: fields };
+    for (const f of fields) this.fcSource.drawField(text.createDiv({ cls: "bookspaces-fc-field", attr: { "data-field": f } }), card, f, ctx);
+  }
+
+  private fcAddFrom(back: HTMLElement, card: Card): void {
     const from = back.createEl("button", { cls: "bookspaces-fc-from", text: `from ${card.from}` });
     from.addEventListener("click", (ev) => {
       ev.stopPropagation(); // opening the page must not flip the card
@@ -257,7 +274,8 @@ export class FlashcardsView extends ItemView {
   }
 
   private fcFlip(): void {
-    if (!this.fcDeck?.[this.fcPos]?.front) return; // a card without a front has no other side
+    const card = this.fcDeck?.[this.fcPos];
+    if (!card || this.fcFacesOf(card).length < 2) return; // a card of one page has no other side
     this.fcFlipped = !this.fcFlipped;
     const el = this.fcCardEl();
     if (el) this.fcApplyFlip(el);

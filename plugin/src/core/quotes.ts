@@ -2,6 +2,7 @@
 
 import { crumbText, type PageCrumb } from "./tags";
 import { tagsOf } from "./quoteTags";
+import { headingsByLine } from "./headings";
 
 /** One quote of a page. */
 export interface Quote {
@@ -13,6 +14,8 @@ export interface Quote {
   reference?: string;
   /** The `#tags` of the comment, without the `#`; absent when there are none. */
   tags?: string[];
+  /** The plain text of the closest heading above the quote (any level); absent when there is none. */
+  heading?: string;
   /** 0-based line of the quote's first `>` line. */
   line: number;
   /** Offsets in the page text: the start of the first `>` line (its indent excluded) and the end of the last one. */
@@ -100,6 +103,7 @@ export function extractQuotes(text: string): Quote[] {
     starts.push(at);
     at += l.length + 1;
   }
+  const heads = headingsByLine(lines);
   const out: Quote[] = [];
   let fence: string | null = null; // the fence character and length that closes the open block
   let i = bodyStart(lines);
@@ -123,6 +127,7 @@ export function extractQuotes(text: string): Quote[] {
     let j = i;
     while (j + 1 < lines.length && QUOTE_LINE.test(lines[j + 1])) j++;
     const q = quoteOf(lines, starts, i, j);
+    if (q && heads[i]) q.heading = heads[i];
     if (q) out.push(q);
     i = j + 1;
   }

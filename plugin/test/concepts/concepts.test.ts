@@ -461,7 +461,7 @@ describe("Flashcards from Concepts", () => {
   it("builds the deck, titles the tab, and persists the source", async () => {
     const app = await conceptVault();
     const v = await fcView(app, { root: "Guide", source: "concepts" });
-    expect(stateOf(v)).toEqual({ root: "Guide", source: "concepts" });
+    expect(stateOf(v)).toEqual({ root: "Guide", source: "concepts", layout: { pages: 2, page1: ["term"], page2: ["definition"] } });
     expect(v.getDisplayText()).toBe("Flashcards · Concepts · Guide");
     expect(v.contentEl.querySelector(".bookspaces-fc-count")?.textContent).toBe("1 / 3");
     const terms = new Set<string>();

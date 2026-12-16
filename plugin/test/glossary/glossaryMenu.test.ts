@@ -21,7 +21,7 @@ describe("Glossary page ••• menu", () => {
     expect(menu.find("Flashcards").icon).toBe("layers");
   });
 
-  it("choosing Flashcards opens the Flashcards view for this book in the main area", async () => {
+  it("choosing Flashcards asks how the cards look first: nothing opens until Start (see flashcardsModal.test.ts)", async () => {
     const app = makeVault();
     const v = new GlossaryView(new FakeLeaf(app) as unknown as WorkspaceLeaf);
     await v.setState({ root: "Notes" });
@@ -29,7 +29,7 @@ describe("Glossary page ••• menu", () => {
     v.onPaneMenu(menu as never, "tab-header");
     menu.click("Flashcards");
     await settle();
-    expect(app.workspace.viewStates).toEqual([{ type: "bookspaces-flashcards", state: { root: "Notes" }, active: true }]);
+    expect(app.workspace.viewStates).toEqual([]);
   });
 
   it("adds nothing without a book", () => {

@@ -2,6 +2,7 @@
 export { GlossaryView } from "./glossaryView";
 export { VIEW_TYPE_GLOSSARY, openGlossary, openGeneratedView, openFromGeneratedView } from "./glossaryOpen";
 export { openAtTarget, openGlossaryEntry, type Locate, type Target } from "./glossaryJump";
+export { FlashcardsModal, openFlashcardsDialog } from "./flashcardsModal";
 export { drawSentence } from "./glossaryText";
 export { GlossaryPanel } from "./glossaryPanel";
 export { GlossaryModel } from "./glossaryModel";

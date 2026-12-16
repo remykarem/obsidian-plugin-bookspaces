@@ -69,7 +69,7 @@ describe("Flashcards from Quotes", () => {
   it("titles itself with the source and deals every quote once, rendering the back as Markdown", async () => {
     const v = await mount(await vault());
     expect(v.getDisplayText()).toBe("Flashcards · Quotes · Guide");
-    expect(v.getState()).toEqual({ root: "Guide", source: "quotes" });
+    expect(v.getState()).toEqual({ root: "Guide", source: "quotes", layout: { pages: 2, page1: ["comment"], page2: ["quote"] } });
     expect($(v, ".bookspaces-fc-count")!.textContent).toBe("1 / 2");
     expect(MarkdownRenderer.calls.map((c) => c.md)).toContain(back(v));
     expect(new Set([back(v), (next(v), back(v))])).toEqual(new Set(["**Bold** quote", "bare quote"]));
@@ -146,12 +146,12 @@ describe("state and restore for both sources", () => {
     const q = await mount(app);
     const saved = q.getState();
     const again = await mount(app, saved);
-    expect(again.getState()).toEqual({ root: "Guide", source: "quotes" });
+    expect(again.getState()).toEqual({ root: "Guide", source: "quotes", layout: { pages: 2, page1: ["comment"], page2: ["quote"] } });
     expect(again.getDisplayText()).toBe("Flashcards · Quotes · Guide");
     const g = await mount(app, { root: "Guide", source: "glossary" });
     expect(g.getDisplayText()).toBe("Flashcards · Glossary · Guide");
     const old = await mount(app, { root: "Guide" });
-    expect(old.getState()).toEqual({ root: "Guide", source: "glossary" });
+    expect(old.getState()).toEqual({ root: "Guide", source: "glossary", layout: { pages: 2, page1: ["term"], page2: ["definition"] } });
     expect(await mount(app, { root: "Guide", source: "bogus" })).toBeTruthy();
   });
 
@@ -180,7 +180,7 @@ describe("Quotes page ••• menu", () => {
     expect(menu.titles).toEqual(["Standard pane item", "Flashcards"]);
     expect(menu.find("Flashcards").icon).toBe("layers");
   });
-  it("choosing it opens the Flashcards view from Quotes for this book", async () => {
+  it("choosing it asks how the cards look first: nothing opens until Start (see flashcardsModal.test.ts)", async () => {
     const app = makeVault();
     const v = view(app);
     await v.setState({ root: "Notes" });
@@ -188,7 +188,7 @@ describe("Quotes page ••• menu", () => {
     v.onPaneMenu(menu as never, "tab-header");
     menu.click("Flashcards");
     await settle();
-    expect(app.workspace.viewStates).toEqual([{ type: "bookspaces-flashcards", state: { root: "Notes", source: "quotes" }, active: true }]);
+    expect(app.workspace.viewStates).toEqual([]);
   });
   it("adds nothing without a book", () => {
     const menu = new Menu();

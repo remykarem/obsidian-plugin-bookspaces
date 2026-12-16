@@ -9,6 +9,10 @@ export interface Card<T = unknown> {
   backBold?: readonly [number, number];
   /** Other forms of the term (its aliases), shown on the back above the answer. */
   also?: readonly string[];
+  /** The plain text of the nearest heading above the term or quote on its page, when the layout asked for it. */
+  heading?: string;
+  /** The title of the page it comes from (the "Page title" field). */
+  pageTitle?: string;
   /** Where the card comes from, shown under the answer. */
   from: string;
   source: T;

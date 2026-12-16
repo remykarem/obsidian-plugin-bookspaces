@@ -321,7 +321,7 @@ describe("state and restore", () => {
   it("getState keeps the book root and the source; setState before or after onOpen both work", async () => {
     const app = await vault();
     const v = await mountView(app);
-    expect(v.getState()).toEqual({ root: "Guide", source: "glossary" });
+    expect(v.getState()).toEqual({ root: "Guide", source: "glossary", layout: { pages: 2, page1: ["term"], page2: ["definition"] } });
     const restored = await mountView(app, { root: null });
     expect(restored.contentEl.textContent).toBe("This book is no longer available.");
     await restored.setState(v.getState());
@@ -329,7 +329,7 @@ describe("state and restore", () => {
     expect(count(restored)).toBe("1 / 4");
     expect(restored.getDisplayText()).toBe("Flashcards · Glossary · Guide");
     await restored.setState(null);
-    expect(restored.getState()).toEqual({ root: null, source: "glossary" });
+    expect(restored.getState()).toEqual({ root: null, source: "glossary", layout: { pages: 2, page1: ["term"], page2: ["definition"] } });
   });
 
   it("a state saved before there was a source (just the root) restores as the Glossary", async () => {
@@ -337,7 +337,7 @@ describe("state and restore", () => {
     await restored.setState({ root: "Guide" });
     await settle(600);
     expect(count(restored)).toBe("1 / 4");
-    expect(restored.getState()).toEqual({ root: "Guide", source: "glossary" });
+    expect(restored.getState()).toEqual({ root: "Guide", source: "glossary", layout: { pages: 2, page1: ["term"], page2: ["definition"] } });
   });
 
   it("onOpen is idempotent: calling it again leaves one card and one set of buttons", async () => {

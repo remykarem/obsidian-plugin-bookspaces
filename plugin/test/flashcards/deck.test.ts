@@ -107,7 +107,7 @@ describe("cards from glossary lines", () => {
 
   it("front is the term, back the sentence with its bold range, from the page title", () => {
     const e = entry({});
-    expect(cardFromGlossary(e)).toEqual({ front: "Cache", back: "A cache is fast.", backBold: [2, 7], from: "Intro", source: e });
+    expect(cardFromGlossary(e)).toEqual({ front: "Cache", back: "A cache is fast.", backBold: [2, 7], pageTitle: "Intro", from: "Intro", source: e });
   });
 
   it("a lone term has an empty back but still says where it is from", () => {

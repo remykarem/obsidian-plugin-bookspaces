@@ -1,8 +1,7 @@
 // The Quotes page: a read-only view generated from the quotes in a book's pages. Nothing is written to the vault.
 
 import { Component, ItemView, MarkdownRenderer, Menu, type TAbstractFile, type ViewStateResult, type WorkspaceLeaf, debounce } from "obsidian";
-import { VIEW_TYPE_FLASHCARDS } from "../core/viewTypes";
-import { openGeneratedView } from "../glossary";
+import { openFlashcardsDialog } from "../glossary";
 import { hasAllTags, stripTags } from "../core/quoteTags";
 import { filterQuotes, isLongQuote, type PageQuote } from "../core/quotes";
 import { loadBooks, type LoadedBook } from "../vault/books";
@@ -60,7 +59,7 @@ export class QuotesView extends ItemView {
     const root = this.qtRoot;
     if (root === null) return;
     menu.addItem((item) =>
-      item.setTitle("Flashcards").setIcon("layers").onClick(() => void openGeneratedView(this.app, VIEW_TYPE_FLASHCARDS, root, { source: "quotes" })),
+      item.setTitle("Flashcards").setIcon("layers").onClick(() => openFlashcardsDialog(this.app, root, "quotes")),
     );
   }
 

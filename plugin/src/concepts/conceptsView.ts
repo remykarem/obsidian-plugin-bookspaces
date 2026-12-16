@@ -2,9 +2,8 @@
 
 import { alsoText } from "../core/aliasText";
 import { Component, ItemView, MarkdownRenderer, Menu, type TAbstractFile, type ViewStateResult, type WorkspaceLeaf, debounce } from "obsidian";
-import { VIEW_TYPE_FLASHCARDS } from "../core/viewTypes";
 import { filterConcepts } from "../core/concepts";
-import { conceptsPath, openFromGeneratedView, openGeneratedView, openGlossaryEntry } from "../glossary";
+import { conceptsPath, openFlashcardsDialog, openFromGeneratedView, openGlossaryEntry } from "../glossary";
 import { loadBooks, type LoadedBook } from "../vault/books";
 import { isInside } from "../vault/vaultIndex";
 import { ConceptsModel, type ConceptRow } from "./conceptsModel";
@@ -57,7 +56,7 @@ export class ConceptsView extends ItemView {
     const root = this.cnRoot;
     if (root === null) return;
     menu.addItem((item) =>
-      item.setTitle("Flashcards").setIcon("layers").onClick(() => void openGeneratedView(this.app, VIEW_TYPE_FLASHCARDS, root, { source: "concepts" })),
+      item.setTitle("Flashcards").setIcon("layers").onClick(() => openFlashcardsDialog(this.app, root, "concepts")),
     );
   }
 

@@ -1,7 +1,6 @@
 // The Glossary page: a read-only view generated from a book's boldfaced terms. Nothing is written to the vault.
 
 import { ItemView, type Menu, type TAbstractFile, type TFile, type ViewStateResult, type WorkspaceLeaf, debounce } from "obsidian";
-import { VIEW_TYPE_FLASHCARDS } from "../core/viewTypes";
 import { bookLabel, loadBooks, type LoadedBook } from "../vault/books";
 import { MANIFEST_NAME } from "../vault/vaultIndex";
 import { seeText } from "../core/aliasText";
@@ -9,7 +8,8 @@ import { NO_DEFINITION_TEXT, groupByLetter, isAlias, type GlossaryEntry } from "
 import { openGlossaryEntry } from "./glossaryJump";
 import { GlossaryModel } from "./glossaryModel";
 import { drawSentence } from "./glossaryText";
-import { VIEW_TYPE_GLOSSARY, openFromGeneratedView, openGeneratedView } from "./glossaryOpen";
+import { VIEW_TYPE_GLOSSARY, openFromGeneratedView } from "./glossaryOpen";
+import { openFlashcardsDialog } from "./flashcardsModal";
 import { revealEntry } from "./glossaryReveal";
 import { importedBooks, type MentionedEntry } from "./importedTerms";
 
@@ -68,7 +68,7 @@ export class GlossaryView extends ItemView {
     const root = this.root;
     if (root === null) return;
     menu.addItem((item) =>
-      item.setTitle("Flashcards").setIcon("layers").onClick(() => void openGeneratedView(this.app, VIEW_TYPE_FLASHCARDS, root)),
+      item.setTitle("Flashcards").setIcon("layers").onClick(() => openFlashcardsDialog(this.app, root, "glossary")),
     );
   }
 

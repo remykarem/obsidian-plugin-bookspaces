@@ -5,7 +5,7 @@ import type { Card } from "./deck";
 
 /** Front: the term. Back: the sentence with the term in bold (nothing for a term alone on its page), from the page title; the term's aliases (never cards of their own) above it. */
 export function cardFromGlossary(e: GlossaryEntry): Card<GlossaryEntry> {
-  return { front: e.term, back: e.lone ? "" : e.sentence, backBold: e.lone ? undefined : e.hl, ...(e.aliases?.length ? { also: e.aliases } : {}), from: e.title, source: e };
+  return { front: e.term, back: e.lone ? "" : e.sentence, backBold: e.lone ? undefined : e.hl, ...(e.aliases?.length ? { also: e.aliases } : {}), pageTitle: e.title, from: e.title, source: e };
 }
 
 /** The cards of a book's Glossary lines: one per term, none for an alias. */

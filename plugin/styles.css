@@ -529,3 +529,28 @@ body.is-mobile .bookspaces-relations-group-head { min-height: 32px; padding-top:
 .bookspaces-relations-node { display: block; }
 .bookspaces-relations-children { display: block; }
 .bookspaces-relations-define, .bookspaces-relations-source { opacity: 0.8; } /* the small secondary actions of a row: always visible, never hover-only */
+
+/* Flashcards: fields stacked on a face */
+.bookspaces-fc-stack { flex: 1 1 auto; min-height: 0; width: 100%; overflow-y: auto; display: grid; align-content: safe center; justify-items: center; text-align: center; overflow-wrap: anywhere; }
+.bookspaces-fc-field + .bookspaces-fc-field { margin-top: 10px; }
+.bookspaces-fc-meta { color: var(--text-muted); font-size: var(--font-ui-smaller, 0.8rem); }
+.bookspaces-fc-heading { font-style: italic; }
+.bookspaces-fc-pagetitle { text-decoration: none; }
+.bookspaces-fc-tags { letter-spacing: 0.01em; }
+
+/* The Flashcards dialog: what the cards show on each page */
+.bookspaces-fcm .bookspaces-fcm-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.bookspaces-fcm .bookspaces-fcm-choice, .bookspaces-fcm .bookspaces-fcm-check { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 8px; border-radius: var(--radius-m, 8px); cursor: pointer; }
+.bookspaces-fcm .bookspaces-fcm-choice { border: 1px solid var(--background-modifier-border); }
+.bookspaces-fcm .bookspaces-fcm-group { margin: 0 0 12px; padding: 4px 8px 8px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); }
+.bookspaces-fcm .bookspaces-fcm-group.is-hidden { display: none; }
+.bookspaces-fcm .bookspaces-fcm-legend { padding: 0 4px; font-weight: var(--font-semibold, 600); }
+.bookspaces-fcm .bookspaces-fcm-msg { min-height: 1.4em; color: var(--text-error); font-size: var(--font-ui-smaller, 0.85rem); }
+.bookspaces-fcm .bookspaces-fcm-msg.is-hidden { visibility: hidden; }
+.bookspaces-fcm .bookspaces-fcm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.bookspaces-fcm .bookspaces-fcm-actions button { min-height: 36px; }
+body.is-mobile .bookspaces-fcm .bookspaces-fcm-choice, body.is-mobile .bookspaces-fcm .bookspaces-fcm-check, body.is-mobile .bookspaces-fcm .bookspaces-fcm-actions button { min-height: 44px; }
+body.is-mobile .bookspaces-fcm .bookspaces-fcm-choice input, body.is-mobile .bookspaces-fcm .bookspaces-fcm-check input { width: 22px; height: 22px; }
+.bookspaces-fcm .bookspaces-fcm-pages, .bookspaces-fcm .bookspaces-fcm-field { margin: 0; flex: none; }
+.bookspaces-fcm .bookspaces-fcm-page1, .bookspaces-fcm .bookspaces-fcm-page2 { min-width: 0; }
+.bookspaces-fcm .bookspaces-fcm-cancel, .bookspaces-fcm .bookspaces-fcm-start { min-width: 5rem; }

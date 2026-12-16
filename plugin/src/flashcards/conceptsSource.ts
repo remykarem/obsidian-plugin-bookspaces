@@ -5,7 +5,9 @@ import { findConcept, parseConcepts, termKey, type Concept } from "../core/conce
 import { ConceptsModel } from "../concepts";
 import { conceptsPath, openAtTarget, openFromGeneratedView } from "../glossary";
 import type { Card } from "./deck";
+import { assertNever, type FlashcardField } from "../core/flashcardFields";
 import { drawAlso } from "./flashcardsAlso";
+import { aliasesText, definitionText, drawAutoAlso, drawTerm } from "./flashcardsFields";
 import type { FlashcardSource } from "./flashcardsSource";
 
 /** What a concept card was made from: the concept and the book it is in. */
@@ -40,14 +42,50 @@ export function conceptsSource(app: App): FlashcardSource {
       listeners.add(cb);
       return () => void listeners.delete(cb);
     },
-    async load(loaded) {
+    async load(loaded, _books, _layout) {
       return { loading: false, cards: (await model.list(loaded)).map((c) => cardFromConcept(loaded.root, c)) };
     },
     key: (c) => conceptCardKey(srcOf(c)),
-    drawBack(el, c, owner) {
-      const s = srcOf(c);
-      drawAlso(el, c);
-      if (c.back) void MarkdownRenderer.render(app, c.back, el.createDiv({ cls: "bookspaces-fc-concept" }), conceptsPath(s.root), owner);
+    fieldText(c, field: FlashcardField, layout) {
+      switch (field) {
+        case "term":
+          return c.front;
+        case "definition":
+          return definitionText(c, layout);
+        case "aliases":
+          return aliasesText(c);
+        // A concept line has no page, so there is no nearest heading and no page title; the quote fields are the Quotes'.
+        case "heading":
+        case "pageTitle":
+        case "quote":
+        case "comment":
+        case "reference":
+        case "tags":
+          return "";
+        default:
+          return assertNever(field);
+      }
+    },
+    drawField(el, c, field, ctx) {
+      switch (field) {
+        case "term":
+          return drawTerm(el, c.front);
+        case "definition":
+          drawAutoAlso(el, c, ctx.layout);
+          if (c.back) void MarkdownRenderer.render(app, c.back, el.createDiv({ cls: "bookspaces-fc-concept" }), conceptsPath(srcOf(c).root), ctx.owner);
+          return;
+        case "aliases":
+          return drawAlso(el, c);
+        case "heading":
+        case "pageTitle":
+        case "quote":
+        case "comment":
+        case "reference":
+        case "tags":
+          return;
+        default:
+          return assertNever(field);
+      }
     },
     openFrom(a, c) {
       const s = srcOf(c);
