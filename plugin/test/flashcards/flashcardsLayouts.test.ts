@@ -28,7 +28,7 @@ async function vault(): Promise<FakeApp> {
   const w = (p: string, t: string) => app.vault.modify(file(app, p), t);
   await w(
     "Guide/Intro.md",
-    "---\ntitle: Welcome page\n---\n# Welcome\n\n## Caching\n\nA **cache** is fast storage.\n\n```\n# not a heading\n```\n\n**Scope**\n\n### Quotes\n\nWhy it matters #deen #a/b\n> **Bold** quote\n>\n> — Surah 2\n\n> bare quote\n",
+    "---\ntitle: Welcome page\n---\n# Welcome\n\n## Caching\n\nA **cache** is fast storage.\n\n```\n# not a heading\n```\n\n**Scope**\n\n### Quotes\n\nWhy it matters #deen #a/b\n> **Bold** quote\n>\n> — Surah 2\n\n---\n\n> bare quote\n",
   );
   await w("Guide/Basics.md", "# Basics Live\n\nA **load balancer** spreads work.\n");
   await w("Guide/Extra.md", "Plain page.\n\n**Apple** / **Fruit** — A fruit a day.\n");

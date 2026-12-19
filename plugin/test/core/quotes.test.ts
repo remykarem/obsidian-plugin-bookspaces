@@ -152,3 +152,29 @@ describe("helpers", () => {
     expect(relocateQuote(t, { text: "gone", line: 0 })).toBeNull();
   });
 });
+
+describe("extractQuotes: a quote with no comment takes the comment of the quote above", () => {
+  const c = (t: string) => extractQuotes(t).map((q) => q.comment);
+  it("takes it from the quote above, with its tags", () => {
+    const qs = extractQuotes("Why. #tag\n\n> A\n\n> B\n");
+    expect(qs.map((q) => q.comment)).toEqual(["Why. #tag", "Why. #tag"]);
+    expect(qs[1].tags).toEqual(["tag"]);
+  });
+  it("chains back through several quotes", () => {
+    expect(c("Why.\n\n> A\n\n> B\n\n> C\n")).toEqual(["Why.", "Why.", "Why."]);
+  });
+  it("keeps a comment of its own", () => {
+    expect(c("One.\n\n> A\n\n> B\n\nTwo.\n\n> C\n\n> D\n")).toEqual(["One.", "One.", "Two.", "Two."]);
+  });
+  it("does not reach across text, a heading or a gap", () => {
+    expect(c("Why.\n\n> A\n\n# H\n\n> B\n")).toEqual(["Why.", ""]);
+    expect(c("Why.\n\n> A\n\n\n> B\n")).toEqual(["Why.", ""]);
+    expect(c("> A\n\n> B\n")).toEqual(["", ""]);
+  });
+  it("looks back at most 10 quotes", () => {
+    const text = "Why.\n\n" + Array.from({ length: 13 }, (_, i) => `> q${i}`).join("\n\n") + "\n";
+    const got = c(text);
+    expect(got.slice(0, 11)).toEqual(Array(11).fill("Why."));
+    expect(got.slice(11)).toEqual(["", ""]);
+  });
+});

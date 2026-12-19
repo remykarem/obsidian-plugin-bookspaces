@@ -105,6 +105,7 @@ export function extractQuotes(text: string): Quote[] {
   }
   const heads = headingsByLine(lines);
   const out: Quote[] = [];
+  const last: number[] = []; // the last line of each quote in `out`
   let fence: string | null = null; // the fence character and length that closes the open block
   let i = bodyStart(lines);
   while (i < lines.length) {
@@ -128,10 +129,40 @@ export function extractQuotes(text: string): Quote[] {
     while (j + 1 < lines.length && QUOTE_LINE.test(lines[j + 1])) j++;
     const q = quoteOf(lines, starts, i, j);
     if (q && heads[i]) q.heading = heads[i];
-    if (q) out.push(q);
+    if (q) {
+      out.push(q);
+      last.push(j);
+    }
     i = j + 1;
   }
+  inheritComments(lines, out, last);
   return out;
+}
+
+/** How many quotes back a quote looks for a comment. */
+export const MAX_COMMENT_HOPS = 10;
+
+/**
+ * A quote with no comment of its own that follows another quote (touching it, or one blank line away) takes that
+ * quote's comment, and so on back along the chain: at most MAX_COMMENT_HOPS quotes back, which also stops any loop.
+ */
+function inheritComments(lines: string[], quotes: Quote[], last: number[]): void {
+  const own = quotes.map((q) => q.comment);
+  for (let k = 1; k < quotes.length; k++) {
+    if (own[k]) continue;
+    let at = k;
+    for (let hop = 0; hop < MAX_COMMENT_HOPS && at > 0; hop++) {
+      const gap = quotes[at].line - last[at - 1] - 1; // lines between the two quotes
+      if (gap > 1 || (gap === 1 && !isBlank(lines[last[at - 1] + 1]))) break;
+      at--;
+      if (own[at]) {
+        quotes[k].comment = own[at];
+        const tags = tagsOf(own[at]);
+        if (tags.length) quotes[k].tags = tags;
+        break;
+      }
+    }
+  }
 }
 
 function quoteOf(lines: string[], starts: number[], i: number, j: number): Quote | null {

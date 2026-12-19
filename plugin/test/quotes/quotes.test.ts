@@ -25,7 +25,7 @@ async function quoteVault(fm?: string): Promise<FakeApp> {
   const app = makeVault({ guideFm: fm });
   const set = (p: string, t: string) => app.vault.modify(file(app, p), t);
   await set("Guide/Intro.md", "# Welcome\n\nWhy it matters\n> **Bold** quote with [[Basics]]\n\n```\n> fenced\n```\n");
-  await set("Guide/Basics.md", "# Basics Live\n\n> [!note]\n> a callout\n\nSecond thing\n\n> basics quote\n\n" + LONG);
+  await set("Guide/Basics.md", "# Basics Live\n\n> [!note]\n> a callout\n\nSecond thing\n\n> basics quote\n\n---\n\n" + LONG);
   await set("Guide/Advanced.md", "# Advanced\n\nplain\n");
   await set("Guide/Extra.md", "# Extra page\n\n> unlisted\n");
   return app;
